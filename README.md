@@ -1,5 +1,14 @@
 # prompt2gerber
 
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![uv](https://img.shields.io/badge/Packaging-uv%20tool-DE5FE9?style=for-the-badge&logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
+[![EDA: KiCad Headless](https://img.shields.io/badge/EDA-KiCad%20Headless-314CB0?style=for-the-badge&logo=kicad&logoColor=white)](https://www.kicad.org/)
+[![Router: Freerouting](https://img.shields.io/badge/Router-Freerouting%20CLI-0E7C7B?style=for-the-badge)](https://freerouting.org/)
+[![Validation: Pydantic](https://img.shields.io/badge/Schema-Pydantic-E92063?style=for-the-badge&logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
+[![AI Agents](https://img.shields.io/badge/Workflow-AI%20Agents-10A37F?style=for-the-badge)](./AGENTS.md)
+[![Status: Planning](https://img.shields.io/badge/Status-Planning-F59E0B?style=for-the-badge)](./ROADMAP.md)
+[![License](https://img.shields.io/badge/License-Apache%202.0%20%2F%20CERN--OHL--P%20v2-blue?style=for-the-badge)](./LICENSE)
+
 `prompt2gerber` is a Python CLI tool and project scaffolder (distributed via `uv tool`) that turns natural-language hardware prompts into fabrication-ready PCB **Gerber** and **Excellon** drill files for multi-layer boards (including microcontrollers, full schematics, and autorouting).
 
 ## Installation & Usage (Planned)
@@ -74,3 +83,7 @@ prompt2gerber/
 ## Project Status
 
 Planning / Early setup. See [ROADMAP.md](ROADMAP.md) for the step-by-step implementation plan.
+
+## License
+
+Dual-licensed under **Apache License 2.0** (software and tooling) and **CERN-OHL-P v2** (hardware designs). See [LICENSE](LICENSE) for full details.
