@@ -1,0 +1,19 @@
+# Python & uv
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local sandbox for testing `uv tool install` and `prompt2gerber --init` outputs
+sandbox/
+
+# OS / Editors
+.DS_Store
+Thumbs.db

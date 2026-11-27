@@ -1,0 +1,9 @@
+# Project Instructions
+
+- **Language:** All documentation, code, comments, and identifiers (variables, functions, classes) must be written in English.
+- **Distribution:** `prompt2gerber` is a Python CLI package installed via `uv tool` (e.g., `uv tool install --editable .`). It scaffolds standalone PCB workspaces via `prompt2gerber --init <Project> --agent <Agent>`.
+- **Repository Structure:**
+  - `src/prompt2gerber/`: Python package source (`cli.py`, `schemas/`, `engines/` for pure ported algorithms, `kicad/` for isolated KiCad CLI adapters, and `templates/` for `--init`).
+  - `data/components/`: Human-reviewed JSON definitions for complex components extracted from datasheets.
+  - `tests/`: Unit and integration tests (keep generated test outputs out of the repository root).
+- **Generated PCB Workspace Structure:** Any workspace initialized by `--init` must follow the standard KiCad layout (`libs/`, `docs/`, `routing/`, `fab/gerbers/`, `fab/reports/`, `netlist.json`, `constraints.json`, `manifest.json`, and agent-specific adapter files).
