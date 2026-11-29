@@ -20,9 +20,19 @@ uv tool install prompt2gerber
 # Or in editable mode during development
 uv tool install --editable .
 
+# Verify local environment (kicad-cli, KiCad libraries, Freerouting/JRE)
+prompt2gerber doctor
+
 # Scaffold a new standalone PCB project tailored for an AI agent
 prompt2gerber --init NewPCB --agent antigravity
 ```
+
+## Platform Support & Prerequisites
+
+* **Current Target Platform:** **Windows** (initial development target until cross-platform / Docker support is finalized for macOS and Linux).
+* **KiCad (`kicad-cli` + standard libraries):** Not bundled inside the Python wheel; install locally via `winget install KiCad.KiCad`.
+* **Freerouting & JRE:** Managed automatically by `prompt2gerber` (cached portable runtime).
+* Run `prompt2gerber doctor` to validate that all external tools are detected.
 
 ## Architecture Overview
 

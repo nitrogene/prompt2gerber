@@ -1,0 +1,171 @@
+"""Headless FreeRouting CLI runner and progress/metrics parser."""
+
+from __future__ import annotations
+
+import logging
+import re
+import subprocess
+import time
+from pathlib import Path
+from typing import Any
+
+from prompt2gerber.engines.freerouting.jre_manager import ensure_environment
+
+logger = logging.getLogger("prompt2gerber.freerouting.router")
+
+_RE_PASS = re.compile(
+    r"Auto-routing pass #(\d+) .* completed in ([\d.]+) seconds with score ([\d.]+) "
+    r"\((\d+) unrouted and (\d+) violations\)",
+    re.IGNORECASE,
+)
+_RE_STAGE = re.compile(
+    r"Auto-routing stage completed: .* final score: ([\d.]+) \((\d+) unrouted and (\d+) violations\)",
+    re.IGNORECASE,
+)
+_RE_OPT = re.compile(
+    r"Optimization was completed in ([\d.]+) seconds with the score of ([\d.]+) "
+    r"\((\d+) unrouted and (\d+) violations\)",
+    re.IGNORECASE,
+)
+
+
+class FreeRoutingRunner:
+    """Drive FreeRouting CLI in headless mode and parse routing metrics."""
+
+    def __init__(
+        self,
+        dsn_path: Path,
+        ses_path: Path,
+        max_passes: int = 10,
+        threads: int = 1,
+        updating_strategy: str = "hybrid",
+        selection_strategy: str = "prioritized",
+        timeout_sec: int = 600,
+        runtime_dir: Path | None = None,
+    ) -> None:
+        self.dsn_path = Path(dsn_path).resolve()
+        self.ses_path = Path(ses_path).resolve()
+        self.max_passes = max_passes
+        self.threads = threads
+        self.updating_strategy = updating_strategy
+        self.selection_strategy = selection_strategy
+        self.timeout_sec = timeout_sec
+        self.java_bin, self.jar_bin = ensure_environment(runtime_dir=runtime_dir)
+
+    def build_command(self) -> list[str]:
+        """Build the FreeRouting CLI command line."""
+        return [
+            str(self.java_bin),
+            "-jar",
+            str(self.jar_bin),
+            "-de",
+            str(self.dsn_path),
+            "-do",
+            str(self.ses_path),
+            "-mp",
+            str(self.max_passes),
+            "-mt",
+            str(self.threads),
+            "-us",
+            self.updating_strategy,
+            "-is",
+            self.selection_strategy,
+        ]
+
+    def run(self) -> dict[str, Any]:
+        """Execute FreeRouting and stream-parse progress metrics."""
+        if not self.dsn_path.exists():
+            raise FileNotFoundError(f"Source DSN file not found: {self.dsn_path}")
+
+        cmd = self.build_command()
+        logger.info(
+            "Starting FreeRouting (passes=%d, threads=%d, mode=%s)...",
+            self.max_passes,
+            self.threads,
+            self.updating_strategy,
+        )
+
+        start_time = time.time()
+        metrics: dict[str, Any] = {
+            "success": False,
+            "duration_sec": 0.0,
+            "unrouted_items": None,
+            "violations": None,
+            "score": None,
+            "passes_completed": 0,
+            "output_ses_exists": False,
+            "output_ses_size_bytes": 0,
+            "summary": "",
+        }
+
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+        )
+
+        try:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                line_str = line.strip()
+                if not line_str:
+                    continue
+
+                if m_pass := _RE_PASS.search(line_str):
+                    p_num = int(m_pass.group(1))
+                    score = float(m_pass.group(3))
+                    unrouted = int(m_pass.group(4))
+                    viols = int(m_pass.group(5))
+                    metrics["passes_completed"] = max(metrics["passes_completed"], p_num)
+                    metrics["unrouted_items"] = unrouted
+                    metrics["violations"] = viols
+                    metrics["score"] = score
+                    continue
+
+                if m_stage := _RE_STAGE.search(line_str):
+                    metrics["score"] = float(m_stage.group(1))
+                    metrics["unrouted_items"] = int(m_stage.group(2))
+                    metrics["violations"] = int(m_stage.group(3))
+                    continue
+
+                if m_opt := _RE_OPT.search(line_str):
+                    metrics["score"] = float(m_opt.group(2))
+                    metrics["unrouted_items"] = int(m_opt.group(3))
+                    metrics["violations"] = int(m_opt.group(4))
+                    continue
+
+                if "WARN" in line_str:
+                    logger.warning("[FreeRouting] %s", line_str)
+                elif "ERROR" in line_str or "Exception" in line_str:
+                    logger.error("[FreeRouting] %s", line_str)
+
+            proc.wait(timeout=self.timeout_sec)
+        except subprocess.TimeoutExpired:
+            logger.error("FreeRouting timed out after %ds; terminating.", self.timeout_sec)
+            proc.kill()
+            proc.wait()
+
+        duration = round(time.time() - start_time, 2)
+        metrics["duration_sec"] = duration
+
+        if self.ses_path.exists():
+            metrics["output_ses_exists"] = True
+            metrics["output_ses_size_bytes"] = self.ses_path.stat().st_size
+            if metrics["unrouted_items"] == 0 and metrics["violations"] == 0:
+                metrics["success"] = True
+                metrics["summary"] = (
+                    f"100% routed with 0 violations ({metrics['passes_completed']} passes, {duration:.1f}s)"
+                )
+            else:
+                metrics["summary"] = (
+                    f"Partial routing: {metrics['unrouted_items']} unrouted, "
+                    f"{metrics['violations']} violations ({duration:.1f}s)"
+                )
+        else:
+            metrics["summary"] = f"Failed: SES file was not generated ({duration:.1f}s)"
+
+        return metrics

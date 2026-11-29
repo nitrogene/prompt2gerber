@@ -14,6 +14,11 @@ build/
 # Local sandbox for testing `uv tool install` and `prompt2gerber --init` outputs
 sandbox/
 
+# SKiDL runtime artifacts
+*.erc
+*.log
+*_sklib.py
+
 # OS / Editors
 .DS_Store
 Thumbs.db
