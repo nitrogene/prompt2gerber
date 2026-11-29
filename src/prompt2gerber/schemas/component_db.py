@@ -68,8 +68,8 @@ def get_cached_components_dir() -> Path:
 
 
 def get_cached_datasheets_dir() -> Path:
-    """Return the user cache directory for lazily downloaded manufacturer datasheets."""
-    return Path(user_cache_dir("prompt2gerber")) / "datasheets"
+    """Return the user cache subdirectory for lazily downloaded manufacturer datasheets."""
+    return get_cached_components_dir() / "datasheets"
 
 
 def _safe_filename(mpn: str) -> str:
