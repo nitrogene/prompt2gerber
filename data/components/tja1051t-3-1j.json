@@ -1,0 +1,29 @@
+{
+  "mpn": "TJA1051T/3/1J",
+  "manufacturer": "NXP Semiconductors",
+  "role": "High-Speed CAN Transceiver (up to 5 Mbit/s) with 3.3V VIO",
+  "package": "SOIC-8 (150 mil)",
+  "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+  "symbol": "Interface_CAN_LIN:TJA1051T_3",
+  "datasheet_url": "https://www.nxp.com/docs/en/data-sheet/TJA1051.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vcc_min_v": 4.5,
+    "vcc_nom_v": 5.0,
+    "vcc_max_v": 5.5,
+    "vio_min_v": 2.8,
+    "vio_nom_v": 3.3,
+    "vio_max_v": 5.5,
+    "can_dc_fault_v": 58.0
+  },
+  "schematic_guidelines": [
+    "VCC (pin 3) requires 5.0V nominal with >= 100 nF decoupling to GND.",
+    "VIO (pin 5) tied to 3.3V for MCU GPIO compatibility with >= 100 nF decoupling to GND.",
+    "Tie pin 8 (S - Silent mode) firmly to GND for normal bidirectional transmit.",
+    "120 Ohm differential termination across CANH/CANL (optional jumper for bus vs bench)."
+  ],
+  "pcb_guidelines": [
+    "Route CANH/CANL as a 120 Ohm +/-10% differential pair with skew < 1 mm.",
+    "Place decoupling capacitors within 2 mm of pins 3 and 5."
+  ]
+}

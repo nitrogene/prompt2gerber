@@ -1,0 +1,16 @@
+{
+  "mpn": "NUP2105LT1G",
+  "manufacturer": "onsemi",
+  "role": "Dual 24V Bidirectional TVS Diode Array for CAN Bus Protection",
+  "package": "SOT-23",
+  "footprint": "Package_TO_SOT_SMD:SOT-23",
+  "symbol": "Power_Protection:NUP2105L",
+  "datasheet_url": "https://www.onsemi.com/pdf/datasheet/nup2105l-d.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vrwm_v": 24.0
+  },
+  "pcb_guidelines": [
+    "Place immediately adjacent to the external bus connector (< 5 mm) so transients hit the TVS before reaching the transceiver."
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "mpn": "LDL1117S33R",
+  "manufacturer": "STMicroelectronics",
+  "role": "Low-Noise 3.3V Linear LDO Regulator (1.2A, 87 dB PSRR)",
+  "package": "SOT-223",
+  "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+  "symbol": "Regulator_Linear:LDL1117S33R",
+  "datasheet_url": "https://www.st.com/resource/en/datasheet/ldl1117.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vout_nom_v": 3.3,
+    "iout_max_a": 1.2
+  },
+  "schematic_guidelines": [
+    "Place input and output ceramic decoupling capacitors close to VIN and VOUT pins."
+  ],
+  "pcb_guidelines": [
+    "Provide copper pour on tab (Pin 2) for thermal dissipation."
+  ]
+}

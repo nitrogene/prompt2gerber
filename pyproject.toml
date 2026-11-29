@@ -28,6 +28,9 @@ dev = [
 [tool.hatch.build.targets.wheel]
 packages = ["src/prompt2gerber"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"data/components" = "prompt2gerber/data/components"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

@@ -1,0 +1,31 @@
+{
+  "mpn": "E-L9637D013TR",
+  "manufacturer": "STMicroelectronics",
+  "role": "Bidirectional 12V ISO 9141 / KWP2000 K-Line Transceiver",
+  "package": "SOIC-8",
+  "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+  "datasheet_url": "https://www.st.com/resource/en/datasheet/l9637.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vs_min_v": 4.5,
+    "vs_nom_v": 12.0,
+    "vs_max_v": 36.0,
+    "vcc_min_v": 3.0,
+    "vcc_max_v": 7.0
+  },
+  "pins": [
+    {"number": "1", "name": "RX", "type": "output", "description": "Logic output to MCU (internal pull-up to VCC)"},
+    {"number": "2", "name": "LO", "type": "no_connect", "description": "Loop output (unused, leave NC)"},
+    {"number": "3", "name": "VCC", "type": "power_in", "description": "Logic supply (tie to 3.3V for 3.3V MCUs)"},
+    {"number": "4", "name": "TX", "type": "input", "description": "Logic transmit input from MCU"},
+    {"number": "5", "name": "GND", "type": "power_in", "description": "Reference ground"},
+    {"number": "6", "name": "K", "type": "bidirectional", "description": "12V K-Line bus"},
+    {"number": "7", "name": "VS", "type": "power_in", "description": "Protected 12V battery supply"},
+    {"number": "8", "name": "LI", "type": "input", "description": "Loop input (tie directly to VS)"}
+  ],
+  "schematic_guidelines": [
+    "Tie VCC (pin 3) to 3.3V when interfacing with 3.3V MCUs (RX has an internal pull-up to VCC).",
+    "Tie unused LI (pin 8) directly to VS (pin 7) and leave LO (pin 2) unconnected.",
+    "Decouple VCC with 100 nF to GND."
+  ]
+}

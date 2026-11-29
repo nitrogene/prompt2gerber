@@ -1,0 +1,24 @@
+{
+  "mpn": "TPS54331DR",
+  "manufacturer": "Texas Instruments",
+  "role": "3A Step-Down Buck Converter (570 kHz, Eco-mode)",
+  "package": "SOIC-8",
+  "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+  "symbol": "Regulator_Switching:TPS54331D",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps54331.pdf",
+  "datasheet_revision": "SLVS839H",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vref_v": 0.8,
+    "fsw_khz": 570,
+    "iout_max_a": 3.0
+  },
+  "schematic_guidelines": [
+    "Type II compensation network (Rz, Cz, Cp) connected between COMP (pin 6) and GND.",
+    "Use buck-compensation sizing helper whenever Cout, L1, Vout, or load current changes."
+  ],
+  "pcb_guidelines": [
+    "Minimize high-di/dt switching loop area between VIN decoupling capacitor, PH, diode, and GND.",
+    "Keep FB and COMP traces short and away from the PH switching node."
+  ]
+}

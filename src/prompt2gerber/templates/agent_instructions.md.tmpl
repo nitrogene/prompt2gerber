@@ -1,0 +1,22 @@
+# PCB Project Instructions: {project_name}
+
+This standalone KiCad PCB workspace was initialized by `prompt2gerber` for `{agent_name}`.
+
+## Workspace Layout
+
+- `netlist.json`: **LLM-owned electrical contract** (BOM, `power_rails`, `functional_blocks`, pin-to-pin `nets`, and optional `board_hints`).
+- `constraints.json`: Physical board geometry (`width_mm`, `height_mm`, `layers`, `mounting_holes`), locked `anchors`, `keepout_zones`, `plane_nets`, and `net_classes`.
+- `manifest.json`: IPC-7351 package dimensions, `rigid_groups`, and EMC placement targets.
+- `libs/`: Project-local KiCad symbols (`libs/symbols/`), footprints (`libs/footprints/`), and complex component JSON overrides (`libs/components/`).
+- `docs/`: Datasheets, design notes, and review artifacts.
+- `routing/`: Specctra DSN/SES files for FreeRouting.
+- `fab/gerbers/`: Generated Gerber RS-274X and Excellon drill outputs.
+- `fab/reports/`: ERC, DRC, and SVG/PNG layer previews.
+
+## Agent Workflow Rules
+
+1. **Strict Boundary:** Only generate or edit `netlist.json` (and `constraints.json` when adjusting board dimensions, mounting holes, or edge anchors). Do not manually hand-edit `.kicad_pcb` or Gerber files unless explicitly instructed.
+2. **Component Discovery:** Before referencing any symbol or footprint in `netlist.json`, verify exact identifiers using:
+   - `prompt2gerber search "<query>"` (searches the local complex-component DB and KiCad standard libraries).
+3. **Environment Check:** Run `prompt2gerber doctor` if KiCad or FreeRouting paths need verification.
+4. **Board Hints:** Suggest realistic `board_hints` in `netlist.json` (board dimensions, 2 vs 4 layers, corner `mounting_holes`, and connector `edge_preferences`) or ask the user if mechanical constraints are imposed.

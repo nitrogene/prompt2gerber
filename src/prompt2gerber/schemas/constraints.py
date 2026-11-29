@@ -1,0 +1,66 @@
+"""Pydantic schema for `constraints.json` (aligned with OBD2 constraints.schema.json)."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class CoordinateFrame(BaseModel):
+    """Coordinate system convention for PCB placement."""
+
+    model_config = ConfigDict(extra="allow")
+
+    unit: Literal["mm", "mil"] = "mm"
+    origin: str = "top-left"
+    y_axis: str | None = None
+    rotation: str | None = None
+    internal_resolution_mm: float | None = Field(default=None, gt=0)
+    final_snap_mm: float | None = Field(default=None, gt=0)
+
+
+class BoardSpec(BaseModel):
+    """Physical board geometry and layer stackup."""
+
+    model_config = ConfigDict(extra="allow")
+
+    width_mm: float = Field(gt=0)
+    height_mm: float = Field(gt=0)
+    layers: int = Field(ge=1)
+    outline_polygon_mm: list[list[float]] | None = None
+    stackup: dict[str, Any] = Field(default_factory=dict)
+    edge_clearance_mm: float | None = Field(default=None, ge=0)
+    mounting_holes: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class AnchorPlacement(BaseModel):
+    """Locked component coordinate on the PCB."""
+
+    model_config = ConfigDict(extra="allow")
+
+    x_mm: float
+    y_mm: float
+    rot_deg: float = 0.0
+    edge_flush: str | None = None
+
+
+class BoardConstraints(BaseModel):
+    """Root `constraints.json` contract consumed by Pipeline 2."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    schema_ref: str | None = Field(default=None, alias="$schema")
+    project: str
+    version: str = "0.1.0"
+    pcb_manifest: str | None = None
+    schema_semantics: str | None = None
+    fabricator_profile: str | None = None
+    frame: CoordinateFrame = Field(default_factory=CoordinateFrame)
+    board: BoardSpec
+    anchors: dict[str, AnchorPlacement] = Field(default_factory=dict)
+    keepout_zones: list[dict[str, Any]] = Field(default_factory=list)
+    padstack_overrides: dict[str, Any] = Field(default_factory=dict)
+    separation_rules: list[dict[str, Any]] = Field(default_factory=list)
+    plane_nets: list[str] = Field(default_factory=list)
+    net_classes: dict[str, Any] = Field(default_factory=dict)

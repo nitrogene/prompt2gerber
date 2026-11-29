@@ -1,0 +1,28 @@
+{
+  "mpn": "ESP32-S3-WROOM-1-N16R2",
+  "manufacturer": "Espressif Systems",
+  "role": "Dual-Core 240 MHz Wi-Fi / BLE 5.0 / Native USB / CAN (TWAI) SoC Module",
+  "package": "41-Pin SMD Module + Thermal EPAD (25.5 x 18.0 mm)",
+  "footprint": "RF_Module:ESP32-S3-WROOM-1",
+  "symbol": "RF_Module:ESP32-S3-WROOM-1",
+  "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vdd_min_v": 3.0,
+    "vdd_typ_v": 3.3,
+    "vdd_max_v": 3.6,
+    "idd_peak_ma": 500,
+    "gpio_5v_tolerant": false
+  },
+  "schematic_guidelines": [
+    "Mandatory RC delay on EN (pin 3): 10 kOhm pull-up to 3.3V and 1 uF capacitor to GND (tau = 10 ms).",
+    "Local VDD decoupling: 10 uF bulk ceramic capacitor (>= 10V, X5R/X7R) + 100 nF high-frequency capacitor in parallel.",
+    "GPIO0 (pin 27) strapping: external 10 kOhm pull-up to 3.3V for normal SPI flash boot.",
+    "Native USB D+/D- (IO20/IO19): connect directly without external D+ pull-up."
+  ],
+  "pcb_guidelines": [
+    "15 mm all-layer keepout around the integrated meander PCB antenna; antenna must overhang or sit flush with board edge.",
+    "Thermal ground EPAD (pin 42): solder to GND plane with 9-16 thermal vias (0.3 mm drill).",
+    "Place EN RC reset circuit within 2 mm of pin 3."
+  ]
+}
