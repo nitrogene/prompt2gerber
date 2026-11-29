@@ -4,10 +4,18 @@ from __future__ import annotations
 
 import importlib.resources
 import json
+import re
+import shutil
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
+from platformdirs import user_cache_dir
 from pydantic import BaseModel, ConfigDict, Field
+
+DEFAULT_GITHUB_REPO = "nitrogene/prompt2gerber"
+DEFAULT_GITHUB_BRANCH = "master"
 
 
 class ComponentPin(BaseModel):
@@ -54,6 +62,102 @@ def get_builtin_components_dir() -> Path | None:
     return None
 
 
+def get_cached_components_dir() -> Path:
+    """Return the user cache directory for GitHub-synced component definitions."""
+    return Path(user_cache_dir("prompt2gerber")) / "components"
+
+
+def get_cached_datasheets_dir() -> Path:
+    """Return the user cache directory for lazily downloaded manufacturer datasheets."""
+    return Path(user_cache_dir("prompt2gerber")) / "datasheets"
+
+
+def _safe_filename(mpn: str) -> str:
+    """Convert an MPN into a filesystem-safe stem."""
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", mpn).strip("_")
+
+
+def ensure_datasheet(
+    comp: ComponentDefinition,
+    datasheets_dir: Path | None = None,
+) -> Path:
+    """Lazily download and cache a component's PDF datasheet from `datasheet_url`."""
+    dest_dir = datasheets_dir or get_cached_datasheets_dir()
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    pdf_path = dest_dir / f"{_safe_filename(comp.mpn)}.pdf"
+    if pdf_path.is_file() and pdf_path.stat().st_size > 0:
+        return pdf_path
+
+    tmp_path = pdf_path.with_suffix(".pdf.tmp")
+    req = urllib.request.Request(
+        comp.datasheet_url,
+        headers={"User-Agent": "Mozilla/5.0 (compatible; prompt2gerber/0.1.0)"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp, open(tmp_path, "wb") as out_file:
+        shutil.copyfileobj(resp, out_file, length=64 * 1024)
+
+    if pdf_path.exists():
+        pdf_path.unlink()
+    tmp_path.rename(pdf_path)
+    return pdf_path
+
+
+def download_datasheets_parallel(
+    components: list[ComponentDefinition],
+    datasheets_dir: Path | None = None,
+    max_workers: int = 4,
+) -> tuple[dict[str, Path], dict[str, str]]:
+    """Fetch datasheets in parallel, returning `(downloaded_by_mpn, errors_by_mpn)`."""
+    downloaded: dict[str, Path] = {}
+    errors: dict[str, str] = {}
+
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        future_map = {
+            pool.submit(ensure_datasheet, comp, datasheets_dir): comp for comp in components
+        }
+        for future in as_completed(future_map):
+            comp = future_map[future]
+            try:
+                downloaded[comp.mpn] = future.result()
+            except Exception as exc:  # noqa: BLE001
+                errors[comp.mpn] = str(exc)
+
+    return downloaded, errors
+
+
+def sync_components_from_github(
+    repo: str = DEFAULT_GITHUB_REPO,
+    branch: str = DEFAULT_GITHUB_BRANCH,
+    target_dir: Path | None = None,
+) -> tuple[list[str], Path]:
+    """Download and validate `data/components/*.json` from GitHub into the local cache."""
+    dest_dir = target_dir or get_cached_components_dir()
+    dest_dir.mkdir(parents=True, exist_ok=True)
+
+    api_url = f"https://api.github.com/repos/{repo}/contents/data/components?ref={branch}"
+    headers = {"User-Agent": "prompt2gerber/0.1.0", "Accept": "application/vnd.github+json"}
+    req = urllib.request.Request(api_url, headers=headers)
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        entries = json.loads(resp.read().decode("utf-8"))
+
+    synced_mpns: list[str] = []
+    for entry in entries:
+        name = entry.get("name", "")
+        download_url = entry.get("download_url")
+        if not (isinstance(name, str) and name.endswith(".json") and isinstance(download_url, str)):
+            continue
+
+        file_req = urllib.request.Request(download_url, headers={"User-Agent": "prompt2gerber/0.1.0"})
+        with urllib.request.urlopen(file_req, timeout=20) as file_resp:
+            raw_text = file_resp.read().decode("utf-8")
+
+        comp = ComponentDefinition.model_validate(json.loads(raw_text))
+        (dest_dir / name).write_text(raw_text, encoding="utf-8")
+        synced_mpns.append(comp.mpn)
+
+    return synced_mpns, dest_dir
+
+
 def load_component_db(directories: list[Path] | None = None) -> dict[str, ComponentDefinition]:
     """Load component JSON definitions keyed by MPN (later directories override earlier ones)."""
     search_dirs: list[Path] = []
@@ -63,6 +167,9 @@ def load_component_db(directories: list[Path] | None = None) -> dict[str, Compon
         builtin_dir = get_builtin_components_dir()
         if builtin_dir is not None:
             search_dirs.append(builtin_dir)
+        cached_dir = get_cached_components_dir()
+        if cached_dir.is_dir():
+            search_dirs.append(cached_dir)
 
     catalog: dict[str, ComponentDefinition] = {}
     for directory in search_dirs:
