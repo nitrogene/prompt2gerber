@@ -7,3 +7,4 @@
   - `data/components/`: Human-reviewed JSON definitions for complex components extracted from datasheets.
   - `tests/`: Unit and integration tests (keep generated test outputs out of the repository root).
 - **Generated PCB Workspace Structure:** Any workspace initialized by `--init` must follow the standard KiCad layout (`libs/`, `docs/`, `routing/`, `fab/gerbers/`, `fab/reports/`, `netlist.json`, `constraints.json`, `manifest.json`, and agent-specific adapter files).
+- **Progress Tracking:** Keep `TODO.md` (operational checklist) and `ROADMAP.md` (milestone status: `✅ Done`, `🚧 In Progress`, `⏳ Planned`) synchronized. Only mark tasks `[x]` or milestones `✅ Done` after real verification (tests and CLI execution).

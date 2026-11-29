@@ -4,7 +4,7 @@ This roadmap breaks down the development of `prompt2gerber` (a `uv tool`-install
 
 ---
 
-## Step 1 — `uv tool` Packaging, Reproducible Environment & `skidl` / `ato` Evaluation
+## Step 1 — `uv tool` Packaging, Reproducible Environment & `skidl` / `ato` Evaluation ✅ Done (commit `7a8d410`)
 
 **Goal:** Establish the installable Python CLI package and validate the KiCad + Freerouting CLI toolchain without EasyEDA.
 
@@ -17,7 +17,7 @@ This roadmap breaks down the development of `prompt2gerber` (a `uv tool`-install
 
 ---
 
-## Step 2 — JSON Schemas (`netlist.json`, `constraints.json`, `manifest.json`), Component DB & Initial `--init`
+## Step 2 — JSON Schemas (`netlist.json`, `constraints.json`, `manifest.json`), Component DB & Initial `--init` ⏳ Planned
 
 **Goal:** Lock down the Pydantic/JSON contracts (inspired by `../OBD2`), part resolution, and the `--init <Project> --agent <Agent>` scaffolder.
 
@@ -32,7 +32,7 @@ This roadmap breaks down the development of `prompt2gerber` (a `uv tool`-install
 
 ---
 
-## Step 3 — Pipeline 2: Schematic / Netlist → PCB → Gerber (Replacing EasyEDA)
+## Step 3 — Pipeline 2: Schematic / Netlist → PCB → Gerber (Replacing EasyEDA) ⏳ Planned
 
 **Goal:** Build the deterministic, CLI-only PCB layout, autorouting, and Gerber export pipeline by porting `../OBD2` engines onto the `kicad/` adapter.
 
@@ -47,7 +47,7 @@ This roadmap breaks down the development of `prompt2gerber` (a `uv tool`-install
 
 ---
 
-## Step 4 — Pipeline 1: `netlist.json` → Schematic & ERC
+## Step 4 — Pipeline 1: `netlist.json` → Schematic & ERC ⏳ Planned
 
 **Goal:** Deterministically convert `netlist.json` into a valid, ERC-checked KiCad schematic.
 
@@ -59,7 +59,7 @@ This roadmap breaks down the development of `prompt2gerber` (a `uv tool`-install
 
 ---
 
-## Step 5 — LLM Integration & Automated Repair Loop
+## Step 5 — LLM Integration & Automated Repair Loop ⏳ Planned
 
 **Goal:** Connect natural-language prompts to Pipeline 1 with self-healing validation.
 
@@ -70,7 +70,7 @@ This roadmap breaks down the development of `prompt2gerber` (a `uv tool`-install
 
 ---
 
-## Step 6 — Full Orchestration, Multi-Agent Adapters & Quality Suite
+## Step 6 — Full Orchestration, Multi-Agent Adapters & Quality Suite ⏳ Planned
 
 **Goal:** Unify both pipelines behind a single CLI command and finalize agent adapters.
 
