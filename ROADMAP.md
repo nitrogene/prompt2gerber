@@ -17,7 +17,7 @@ This roadmap breaks down the development of `prompt2gerber` (a `uv tool`-install
 
 ---
 
-## Step 2 — JSON Schemas (`netlist.json`, `constraints.json`, `manifest.json`), Component DB & Initial `--init` ⏳ Planned
+## Step 2 — JSON Schemas (`netlist.json`, `constraints.json`, `manifest.json`), Component DB & Initial `--init` ✅ Done
 
 **Goal:** Lock down the Pydantic/JSON contracts (inspired by `../OBD2`), part resolution, and the `--init <Project> --agent <Agent>` scaffolder.
 

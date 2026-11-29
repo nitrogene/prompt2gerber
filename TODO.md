@@ -8,12 +8,17 @@
 - [x] Add baseline GitHub Actions CI (`.github/workflows/ci.yml`).
 - [x] Validate end-to-end `prompt2gerber smoke` (`skidl` -> `.kicad_pcb` -> `kicad-cli` Gerbers + drill + SVG).
 
-## Step 2 — JSON Schemas, Component DB & `--init` Scaffolder 🚧 In Progress
+## Step 2 — JSON Schemas, Component DB & `--init` Scaffolder ✅ Done
 - [x] Define Pydantic models and JSON schemas (`netlist.json`, `constraints.json`, `manifest.json`) aligned with `../OBD2`.
 - [x] Build searchable lazy-cached index of standard KiCad symbols and footprints (`prompt2gerber search`).
 - [x] Seed `data/components/` from `../OBD2` datasheets (links + human-reviewed JSON) and bundle in wheel.
 - [x] Implement `prompt2gerber --init <Project> --agent <Agent>` with packaged templates (`antigravity`, `claude`, `copilot`, `mistral`, `codex`, `cursor`, `windsurf`).
-- [ ] Implement CLI workflow for complex components: datasheet PDF -> LLM JSON extraction -> human review -> `data/components/` (and GitHub sync).
+- [x] Implement CLI workflow for complex components: datasheet PDF -> LLM JSON extraction (`components extract`) -> human review (`components approve`) -> `data/components/` + GitHub sync (`components sync`, lazy `components datasheet`).
+
+## Step 3 — Pipeline 2: Schematic / Netlist → PCB → Gerber
+- [ ] Implement isolated `kicad/` adapter (geometry extraction, `.kicad_pcb` update, DSN export, SES import, `kicad-cli pcb drc`, Gerber/Excellon + SVG/PNG export).
+- [ ] Port pure engines and unit tests from `../OBD2` (`pcb-placer`, `dsn_patcher.py`, `dsn_metrics.py`, `pcb-synthesizer`, `pcb-stitcher`).
+- [ ] Validate multi-layer test netlist end-to-end with 0 DRC errors.
 
 ## Manual Notes / Backlog
 <!-- Add manual tasks and ideas below -->
