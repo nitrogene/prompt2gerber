@@ -15,10 +15,14 @@
 - [x] Implement `prompt2gerber --init <Project> --agent <Agent>` with packaged templates (`antigravity`, `claude`, `copilot`, `mistral`, `codex`, `cursor`, `windsurf`).
 - [x] Implement deterministic component DB workflow (`components sync`, lazy `datasheet`, `validate`, `approve`) and scaffolded `datasheet-extract` agent skill (`--init`).
 
-## Step 3 — Pipeline 2: Schematic / Netlist → PCB → Gerber
-- [ ] Implement isolated `kicad/` adapter (geometry extraction, `.kicad_pcb` update, DSN export, SES import, `kicad-cli pcb drc`, Gerber/Excellon + SVG/PNG export).
-- [ ] Port pure engines and unit tests from `../OBD2` (`pcb-placer`, `dsn_patcher.py`, `dsn_metrics.py`, `pcb-synthesizer`, `pcb-stitcher`).
-- [ ] Validate multi-layer test netlist end-to-end with 0 DRC errors.
+## Step 3 — Pipeline 2: Schematic / Netlist → PCB → Gerber ✅ Done
+- [x] Implement isolated `kicad/` adapter (geometry extraction, `.kicad_pcb` build/placement, DSN export, SES import, `kicad-cli pcb drc`, Gerber/Excellon + SVG export, stitching vias, clean silkscreen).
+- [x] Port pure engines and unit tests from `../OBD2` (`emc_physics.py`, simulated annealing `annealer.py`, `dsn_patcher.py`, `dsn_metrics.py`, `stitcher.py`).
+- [x] Validate end-to-end `prompt2gerber pcb build` with 0 DRC errors, SES metrology, and GND stitching vias.
+
+## Step 4 — Pipeline 1: `netlist.json` → Schematic & ERC
+- [ ] Implement `netlist.json` -> `.kicad_sch` / SKiDL netlist generator + ERC (`kicad-cli sch erc`).
+- [ ] Add component-group validation rules and port analog sizing helpers (`buck-compensation`, `ratio-solver`).
 
 ## Manual Notes / Backlog
 <!-- Add manual tasks and ideas below -->

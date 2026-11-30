@@ -32,7 +32,7 @@ This roadmap breaks down the development of `prompt2gerber` (a `uv tool`-install
 
 ---
 
-## Step 3 — Pipeline 2: Schematic / Netlist → PCB → Gerber (Replacing EasyEDA) ⏳ Planned
+## Step 3 — Pipeline 2: Schematic / Netlist → PCB → Gerber (Replacing EasyEDA) ✅ Done
 
 **Goal:** Build the deterministic, CLI-only PCB layout, autorouting, and Gerber export pipeline by porting `../OBD2` engines onto the `kicad/` adapter.
 

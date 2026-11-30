@@ -16,6 +16,7 @@ from prompt2gerber.engines.freerouting.jre_manager import (
 )
 from prompt2gerber.kicad.indexer import get_or_build_kicad_index, search_kicad_index
 from prompt2gerber.kicad.smoke import run_smoke_test
+from prompt2gerber.pipeline2 import run_pipeline2
 from prompt2gerber.scaffolder import AGENT_ADAPTERS, scaffold_project
 from prompt2gerber.schemas import ComponentDefinition, load_component_db
 from prompt2gerber.schemas.component_db import (
@@ -36,8 +37,13 @@ components_app = typer.Typer(
     help="Manage complex component definitions (GitHub sync, list, validate).",
     no_args_is_help=True,
 )
+pcb_app = typer.Typer(
+    help="Run Pipeline 2 PCB layout, autorouting, DRC, and Gerber export.",
+    no_args_is_help=True,
+)
 app.add_typer(cache_app, name="cache")
 app.add_typer(components_app, name="components")
+app.add_typer(pcb_app, name="pcb")
 
 
 def _version_callback(value: bool) -> None:
@@ -290,6 +296,51 @@ def components_approve(
 
     comp, out_path = approve_component_file(draft_path, dest_dir=dest)
     typer.echo(f"Approved {comp.mpn} -> {out_path}")
+
+
+@pcb_app.command("build")
+def pcb_build(
+    workspace: Annotated[
+        Path,
+        typer.Argument(help="Path to the PCB workspace containing netlist.json and constraints.json."),
+    ] = Path("."),
+    iterations: Annotated[
+        int,
+        typer.Option("--iterations", help="Simulated annealing placement iterations."),
+    ] = 1500,
+    passes: Annotated[
+        int,
+        typer.Option("--passes", help="Maximum FreeRouting autoroute passes."),
+    ] = 10,
+) -> None:
+    """Run Pipeline 2 (netlist + constraints -> placement -> FreeRouting -> DRC -> Gerbers)."""
+    try:
+        res = run_pipeline2(workspace, place_iterations=iterations, route_passes=passes)
+    except Exception as exc:
+        typer.echo(f"Error running Pipeline 2: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(f"PCB       : {res.pcb_file}")
+    typer.echo(
+        f"Placement : HPWL={res.placement.hpwl_mm}mm, "
+        f"overlaps={res.placement.overlaps}, oob={res.placement.out_of_bounds}"
+    )
+    typer.echo(f"Routing   : {res.routing_metrics.get('summary')}")
+    if res.ses_metrology is not None:
+        typer.echo(
+            f"Metrology : length={res.ses_metrology.total_length_mm}mm, "
+            f"vias={res.ses_metrology.total_vias}, nets={res.ses_metrology.nets_routed}"
+        )
+    typer.echo(f"Stitching : {res.stitching_vias_added} GND vias added")
+    typer.echo(
+        f"DRC       : {'PASS' if res.drc.ok else 'FAIL'} "
+        f"(violations={res.drc.violations_count}, unconnected={res.drc.unconnected_count})"
+    )
+    typer.echo(f"Gerbers   : {len(res.gerber_files)} files + {len(res.drill_files)} drill")
+    typer.echo(f"Preview   : {res.svg_preview}")
+
+    if not res.drc.ok:
+        raise typer.Exit(code=1)
 
 
 @components_app.command("list")

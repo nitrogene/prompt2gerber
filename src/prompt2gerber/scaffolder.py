@@ -99,9 +99,9 @@ def _starter_netlist(project_name: str) -> dict[str, object]:
                 {"name": "VCC_3V3", "connections": [{"ref": "R1", "pin": "1"}]},
                 {
                     "name": "LED_ANODE",
-                    "connections": [{"ref": "R1", "pin": "2"}, {"ref": "D1", "pin": "A"}],
+                    "connections": [{"ref": "R1", "pin": "2"}, {"ref": "D1", "pin": "2"}],
                 },
-                {"name": "GND", "connections": [{"ref": "D1", "pin": "K"}]},
+                {"name": "GND", "connections": [{"ref": "D1", "pin": "1"}]},
             ],
             "board_hints": {
                 "width_mm": 40.0,

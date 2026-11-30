@@ -1,0 +1,623 @@
+"""Isolated KiCad CLI and bundled `pcbnew` adapter (replaces EasyEDA bridge)."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from prompt2gerber.engines.placer.geometry import (
+    BoardGeometrySnapshot,
+    ComponentGeometry,
+    PadGeometry,
+    rotate_vector,
+)
+from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries
+from prompt2gerber.schemas import BoardConstraints, Netlist
+
+
+@dataclass(frozen=True)
+class DrcReport:
+    """Structured summary of `kicad-cli pcb drc --format json`."""
+
+    ok: bool
+    violations_count: int
+    unconnected_count: int
+    raw_report_path: Path
+
+
+def _require_kicad_tools() -> tuple[Path, Path, Path]:
+    """Return `(kicad_cli, kicad_python, footprints_dir)` or raise if missing."""
+    kicad_cli = find_kicad_cli()
+    if kicad_cli is None:
+        raise RuntimeError("kicad-cli not found. Run `prompt2gerber doctor` for details.")
+
+    kicad_python = kicad_cli.parent / ("python.exe" if os.name == "nt" else "python3")
+    if not kicad_python.is_file():
+        raise RuntimeError(f"KiCad bundled Python not found at {kicad_python}")
+
+    libs = find_kicad_libraries(kicad_cli)
+    if libs.footprints_dir is None:
+        raise RuntimeError("KiCad footprint libraries not found. Run `prompt2gerber doctor`.")
+
+    return kicad_cli, kicad_python, libs.footprints_dir
+
+
+def _run_kicad_python(kicad_python: Path, script: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Execute a self-contained `pcbnew` script via KiCad's bundled Python."""
+    proc = subprocess.run(
+        [str(kicad_python), "-c", script],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"KiCad pcbnew subprocess failed (code {proc.returncode}):\n{proc.stderr or proc.stdout}"
+        )
+    stdout = proc.stdout.strip()
+    if not stdout:
+        return {}
+    return json.loads(stdout.splitlines()[-1])
+
+
+_PCBNEW_BUILD_SCRIPT = """
+import json, sys
+from pathlib import Path
+import pcbnew
+
+cfg = json.load(sys.stdin)
+pcb_path = cfg["pcb_path"]
+fp_dirs = [Path(d) for d in cfg["fp_dirs"]]
+board_cfg = cfg["board"]
+components = cfg["components"]
+nets_cfg = cfg["nets"]
+anchors = cfg["anchors"]
+plane_nets = set(cfg.get("plane_nets", []))
+
+board = pcbnew.BOARD()
+design_settings = board.GetDesignSettings()
+layers = int(board_cfg.get("layers", 2))
+design_settings.SetCopperLayerCount(layers)
+
+w_mm = float(board_cfg["width_mm"])
+h_mm = float(board_cfg["height_mm"])
+
+# Board outline (Edge.Cuts)
+outline = pcbnew.PCB_SHAPE(board)
+outline.SetShape(pcbnew.SHAPE_T_RECT)
+outline.SetLayer(pcbnew.Edge_Cuts)
+outline.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(0), pcbnew.FromMM(0)))
+outline.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(w_mm), pcbnew.FromMM(h_mm)))
+outline.SetWidth(pcbnew.FromMM(0.1))
+board.Add(outline)
+
+def _load_fp(fp_id: str):
+    if ":" not in fp_id:
+        raise ValueError(f"Invalid footprint identifier '{fp_id}' (expected 'Lib:Name').")
+    lib_name, fp_name = fp_id.split(":", 1)
+    for base in fp_dirs:
+        pretty = base / f"{lib_name}.pretty"
+        if pretty.is_dir():
+            fp = pcbnew.FootprintLoad(str(pretty), fp_name)
+            if fp is not None:
+                return fp
+    raise FileNotFoundError(f"Footprint '{fp_id}' not found in {[str(d) for d in fp_dirs]}")
+
+# Create nets first
+net_objs = {}
+for net_spec in nets_cfg:
+    net_name = net_spec["name"]
+    item = pcbnew.NETINFO_ITEM(board, net_name)
+    board.Add(item)
+    net_objs[net_name] = item
+
+# Place components in initial grid (or at anchor coordinates)
+cols = max(1, int(len(components) ** 0.5) + 1)
+idx = 0
+for ref, comp in components.items():
+    fp = _load_fp(comp["footprint"])
+    fp.SetReference(ref)
+    fp.SetValue(comp.get("value") or comp.get("mpn") or ref)
+    fp.Value().SetVisible(False)
+    ref_text = fp.Reference()
+    ref_text.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.7), pcbnew.FromMM(0.7)))
+    ref_text.SetTextThickness(pcbnew.FromMM(0.12))
+
+    if ref in anchors:
+        x_mm = float(anchors[ref]["x_mm"])
+        y_mm = float(anchors[ref]["y_mm"])
+        rot_deg = float(anchors[ref].get("rot_deg", 0.0))
+        fp.SetLocked(True)
+    else:
+        col = idx % cols
+        row = idx // cols
+        x_mm = min(w_mm - 5.0, 8.0 + col * 8.0)
+        y_mm = min(h_mm - 5.0, 8.0 + row * 8.0)
+        rot_deg = 0.0
+        idx += 1
+
+    fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(x_mm), pcbnew.FromMM(y_mm)))
+    fp.SetOrientationDegrees(rot_deg)
+    board.Add(fp)
+
+# Assign nets to pads
+fp_by_ref = {fp.GetReference(): fp for fp in board.GetFootprints()}
+for net_spec in nets_cfg:
+    net_item = net_objs[net_spec["name"]]
+    for conn in net_spec["connections"]:
+        fp = fp_by_ref.get(conn["ref"])
+        if fp is None:
+            continue
+        pad = fp.FindPadByNumber(str(conn["pin"]))
+        if pad is not None:
+            pad.SetNet(net_item)
+
+# Add copper ground plane zone(s) on B.Cu (and In1.Cu if 4+ layers)
+if plane_nets:
+    target_net_name = sorted(plane_nets)[0]
+    if target_net_name in net_objs:
+        zone_layers = [pcbnew.B_Cu]
+        if layers >= 4:
+            zone_layers.append(pcbnew.In1_Cu)
+        for z_layer in zone_layers:
+            zone = pcbnew.ZONE(board)
+            zone.SetLayer(z_layer)
+            zone.SetNet(net_objs[target_net_name])
+            poly = zone.Outline()
+            poly.NewOutline()
+            margin = 0.3
+            poly.Append(pcbnew.FromMM(margin), pcbnew.FromMM(margin))
+            poly.Append(pcbnew.FromMM(w_mm - margin), pcbnew.FromMM(margin))
+            poly.Append(pcbnew.FromMM(w_mm - margin), pcbnew.FromMM(h_mm - margin))
+            poly.Append(pcbnew.FromMM(margin), pcbnew.FromMM(h_mm - margin))
+            board.Add(zone)
+
+pcbnew.SaveBoard(pcb_path, board)
+print(json.dumps({"saved": pcb_path, "footprints": len(fp_by_ref)}))
+"""
+
+
+_PCBNEW_EXTRACT_SCRIPT = """
+import json, math, sys
+import pcbnew
+
+cfg = json.load(sys.stdin)
+board = pcbnew.LoadBoard(cfg["pcb_path"])
+bbox = board.GetBoardEdgesBoundingBox()
+width_mm = pcbnew.ToMM(bbox.GetWidth())
+height_mm = pcbnew.ToMM(bbox.GetHeight())
+origin_x_mm = pcbnew.ToMM(bbox.GetX())
+origin_y_mm = pcbnew.ToMM(bbox.GetY())
+
+comps = {}
+nets = {}
+total_pads = 0
+
+for fp in board.GetFootprints():
+    ref = fp.GetReference()
+    cx = pcbnew.ToMM(fp.GetPosition().x)
+    cy = pcbnew.ToMM(fp.GetPosition().y)
+    rot = fp.GetOrientationDegrees()
+    rad = math.radians(-rot)
+    cos_a, sin_a = math.cos(rad), math.sin(rad)
+
+    pads_out = []
+    for pad in fp.Pads():
+        total_pads += 1
+        px = pcbnew.ToMM(pad.GetPosition().x)
+        py = pcbnew.ToMM(pad.GetPosition().y)
+        dx, dy = px - cx, py - cy
+        dx0 = dx * cos_a - dy * sin_a
+        dy0 = dx * sin_a + dy * cos_a
+        net_name = pad.GetNetname()
+        p_num = str(pad.GetNumber())
+        if net_name:
+            nets.setdefault(net_name, []).append([ref, p_num])
+        pads_out.append({
+            "number": p_num,
+            "net": net_name,
+            "x_mm": px,
+            "y_mm": py,
+            "dx_0_mm": dx0,
+            "dy_0_mm": dy0,
+            "width_mm": pcbnew.ToMM(pad.GetSize().x),
+            "height_mm": pcbnew.ToMM(pad.GetSize().y),
+            "drill_mm": pcbnew.ToMM(pad.GetDrillSize().x),
+        })
+
+    comps[ref] = {
+        "designator": ref,
+        "primitive_id": ref,
+        "footprint": str(fp.GetFPID().GetUniStringLibItemName()),
+        "x_mm": cx,
+        "y_mm": cy,
+        "rotation": rot,
+        "layer": 1 if fp.GetLayer() == pcbnew.F_Cu else 2,
+        "locked": bool(fp.IsLocked()),
+        "pads": pads_out,
+    }
+
+print(json.dumps({
+    "board_outline": {
+        "origin_x_mm": origin_x_mm,
+        "origin_y_mm": origin_y_mm,
+        "width_mm": width_mm,
+        "height_mm": height_mm,
+    },
+    "components": comps,
+    "nets": nets,
+    "total_pads": total_pads,
+}))
+"""
+
+
+_PCBNEW_APPLY_PLACEMENT_SCRIPT = """
+import json, sys
+import pcbnew
+
+cfg = json.load(sys.stdin)
+board = pcbnew.LoadBoard(cfg["pcb_path"])
+placements = cfg["placements"]
+
+updated = 0
+for fp in board.GetFootprints():
+    ref = fp.GetReference()
+    if ref in placements:
+        p = placements[ref]
+        fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(float(p["x_mm"])), pcbnew.FromMM(float(p["y_mm"]))))
+        fp.SetOrientationDegrees(float(p.get("rot_deg", 0.0)))
+        updated += 1
+
+# Reposition silkscreen Reference labels outside neighboring component bounding boxes
+fps = list(board.GetFootprints())
+pad_boxes = []
+margin = pcbnew.FromMM(0.5)
+for fp in fps:
+    bbox = fp.GetBoundingBox(False, False)
+    pad_boxes.append((
+        fp.GetReference(),
+        bbox.GetX() - margin,
+        bbox.GetY() - margin,
+        bbox.GetRight() + margin,
+        bbox.GetBottom() + margin,
+    ))
+
+for fp in fps:
+    ref = fp.GetReference()
+    pos = fp.GetPosition()
+    bbox = fp.GetBoundingBox(False, False)
+    half_h = bbox.GetHeight() // 2
+    half_w = bbox.GetWidth() // 2
+    offset_y = half_h + pcbnew.FromMM(0.9)
+    offset_x = half_w + pcbnew.FromMM(0.9)
+    candidates = [
+        (pos.x, pos.y - offset_y),  # top
+        (pos.x, pos.y + offset_y),  # bottom
+        (pos.x - offset_x, pos.y),  # left
+        (pos.x + offset_x, pos.y),  # right
+    ]
+    ref_field = fp.Reference()
+    for cx, cy in candidates:
+        clear = True
+        for other_ref, x0, y0, x1, y1 in pad_boxes:
+            if other_ref == ref:
+                continue
+            if x0 <= cx <= x1 and y0 <= cy <= y1:
+                clear = False
+                break
+        if clear:
+            ref_field.SetPosition(pcbnew.VECTOR2I(cx, cy))
+            break
+
+pcbnew.SaveBoard(cfg["pcb_path"], board)
+print(json.dumps({"updated": updated}))
+"""
+
+
+_PCBNEW_DSN_EXPORT_SCRIPT = """
+import json, sys
+import pcbnew
+
+cfg = json.load(sys.stdin)
+board = pcbnew.LoadBoard(cfg["pcb_path"])
+ok = pcbnew.ExportSpecctraDSN(board, cfg["dsn_path"])
+print(json.dumps({"ok": bool(ok)}))
+"""
+
+
+_PCBNEW_SES_IMPORT_SCRIPT = """
+import json, sys
+import pcbnew
+
+cfg = json.load(sys.stdin)
+board = pcbnew.LoadBoard(cfg["pcb_path"])
+ok = pcbnew.ImportSpecctraSES(board, cfg["ses_path"])
+if ok:
+    filler = pcbnew.ZONE_FILLER(board)
+    filler.Fill(board.Zones())
+    pcbnew.SaveBoard(cfg["pcb_path"], board)
+print(json.dumps({"ok": bool(ok)}))
+"""
+
+
+_PCBNEW_STITCH_VIAS_SCRIPT = """
+import json, sys
+import pcbnew
+
+cfg = json.load(sys.stdin)
+board = pcbnew.LoadBoard(cfg["pcb_path"])
+
+added = 0
+for v in cfg["vias"]:
+    net_item = board.FindNet(v["net_name"])
+    if net_item is None:
+        continue
+    via = pcbnew.PCB_VIA(board)
+    via.SetViaType(pcbnew.VIATYPE_THROUGH)
+    via.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(float(v["x_mm"])), pcbnew.FromMM(float(v["y_mm"]))))
+    via.SetDrill(pcbnew.FromMM(float(v["drill_mm"])))
+    via.SetWidth(pcbnew.FromMM(float(v["diameter_mm"])))
+    via.SetNet(net_item)
+    board.Add(via)
+    added += 1
+
+if added > 0:
+    filler = pcbnew.ZONE_FILLER(board)
+    filler.Fill(board.Zones())
+    pcbnew.SaveBoard(cfg["pcb_path"], board)
+
+print(json.dumps({"added": added}))
+"""
+
+
+def build_pcb_from_netlist(
+    netlist: Netlist,
+    constraints: BoardConstraints,
+    pcb_path: Path,
+    local_footprints_dir: Path | None = None,
+) -> Path:
+    """Create a `.kicad_pcb` from `netlist.json` and `constraints.json`."""
+    _, kicad_python, std_fp_dir = _require_kicad_tools()
+    fp_dirs = [str(std_fp_dir)]
+    if local_footprints_dir and local_footprints_dir.is_dir():
+        fp_dirs.insert(0, str(local_footprints_dir))
+
+    pcb_file = Path(pcb_path).resolve()
+    pcb_file.parent.mkdir(parents=True, exist_ok=True)
+
+    payload = {
+        "pcb_path": str(pcb_file),
+        "fp_dirs": fp_dirs,
+        "board": constraints.board.model_dump(mode="json"),
+        "components": {
+            ref: comp.model_dump(mode="json") for ref, comp in netlist.components.items()
+        },
+        "nets": [net.model_dump(mode="json") for net in netlist.nets],
+        "anchors": {
+            ref: anchor.model_dump(mode="json") for ref, anchor in constraints.anchors.items()
+        },
+        "plane_nets": constraints.plane_nets,
+    }
+    _run_kicad_python(kicad_python, _PCBNEW_BUILD_SCRIPT, payload)
+    return pcb_file
+
+
+def extract_board_geometry(pcb_path: Path) -> BoardGeometrySnapshot:
+    """Extract live component, pad, net, and outline geometry from a `.kicad_pcb`."""
+    _, kicad_python, _ = _require_kicad_tools()
+    raw = _run_kicad_python(
+        kicad_python,
+        _PCBNEW_EXTRACT_SCRIPT,
+        {"pcb_path": str(Path(pcb_path).resolve())},
+    )
+
+    components: dict[str, ComponentGeometry] = {}
+    for ref, c_raw in raw["components"].items():
+        pads = [PadGeometry(**p_raw) for p_raw in c_raw["pads"]]
+        components[ref] = ComponentGeometry(
+            designator=c_raw["designator"],
+            primitive_id=c_raw["primitive_id"],
+            footprint=c_raw["footprint"],
+            x_mm=c_raw["x_mm"],
+            y_mm=c_raw["y_mm"],
+            rotation=c_raw["rotation"],
+            layer=c_raw["layer"],
+            locked=c_raw["locked"],
+            pads=pads,
+        )
+
+    nets = {
+        net_name: [(pair[0], pair[1]) for pair in pairs]
+        for net_name, pairs in raw["nets"].items()
+    }
+    return BoardGeometrySnapshot(
+        extracted_at=datetime.now(UTC).isoformat(),
+        components_count=len(components),
+        pads_count=int(raw["total_pads"]),
+        nets_count=len(nets),
+        board_outline=raw["board_outline"],
+        components=components,
+        nets=nets,
+    )
+
+
+def apply_placement(
+    pcb_path: Path,
+    placements: dict[str, dict[str, float]],
+) -> int:
+    """Apply `{ref: {"x_mm": ..., "y_mm": ..., "rot_deg": ...}}` to `.kicad_pcb`."""
+    _, kicad_python, _ = _require_kicad_tools()
+    res = _run_kicad_python(
+        kicad_python,
+        _PCBNEW_APPLY_PLACEMENT_SCRIPT,
+        {"pcb_path": str(Path(pcb_path).resolve()), "placements": placements},
+    )
+    return int(res.get("updated", 0))
+
+
+def export_dsn(pcb_path: Path, dsn_path: Path) -> Path:
+    """Export Specctra `.dsn` from `.kicad_pcb`."""
+    _, kicad_python, _ = _require_kicad_tools()
+    dsn_file = Path(dsn_path).resolve()
+    dsn_file.parent.mkdir(parents=True, exist_ok=True)
+    res = _run_kicad_python(
+        kicad_python,
+        _PCBNEW_DSN_EXPORT_SCRIPT,
+        {"pcb_path": str(Path(pcb_path).resolve()), "dsn_path": str(dsn_file)},
+    )
+    if not res.get("ok"):
+        raise RuntimeError(f"Failed to export Specctra DSN to {dsn_file}")
+    return dsn_file
+
+
+def import_ses(pcb_path: Path, ses_path: Path) -> Path:
+    """Import routed Specctra `.ses` into `.kicad_pcb` and refill copper zones."""
+    _, kicad_python, _ = _require_kicad_tools()
+    pcb_file = Path(pcb_path).resolve()
+    res = _run_kicad_python(
+        kicad_python,
+        _PCBNEW_SES_IMPORT_SCRIPT,
+        {"pcb_path": str(pcb_file), "ses_path": str(Path(ses_path).resolve())},
+    )
+    if not res.get("ok"):
+        raise RuntimeError(f"Failed to import Specctra SES from {ses_path}")
+    return pcb_file
+
+
+def add_stitching_vias(pcb_path: Path, vias: list[dict[str, Any]]) -> int:
+    """Inject through-hole stitching vias into `.kicad_pcb` and refill copper zones."""
+    if not vias:
+        return 0
+    _, kicad_python, _ = _require_kicad_tools()
+    res = _run_kicad_python(
+        kicad_python,
+        _PCBNEW_STITCH_VIAS_SCRIPT,
+        {"pcb_path": str(Path(pcb_path).resolve()), "vias": vias},
+    )
+    return int(res.get("added", 0))
+
+
+def run_drc(pcb_path: Path, report_path: Path) -> DrcReport:
+    """Run `kicad-cli pcb drc --format json` and parse violation/unconnected counts."""
+    kicad_cli, _, _ = _require_kicad_tools()
+    out_file = Path(report_path).resolve()
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+
+    subprocess.run(
+        [
+            str(kicad_cli),
+            "pcb",
+            "drc",
+            "--format",
+            "json",
+            "--severity-error",
+            "--output",
+            str(out_file),
+            str(Path(pcb_path).resolve()),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if not out_file.is_file():
+        raise RuntimeError(f"DRC report was not generated at {out_file}")
+
+    data = json.loads(out_file.read_text(encoding="utf-8"))
+    violations = len(data.get("violations", []))
+    unconnected = len(data.get("unconnected_items", []))
+    return DrcReport(
+        ok=(violations == 0 and unconnected == 0),
+        violations_count=violations,
+        unconnected_count=unconnected,
+        raw_report_path=out_file,
+    )
+
+
+def export_gerbers_and_previews(
+    pcb_path: Path,
+    gerbers_dir: Path,
+    reports_dir: Path,
+    layers: int = 2,
+) -> tuple[list[Path], list[Path], Path]:
+    """Export Gerber RS-274X, Excellon drill files, and an SVG preview via `kicad-cli`."""
+    kicad_cli, _, _ = _require_kicad_tools()
+    pcb_file = Path(pcb_path).resolve()
+    g_dir = Path(gerbers_dir).resolve()
+    r_dir = Path(reports_dir).resolve()
+    g_dir.mkdir(parents=True, exist_ok=True)
+    r_dir.mkdir(parents=True, exist_ok=True)
+
+    copper_layers = "F.Cu,B.Cu" if layers <= 2 else "F.Cu,In1.Cu,In2.Cu,B.Cu"
+    gerber_layers = f"{copper_layers},F.Mask,B.Mask,F.SilkS,B.SilkS,Edge.Cuts"
+
+    subprocess.run(
+        [
+            str(kicad_cli),
+            "pcb",
+            "export",
+            "gerbers",
+            "--output",
+            f"{g_dir}{os.sep}",
+            "--layers",
+            gerber_layers,
+            str(pcb_file),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    subprocess.run(
+        [
+            str(kicad_cli),
+            "pcb",
+            "export",
+            "drill",
+            "--output",
+            f"{g_dir}{os.sep}",
+            str(pcb_file),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    svg_path = r_dir / "board_preview.svg"
+    subprocess.run(
+        [
+            str(kicad_cli),
+            "pcb",
+            "export",
+            "svg",
+            "--output",
+            str(svg_path),
+            "--layers",
+            "F.Cu,B.Cu,F.SilkS,Edge.Cuts",
+            str(pcb_file),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    return sorted(g_dir.glob("*.g*")), sorted(g_dir.glob("*.drl")), svg_path
+
+
+__all__ = [
+    "DrcReport",
+    "add_stitching_vias",
+    "apply_placement",
+    "build_pcb_from_netlist",
+    "export_dsn",
+    "export_gerbers_and_previews",
+    "extract_board_geometry",
+    "import_ses",
+    "rotate_vector",
+    "run_drc",
+]
