@@ -20,9 +20,13 @@
 - [x] Port pure engines and unit tests from `../OBD2` (`emc_physics.py`, simulated annealing `annealer.py`, `dsn_patcher.py`, `dsn_metrics.py`, `stitcher.py`).
 - [x] Validate end-to-end `prompt2gerber pcb build` with 0 DRC errors, SES metrology, and GND stitching vias.
 
-## Step 4 — Pipeline 1: `netlist.json` → Schematic & ERC
-- [ ] Implement `netlist.json` -> `.kicad_sch` / SKiDL netlist generator + ERC (`kicad-cli sch erc`).
-- [ ] Add component-group validation rules and port analog sizing helpers (`buck-compensation`, `ratio-solver`).
+## Step 4 — Pipeline 1: `netlist.json` → Schematic & ERC ✅ Done
+- [x] Implement `netlist.json` -> `.net` + `.kicad_sch` (SKiDL) compiler and `kicad-cli sch erc` (`prompt2gerber sch build`).
+- [x] Add component-group validation rules (`group_rules.py`) and port analog sizing helper (`buck_compensation.py` / `prompt2gerber analog buck`).
+
+## Step 5 — LLM Integration & Automated Repair Loop
+- [ ] Implement agnostic LLM client producing `netlist.json` from natural-language prompt + component catalog context.
+- [ ] Implement automated repair loop feeding Pydantic / group-rule / ERC errors back to LLM (`<= 3` retries).
 
 ## Manual Notes / Backlog
 <!-- Add manual tasks and ideas below -->

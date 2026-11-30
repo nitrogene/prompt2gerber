@@ -10,12 +10,14 @@ import typer
 
 from prompt2gerber import __version__
 from prompt2gerber.doctor import run_doctor
+from prompt2gerber.engines.analog import design_closed_form, evaluate_stability
 from prompt2gerber.engines.freerouting.jre_manager import (
     clean_runtime_cache,
     get_default_runtime_dir,
 )
 from prompt2gerber.kicad.indexer import get_or_build_kicad_index, search_kicad_index
 from prompt2gerber.kicad.smoke import run_smoke_test
+from prompt2gerber.pipeline1 import run_pipeline1
 from prompt2gerber.pipeline2 import run_pipeline2
 from prompt2gerber.scaffolder import AGENT_ADAPTERS, scaffold_project
 from prompt2gerber.schemas import ComponentDefinition, load_component_db
@@ -41,9 +43,19 @@ pcb_app = typer.Typer(
     help="Run Pipeline 2 PCB layout, autorouting, DRC, and Gerber export.",
     no_args_is_help=True,
 )
+sch_app = typer.Typer(
+    help="Run Pipeline 1 schematic compilation, group rules, and KiCad ERC.",
+    no_args_is_help=True,
+)
+analog_app = typer.Typer(
+    help="Analog sizing and compensation helpers.",
+    no_args_is_help=True,
+)
 app.add_typer(cache_app, name="cache")
 app.add_typer(components_app, name="components")
 app.add_typer(pcb_app, name="pcb")
+app.add_typer(sch_app, name="sch")
+app.add_typer(analog_app, name="analog")
 
 
 def _version_callback(value: bool) -> None:
@@ -341,6 +353,54 @@ def pcb_build(
 
     if not res.drc.ok:
         raise typer.Exit(code=1)
+
+
+@sch_app.command("build")
+def sch_build(
+    workspace: Annotated[
+        Path,
+        typer.Argument(help="Path to the PCB workspace containing netlist.json."),
+    ] = Path("."),
+) -> None:
+    """Run Pipeline 1 (netlist.json -> group rules -> SKiDL .kicad_sch -> KiCad ERC)."""
+    try:
+        res = run_pipeline1(workspace)
+    except Exception as exc:
+        typer.echo(f"Error running Pipeline 1: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    for w in res.group_report.warnings:
+        typer.echo(f"[WARN] ({w.rule}) {w.message}")
+    typer.echo(f"Netlist   : {res.net_file}")
+    typer.echo(f"Schematic : {res.sch_file}")
+    typer.echo(
+        f"ERC       : {'PASS' if res.erc.ok else 'FAIL'} "
+        f"(errors={res.erc.errors_count}, warnings={res.erc.warnings_count})"
+    )
+
+    if not res.erc.ok:
+        raise typer.Exit(code=1)
+
+
+@analog_app.command("buck")
+def analog_buck(
+    vout: Annotated[float, typer.Option("--vout", help="Target output voltage (V).")] = 5.0,
+    cout: Annotated[
+        float,
+        typer.Option("--cout", help="Effective output capacitance (F)."),
+    ] = 15.0e-6,
+    iomax: Annotated[float, typer.Option("--iomax", help="Max load current (A).")] = 0.6,
+    fco: Annotated[float, typer.Option("--fco", help="Target crossover frequency (Hz).")] = 20.0e3,
+    pm: Annotated[float, typer.Option("--pm", help="Target phase margin (deg).")] = 65.0,
+) -> None:
+    """Compute Type II compensation (Rz, Cz, Cp) for a TPS54331 buck converter."""
+    res = design_closed_form(vout=vout, cout_effective=cout, io_max=iomax, fco=fco, phase_margin_deg=pm)
+    actual_fco, actual_pm, actual_gm = evaluate_stability(
+        res.rz_e96, res.cz_e96, res.cp_e96, cout=cout, io=iomax, vout=vout
+    )
+    typer.echo(f"Ideal : Rz={res.rz_ideal:.1f} Ohm, Cz={res.cz_ideal*1e9:.2f} nF, Cp={res.cp_ideal*1e12:.1f} pF")
+    typer.echo(f"E96   : Rz={res.rz_e96:.1f} Ohm, Cz={res.cz_e96*1e9:.2f} nF, Cp={res.cp_e96*1e12:.1f} pF")
+    typer.echo(f"Bode  : Fco={actual_fco/1e3:.2f} kHz, PM={actual_pm:.1f} deg, GM={actual_gm:.1f} dB")
 
 
 @components_app.command("list")

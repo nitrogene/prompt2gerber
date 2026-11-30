@@ -47,7 +47,7 @@ This roadmap breaks down the development of `prompt2gerber` (a `uv tool`-install
 
 ---
 
-## Step 4 — Pipeline 1: `netlist.json` → Schematic & ERC ⏳ Planned
+## Step 4 — Pipeline 1: `netlist.json` → Schematic & ERC ✅ Done
 
 **Goal:** Deterministically convert `netlist.json` into a valid, ERC-checked KiCad schematic.
 
