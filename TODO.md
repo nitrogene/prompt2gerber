@@ -24,9 +24,13 @@
 - [x] Implement `netlist.json` -> `.net` + `.kicad_sch` (SKiDL) compiler and `kicad-cli sch erc` (`prompt2gerber sch build`).
 - [x] Add component-group validation rules (`group_rules.py`) and port analog sizing helper (`buck_compensation.py` / `prompt2gerber analog buck`).
 
-## Step 5 — LLM Integration & Automated Repair Loop
-- [ ] Implement agnostic LLM client producing `netlist.json` from natural-language prompt + component catalog context.
-- [ ] Implement automated repair loop feeding Pydantic / group-rule / ERC errors back to LLM (`<= 3` retries).
+## Step 5 — LLM Integration & Automated Repair Loop ✅ Done
+- [x] Implement agnostic LLM client (`OpenAICompatibleClient`) producing `netlist.json` from natural-language prompt + component catalog context.
+- [x] Implement automated repair loop feeding Pydantic / group-rule / ERC errors back to LLM (`<= 3` retries) and syncing `board_hints` to `constraints.json`.
+
+## Step 6 — Full Orchestration, Multi-Agent Adapters & Quality Suite
+- [ ] Implement unified `prompt2gerber generate "..."` command (Prompt -> Pipeline 1 -> Pipeline 2 -> build summary report).
+- [ ] Finalize multi-agent adapter templates and integration test suite + CI/release workflow.
 
 ## Manual Notes / Backlog
 <!-- Add manual tasks and ideas below -->

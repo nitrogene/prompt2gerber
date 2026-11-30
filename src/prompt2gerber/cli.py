@@ -17,6 +17,7 @@ from prompt2gerber.engines.freerouting.jre_manager import (
 )
 from prompt2gerber.kicad.indexer import get_or_build_kicad_index, search_kicad_index
 from prompt2gerber.kicad.smoke import run_smoke_test
+from prompt2gerber.llm import generate_and_repair_netlist
 from prompt2gerber.pipeline1 import run_pipeline1
 from prompt2gerber.pipeline2 import run_pipeline2
 from prompt2gerber.scaffolder import AGENT_ADAPTERS, scaffold_project
@@ -380,6 +381,36 @@ def sch_build(
 
     if not res.erc.ok:
         raise typer.Exit(code=1)
+
+
+@sch_app.command("generate")
+def sch_generate(
+    prompt: Annotated[str, typer.Argument(help="Natural-language hardware specification.")],
+    workspace: Annotated[
+        Path,
+        typer.Option("--workspace", "-w", help="Target PCB workspace directory."),
+    ] = Path("."),
+    retries: Annotated[
+        int,
+        typer.Option("--retries", "-r", help="Maximum LLM repair iterations."),
+    ] = 3,
+) -> None:
+    """Generate `netlist.json` via LLM and iteratively repair until KiCad ERC passes."""
+    try:
+        res = generate_and_repair_netlist(prompt=prompt, workspace_dir=workspace, max_retries=retries)
+    except Exception as exc:
+        typer.echo(f"Error running LLM generation: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if not res.success:
+        typer.echo(f"Failed to converge after {res.iterations} attempts:", err=True)
+        for err in res.errors_history:
+            typer.echo(f"  - {err}", err=True)
+        raise typer.Exit(code=1)
+
+    typer.echo(f"Converged in {res.iterations} iteration(s) -> {workspace / 'netlist.json'}")
+    if res.erc is not None:
+        typer.echo(f"ERC: PASS (errors=0, warnings={res.erc.warnings_count})")
 
 
 @analog_app.command("buck")

@@ -59,7 +59,7 @@ This roadmap breaks down the development of `prompt2gerber` (a `uv tool`-install
 
 ---
 
-## Step 5 — LLM Integration & Automated Repair Loop ⏳ Planned
+## Step 5 — LLM Integration & Automated Repair Loop ✅ Done
 
 **Goal:** Connect natural-language prompts to Pipeline 1 with self-healing validation.
 

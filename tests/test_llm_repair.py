@@ -1,0 +1,127 @@
+"""Unit tests for the agnostic LLM client and automated ERC repair loop."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+from typer.testing import CliRunner
+
+from prompt2gerber.cli import app
+from prompt2gerber.kicad.sch_compiler import ErcReport
+from prompt2gerber.llm import RepairResult, generate_and_repair_netlist
+from prompt2gerber.scaffolder import scaffold_project
+
+runner = CliRunner()
+
+
+def _valid_netlist(project: str = "Demo") -> dict:
+    return {
+        "project": project,
+        "version": "0.1.0",
+        "power_rails": {"VCC_3V3": {"nominal_v": 3.3, "type": "input"}},
+        "functional_blocks": {
+            "led": {"title": "LED", "description": "Status LED", "components": ["R1", "D1"]}
+        },
+        "components": {
+            "R1": {
+                "symbol": "Device:R",
+                "footprint": "Resistor_SMD:R_0603_1608Metric",
+                "value": "1k",
+                "block": "led",
+                "role": "resistor",
+            },
+            "D1": {
+                "symbol": "Device:LED",
+                "footprint": "LED_SMD:LED_0603_1608Metric",
+                "value": "GREEN",
+                "block": "led",
+                "role": "led",
+            },
+        },
+        "nets": [
+            {"name": "VCC_3V3", "connections": [{"ref": "R1", "pin": "1"}]},
+            {"name": "SIG", "connections": [{"ref": "R1", "pin": "2"}, {"ref": "D1", "pin": "2"}]},
+            {"name": "GND", "connections": [{"ref": "D1", "pin": "1"}]},
+        ],
+        "board_hints": {"width_mm": 65.0, "height_mm": 45.0, "layers": 4},
+    }
+
+
+def test_repair_loop_converges_after_schema_and_erc_failures(tmp_path: Path) -> None:
+    """Repair loop feeds schema and ERC errors back to the LLM and converges on attempt 3."""
+    ws, _ = scaffold_project(tmp_path / "RepairBoard", agent="antigravity")
+
+    bad_schema_payload = {"project": "RepairBoard"}  # missing components & nets
+    valid_payload = _valid_netlist("RepairBoard")
+
+    calls: list[str] = []
+
+    def fake_llm(system_prompt: str, user_prompt: str) -> dict:
+        calls.append(user_prompt)
+        if len(calls) == 1:
+            return bad_schema_payload
+        return valid_payload
+
+    erc_fail = ErcReport(
+        ok=False,
+        errors_count=1,
+        warnings_count=0,
+        violations=[{"severity": "error", "type": "power_pin_not_driven", "description": "No PWR"}],
+    )
+    erc_ok = ErcReport(ok=True, errors_count=0, warnings_count=0)
+
+    with patch(
+        "prompt2gerber.llm.repair.compile_netlist_to_schematic",
+        side_effect=[
+            (ws / "RepairBoard.net", ws / "RepairBoard.kicad_sch", erc_fail),
+            (ws / "RepairBoard.net", ws / "RepairBoard.kicad_sch", erc_ok),
+        ],
+    ):
+        res = generate_and_repair_netlist(
+            prompt="Make a 3.3V LED board",
+            workspace_dir=ws,
+            max_retries=3,
+            llm_client=fake_llm,
+        )
+
+    assert res.success is True
+    assert res.iterations == 3
+    assert len(res.errors_history) == 2
+    assert "schema validation failed" in calls[1]
+    assert "power_pin_not_driven" in calls[2]
+
+    constraints = json.loads((ws / "constraints.json").read_text(encoding="utf-8"))
+    assert constraints["board"]["width_mm"] == 65.0
+    assert constraints["board"]["height_mm"] == 45.0
+    assert constraints["board"]["layers"] == 4
+
+
+def test_repair_loop_exhausts_retries(tmp_path: Path) -> None:
+    """`generate_and_repair_netlist` returns `success=False` after `max_retries`."""
+    ws, _ = scaffold_project(tmp_path / "FailBoard", agent="antigravity")
+
+    res = generate_and_repair_netlist(
+        prompt="Impossible",
+        workspace_dir=ws,
+        max_retries=2,
+        llm_client=lambda _s, _u: {"bad": "json"},
+    )
+    assert res.success is False
+    assert res.iterations == 2
+    assert len(res.errors_history) == 2
+
+
+def test_cli_sch_generate(tmp_path: Path) -> None:
+    """`prompt2gerber sch generate` reports convergence via CLI."""
+    fake_res = RepairResult(
+        success=True,
+        iterations=1,
+        netlist=None,
+        erc=ErcReport(ok=True, errors_count=0, warnings_count=1),
+    )
+    with patch("prompt2gerber.cli.generate_and_repair_netlist", return_value=fake_res):
+        result = runner.invoke(app, ["sch", "generate", "LED blinker", "-w", str(tmp_path)])
+    assert result.exit_code == 0
+    assert "Converged in 1 iteration(s)" in result.stdout
