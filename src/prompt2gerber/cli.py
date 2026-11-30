@@ -18,6 +18,7 @@ from prompt2gerber.engines.freerouting.jre_manager import (
 from prompt2gerber.kicad.indexer import get_or_build_kicad_index, search_kicad_index
 from prompt2gerber.kicad.smoke import run_smoke_test
 from prompt2gerber.llm import generate_and_repair_netlist
+from prompt2gerber.orchestrator import FullBuildResult, run_full_build, run_generate
 from prompt2gerber.pipeline1 import run_pipeline1
 from prompt2gerber.pipeline2 import run_pipeline2
 from prompt2gerber.scaffolder import AGENT_ADAPTERS, scaffold_project
@@ -432,6 +433,91 @@ def analog_buck(
     typer.echo(f"Ideal : Rz={res.rz_ideal:.1f} Ohm, Cz={res.cz_ideal*1e9:.2f} nF, Cp={res.cp_ideal*1e12:.1f} pF")
     typer.echo(f"E96   : Rz={res.rz_e96:.1f} Ohm, Cz={res.cz_e96*1e9:.2f} nF, Cp={res.cp_e96*1e12:.1f} pF")
     typer.echo(f"Bode  : Fco={actual_fco/1e3:.2f} kHz, PM={actual_pm:.1f} deg, GM={actual_gm:.1f} dB")
+
+
+def _print_full_build_summary(res: FullBuildResult) -> None:
+    typer.echo(f"Workspace : {res.workspace}")
+    typer.echo(f"ERC       : {'PASS' if res.pipeline1.erc.ok else 'FAIL'}")
+    typer.echo(
+        f"DRC       : {'PASS' if res.pipeline2.drc.ok else 'FAIL'} "
+        f"(violations={res.pipeline2.drc.violations_count}, "
+        f"unconnected={res.pipeline2.drc.unconnected_count})"
+    )
+    typer.echo(
+        f"Gerbers   : {len(res.pipeline2.gerber_files)} files + "
+        f"{len(res.pipeline2.drill_files)} drill"
+    )
+    typer.echo(f"Report    : {res.report_md}")
+
+
+@app.command()
+def build(
+    workspace: Annotated[
+        Path,
+        typer.Argument(help="PCB workspace directory containing netlist.json and constraints.json."),
+    ] = Path("."),
+    iterations: Annotated[
+        int,
+        typer.Option("--iterations", help="Simulated annealing placement iterations."),
+    ] = 1500,
+    passes: Annotated[
+        int,
+        typer.Option("--passes", help="Maximum FreeRouting autoroute passes."),
+    ] = 10,
+) -> None:
+    """Run deterministic Pipeline 1 + Pipeline 2 + build summary report."""
+    try:
+        res = run_full_build(workspace, place_iterations=iterations, route_passes=passes)
+    except Exception as exc:
+        typer.echo(f"Error during build: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    _print_full_build_summary(res)
+    if not (res.pipeline1.erc.ok and res.pipeline2.drc.ok):
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def generate(
+    prompt: Annotated[str, typer.Argument(help="Natural-language hardware specification.")],
+    output: Annotated[
+        Path,
+        typer.Option("--output", "-o", help="Target PCB workspace directory."),
+    ] = Path("generated_pcb"),
+    agent: Annotated[
+        str,
+        typer.Option("--agent", help="Agent adapter to scaffold if workspace is new."),
+    ] = "antigravity",
+    retries: Annotated[
+        int,
+        typer.Option("--retries", "-r", help="Maximum LLM repair iterations."),
+    ] = 3,
+    iterations: Annotated[
+        int,
+        typer.Option("--iterations", help="Simulated annealing placement iterations."),
+    ] = 1500,
+    passes: Annotated[
+        int,
+        typer.Option("--passes", help="Maximum FreeRouting autoroute passes."),
+    ] = 10,
+) -> None:
+    """End-to-end headless flow: Prompt -> netlist.json -> Pipeline 1 -> Pipeline 2 -> Gerbers."""
+    try:
+        res = run_generate(
+            prompt=prompt,
+            workspace_dir=output,
+            agent=agent,
+            max_retries=retries,
+            place_iterations=iterations,
+            route_passes=passes,
+        )
+    except Exception as exc:
+        typer.echo(f"Error during generate: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    _print_full_build_summary(res)
+    if not (res.pipeline1.erc.ok and res.pipeline2.drc.ok):
+        raise typer.Exit(code=1)
 
 
 @components_app.command("list")

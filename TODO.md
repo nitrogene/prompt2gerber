@@ -28,9 +28,9 @@
 - [x] Implement agnostic LLM client (`OpenAICompatibleClient`) producing `netlist.json` from natural-language prompt + component catalog context.
 - [x] Implement automated repair loop feeding Pydantic / group-rule / ERC errors back to LLM (`<= 3` retries) and syncing `board_hints` to `constraints.json`.
 
-## Step 6 — Full Orchestration, Multi-Agent Adapters & Quality Suite
-- [ ] Implement unified `prompt2gerber generate "..."` command (Prompt -> Pipeline 1 -> Pipeline 2 -> build summary report).
-- [ ] Finalize multi-agent adapter templates and integration test suite + CI/release workflow.
+## Step 6 — Full Orchestration, Multi-Agent Adapters & Quality Suite ✅ Done
+- [x] Implement unified `prompt2gerber generate "..."` and `prompt2gerber build` commands (Prompt -> Pipeline 1 -> Pipeline 2 -> `build_report.json` / `build_report.md`).
+- [x] Finalize multi-agent adapter templates (`agent_instructions.md.tmpl`), integration test suite (`test_step6_integration.py`), and GitHub Release workflow (`.github/workflows/release.yml`).
 
 ## Manual Notes / Backlog
 <!-- Add manual tasks and ideas below -->

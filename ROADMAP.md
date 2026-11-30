@@ -70,7 +70,7 @@ This roadmap breaks down the development of `prompt2gerber` (a `uv tool`-install
 
 ---
 
-## Step 6 — Full Orchestration, Multi-Agent Adapters & Quality Suite ⏳ Planned
+## Step 6 — Full Orchestration, Multi-Agent Adapters & Quality Suite ✅ Done
 
 **Goal:** Unify both pipelines behind a single CLI command and finalize agent adapters.
 

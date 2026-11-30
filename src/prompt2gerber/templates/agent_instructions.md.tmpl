@@ -11,13 +11,20 @@ This standalone KiCad PCB workspace was initialized by `prompt2gerber` for `{age
 - `docs/`: Datasheets, design notes, and review artifacts.
 - `routing/`: Specctra DSN/SES files for FreeRouting.
 - `fab/gerbers/`: Generated Gerber RS-274X and Excellon drill outputs.
-- `fab/reports/`: ERC, DRC, and SVG/PNG layer previews.
+- `fab/reports/`: ERC (`erc.json`), DRC (`drc.json`), SVG previews, and `build_report.md`.
 
-## Agent Workflow Rules
+## Agent Workflow
 
-1. **Strict Boundary:** Only generate or edit `netlist.json` (and `constraints.json` when adjusting board dimensions, mounting holes, or edge anchors). Do not manually hand-edit `.kicad_pcb` or Gerber files unless explicitly instructed.
-2. **Component Discovery:** Before referencing any symbol or footprint in `netlist.json`, verify exact identifiers using:
-   - `prompt2gerber search "<query>"` (searches the local complex-component DB and KiCad standard libraries).
-   - For new complex components from a datasheet PDF/URL, follow the `{skill_rel_path}` skill.
-3. **Environment Check:** Run `prompt2gerber doctor` if KiCad or FreeRouting paths need verification.
-4. **Board Hints:** Suggest realistic `board_hints` in `netlist.json` (board dimensions, 2 vs 4 layers, corner `mounting_holes`, and connector `edge_preferences`) or ask the user if mechanical constraints are imposed.
+1. **Discover Components:**
+   - Run `prompt2gerber search "<query>"` to verify exact KiCad symbols/footprints and complex-component DB entries.
+   - For new complex components from a datasheet PDF/URL, follow `{skill_rel_path}`.
+   - For TPS54331 buck compensation sizing, run `prompt2gerber analog buck --vout ... --cout ... --iomax ...`.
+2. **Author `netlist.json` (Strict Boundary):**
+   - Only generate or edit `netlist.json` (and `constraints.json` for board dimensions, mounting holes, or edge anchors).
+   - Include `board_hints` in `netlist.json` (suggested dimensions, 2 vs 4 layers, corner `mounting_holes`, connector `edge_preferences`) or ask the user for mechanical constraints.
+3. **Compile Schematic & Verify ERC (Pipeline 1):**
+   - Run `prompt2gerber sch build .`
+   - If ERC reports errors, fix `netlist.json` and re-run until `ERC: PASS`.
+4. **Layout, Route & Export Gerbers (Pipeline 2):**
+   - Run `prompt2gerber pcb build .` (or `prompt2gerber build .` to run Pipeline 1 + Pipeline 2 + `build_report.md` together).
+   - Verify `DRC: PASS` (`violations=0`, `unconnected=0`) and review `fab/reports/build_report.md`.

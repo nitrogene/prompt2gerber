@@ -1,0 +1,173 @@
+"""Full end-to-end orchestration (`generate` and deterministic `build`) + summary report."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+from prompt2gerber.llm import RepairResult, generate_and_repair_netlist
+from prompt2gerber.llm.client import LLMCallable
+from prompt2gerber.pipeline1 import Pipeline1Result, run_pipeline1
+from prompt2gerber.pipeline2 import Pipeline2Result, run_pipeline2
+from prompt2gerber.scaffolder import scaffold_project
+from prompt2gerber.schemas import Netlist
+
+
+@dataclass(frozen=True)
+class FullBuildResult:
+    """Combined outputs from Pipeline 1, Pipeline 2, and build summary reports."""
+
+    workspace: Path
+    pipeline1: Pipeline1Result
+    pipeline2: Pipeline2Result
+    report_json: Path
+    report_md: Path
+    repair: RepairResult | None = None
+
+
+def write_build_reports(
+    workspace_dir: Path,
+    netlist: Netlist,
+    p1: Pipeline1Result,
+    p2: Pipeline2Result,
+) -> tuple[Path, Path]:
+    """Write `fab/reports/build_report.json` and `fab/reports/build_report.md`."""
+    reports_dir = workspace_dir / "fab" / "reports"
+    reports_dir.mkdir(parents=True, exist_ok=True)
+
+    bom_rows = [
+        {
+            "ref": ref,
+            "value": comp.value or "",
+            "mpn": comp.mpn or "",
+            "footprint": comp.footprint,
+            "role": comp.role,
+        }
+        for ref, comp in sorted(netlist.components.items())
+    ]
+
+    summary_data = {
+        "project": netlist.project,
+        "version": netlist.version,
+        "erc": {
+            "ok": p1.erc.ok,
+            "errors": p1.erc.errors_count,
+            "warnings": p1.erc.warnings_count,
+        },
+        "drc": {
+            "ok": p2.drc.ok,
+            "violations": p2.drc.violations_count,
+            "unconnected": p2.drc.unconnected_count,
+        },
+        "placement": {
+            "hpwl_mm": p2.placement.hpwl_mm,
+            "overlaps": p2.placement.overlaps,
+            "out_of_bounds": p2.placement.out_of_bounds,
+        },
+        "routing": p2.routing_metrics,
+        "stitching_vias_added": p2.stitching_vias_added,
+        "gerber_count": len(p2.gerber_files),
+        "drill_count": len(p2.drill_files),
+        "svg_preview": str(p2.svg_preview),
+        "bom": bom_rows,
+    }
+
+    report_json = reports_dir / "build_report.json"
+    report_json.write_text(json.dumps(summary_data, indent=2) + "\n", encoding="utf-8")
+
+    bom_md = "\n".join(
+        f"| `{r['ref']}` | {r['value']} | {r['mpn']} | `{r['footprint']}` | {r['role']} |"
+        for r in bom_rows
+    )
+    md_text = (
+        f"# Build Report: {netlist.project}\n\n"
+        f"- **ERC:** {'PASS' if p1.erc.ok else 'FAIL'} "
+        f"(errors={p1.erc.errors_count}, warnings={p1.erc.warnings_count})\n"
+        f"- **DRC:** {'PASS' if p2.drc.ok else 'FAIL'} "
+        f"(violations={p2.drc.violations_count}, unconnected={p2.drc.unconnected_count})\n"
+        f"- **Placement:** HPWL={p2.placement.hpwl_mm} mm, overlaps={p2.placement.overlaps}\n"
+        f"- **Routing:** {p2.routing_metrics.get('summary', 'N/A')}\n"
+        f"- **Stitching:** {p2.stitching_vias_added} GND vias\n"
+        f"- **Outputs:** {len(p2.gerber_files)} Gerber files, {len(p2.drill_files)} drill file(s)\n"
+        f"- **Preview:** `{p2.svg_preview.name}`\n\n"
+        "## Bill of Materials (BOM)\n\n"
+        "| Ref | Value | MPN | Footprint | Role |\n"
+        "| :--- | :--- | :--- | :--- | :--- |\n"
+        f"{bom_md}\n"
+    )
+    report_md = reports_dir / "build_report.md"
+    report_md.write_text(md_text, encoding="utf-8")
+    return report_json, report_md
+
+
+def run_full_build(
+    workspace_dir: Path,
+    place_iterations: int = 1500,
+    route_passes: int = 10,
+) -> FullBuildResult:
+    """Run deterministic Pipeline 1 + Pipeline 2 + build summary report on `workspace_dir`."""
+    ws = Path(workspace_dir).resolve()
+    netlist = Netlist.model_validate(
+        json.loads((ws / "netlist.json").read_text(encoding="utf-8"))
+    )
+    p1 = run_pipeline1(ws)
+    p2 = run_pipeline2(ws, place_iterations=place_iterations, route_passes=route_passes)
+    report_json, report_md = write_build_reports(ws, netlist, p1, p2)
+    return FullBuildResult(
+        workspace=ws,
+        pipeline1=p1,
+        pipeline2=p2,
+        report_json=report_json,
+        report_md=report_md,
+    )
+
+
+def run_generate(
+    prompt: str,
+    workspace_dir: Path,
+    agent: str = "antigravity",
+    max_retries: int = 3,
+    place_iterations: int = 1500,
+    route_passes: int = 10,
+    llm_client: LLMCallable | None = None,
+) -> FullBuildResult:
+    """Scaffold workspace if needed, run LLM + ERC repair loop, then Pipeline 2 + reports."""
+    ws = Path(workspace_dir).resolve()
+    if not (ws / "netlist.json").is_file():
+        scaffold_project(ws, agent=agent, force=True)
+
+    repair = generate_and_repair_netlist(
+        prompt=prompt,
+        workspace_dir=ws,
+        max_retries=max_retries,
+        llm_client=llm_client,
+    )
+    if not repair.success or repair.netlist is None:
+        details = "\n".join(repair.errors_history)
+        raise RuntimeError(f"LLM generation failed after {repair.iterations} attempts:\n{details}")
+
+    p1 = Pipeline1Result(
+        workspace=ws,
+        net_file=ws / f"{repair.netlist.project or ws.name}.net",
+        sch_file=ws / f"{repair.netlist.project or ws.name}.kicad_sch",
+        group_report=run_pipeline1_group_summary(repair.netlist),
+        erc=repair.erc,  # type: ignore[arg-type]
+    )
+    p2 = run_pipeline2(ws, place_iterations=place_iterations, route_passes=route_passes)
+    report_json, report_md = write_build_reports(ws, repair.netlist, p1, p2)
+    return FullBuildResult(
+        workspace=ws,
+        pipeline1=p1,
+        pipeline2=p2,
+        report_json=report_json,
+        report_md=report_md,
+        repair=repair,
+    )
+
+
+def run_pipeline1_group_summary(netlist: Netlist):
+    """Run deterministic component-group rules on an already-validated `Netlist`."""
+    from prompt2gerber.engines.group_rules import validate_component_groups
+
+    return validate_component_groups(netlist)
