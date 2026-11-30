@@ -1,0 +1,27 @@
+---
+name: datasheet-extract
+description: Extract a complex electronic component definition from a manufacturer datasheet PDF or URL into a validated JSON file for `libs/components/` with mandatory human review.
+---
+
+# Skill: Datasheet Extraction (`{project_name}`)
+
+Use this skill when the user asks to add a complex component (MCU, transceiver, regulator, specialized IC) from a manufacturer datasheet PDF or URL.
+
+## Workflow
+
+1. **Check existing catalog first:**
+   Run `prompt2gerber search "<mpn_or_keyword>"` to verify whether the component is already in the database or KiCad standard libraries.
+2. **Acquire & read the datasheet:**
+   - If the user provides a URL or local PDF path, inspect it directly (or download it temporarily to `docs/` if needed; avoid committing large third-party PDFs to git).
+   - Extract: `mpn`, `manufacturer`, `role`, `package`, `footprint` (verified via `prompt2gerber search "<package>" -k footprints`), `symbol` (if available in KiCad), `datasheet_url`, `ratings`, `pins` (`number`, `name`, `type`, `description`), `schematic_guidelines`, and `pcb_guidelines`.
+3. **Draft the JSON (`reviewed_by_human: false`):**
+   Write `<mpn>.draft.json` in `docs/` (or current directory) with `"reviewed_by_human": false`, and validate it:
+   ```bash
+   prompt2gerber components validate <mpn>.draft.json
+   ```
+4. **Human review & approval (mandatory):**
+   Present a concise summary of the extracted pinout, ratings, footprint, and guidelines to the user and ask for confirmation. Once approved, run:
+   ```bash
+   prompt2gerber components approve <mpn>.draft.json --dest libs/components --yes
+   ```
+   *(Remove the temporary `.draft.json` afterward if desired.)*

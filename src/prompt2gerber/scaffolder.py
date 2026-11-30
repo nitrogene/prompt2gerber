@@ -16,12 +16,17 @@ class AgentAdapter:
 
     name: str
     relative_path: str
+    skills_dir: str = ".agents/skills"
     frontmatter: str = ""
 
 
 AGENT_ADAPTERS: dict[str, AgentAdapter] = {
     "antigravity": AgentAdapter(name="antigravity", relative_path="AGENTS.md"),
-    "claude": AgentAdapter(name="claude", relative_path="CLAUDE.md"),
+    "claude": AgentAdapter(
+        name="claude",
+        relative_path="CLAUDE.md",
+        skills_dir=".claude/skills",
+    ),
     "copilot": AgentAdapter(name="copilot", relative_path=".github/copilot-instructions.md"),
     "mistral": AgentAdapter(name="mistral", relative_path="AGENTS.md"),
     "codex": AgentAdapter(name="codex", relative_path="AGENTS.md"),
@@ -51,10 +56,8 @@ fab/
 """
 
 
-def _load_agent_template() -> str:
-    template_ref = importlib.resources.files("prompt2gerber.templates").joinpath(
-        "agent_instructions.md.tmpl"
-    )
+def _load_template(filename: str) -> str:
+    template_ref = importlib.resources.files("prompt2gerber.templates").joinpath(filename)
     return template_ref.read_text(encoding="utf-8")
 
 
@@ -202,12 +205,22 @@ def scaffold_project(
     )
 
     adapter = AGENT_ADAPTERS[agent_key]
+    skill_rel_path = f"{adapter.skills_dir}/datasheet-extract/SKILL.md"
+
     agent_file = project_root / adapter.relative_path
     agent_file.parent.mkdir(parents=True, exist_ok=True)
-    rendered = _load_agent_template().format(
+    rendered = _load_template("agent_instructions.md.tmpl").format(
         project_name=project_name,
         agent_name=adapter.name,
+        skill_rel_path=skill_rel_path,
     )
     agent_file.write_text(f"{adapter.frontmatter}{rendered}", encoding="utf-8")
+
+    skill_file = project_root / skill_rel_path
+    skill_file.parent.mkdir(parents=True, exist_ok=True)
+    skill_file.write_text(
+        _load_template("datasheet_extract_skill.md.tmpl").format(project_name=project_name),
+        encoding="utf-8",
+    )
 
     return project_root, agent_file

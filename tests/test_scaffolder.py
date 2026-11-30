@@ -42,6 +42,8 @@ def test_scaffold_project_all_agents(tmp_path: Path, agent: str, expected_rel_pa
 
     assert (project_root / ".gitignore").is_file()
     assert (project_root / "MyBoard.kicad_pro").is_file()
+    skills_dir = AGENT_ADAPTERS[agent].skills_dir
+    assert (project_root / skills_dir / "datasheet-extract" / "SKILL.md").is_file()
 
     Netlist.model_validate(json.loads((project_root / "netlist.json").read_text(encoding="utf-8")))
     BoardConstraints.model_validate(

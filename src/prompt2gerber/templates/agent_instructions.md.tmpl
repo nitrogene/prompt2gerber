@@ -18,5 +18,6 @@ This standalone KiCad PCB workspace was initialized by `prompt2gerber` for `{age
 1. **Strict Boundary:** Only generate or edit `netlist.json` (and `constraints.json` when adjusting board dimensions, mounting holes, or edge anchors). Do not manually hand-edit `.kicad_pcb` or Gerber files unless explicitly instructed.
 2. **Component Discovery:** Before referencing any symbol or footprint in `netlist.json`, verify exact identifiers using:
    - `prompt2gerber search "<query>"` (searches the local complex-component DB and KiCad standard libraries).
+   - For new complex components from a datasheet PDF/URL, follow the `{skill_rel_path}` skill.
 3. **Environment Check:** Run `prompt2gerber doctor` if KiCad or FreeRouting paths need verification.
 4. **Board Hints:** Suggest realistic `board_hints` in `netlist.json` (board dimensions, 2 vs 4 layers, corner `mounting_holes`, and connector `edge_preferences`) or ask the user if mechanical constraints are imposed.

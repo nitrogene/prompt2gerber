@@ -21,13 +21,10 @@ from prompt2gerber.schemas import ComponentDefinition, load_component_db
 from prompt2gerber.schemas.component_db import (
     DEFAULT_GITHUB_BRANCH,
     DEFAULT_GITHUB_REPO,
+    approve_component_file,
     download_datasheets_parallel,
     ensure_datasheet,
     sync_components_from_github,
-)
-from prompt2gerber.schemas.extractor import (
-    approve_component_file,
-    draft_component_from_pdf,
 )
 
 app = typer.Typer(
@@ -261,61 +258,6 @@ def components_datasheet(
         raise typer.Exit(code=1) from exc
 
     typer.echo(str(pdf_path))
-
-
-@components_app.command("extract")
-def components_extract(
-    pdf_path: Annotated[Path, typer.Argument(help="Local path to the manufacturer datasheet PDF.")],
-    mpn: Annotated[str, typer.Option("--mpn", help="Manufacturer Part Number.")],
-    datasheet_url: Annotated[str, typer.Option("--url", help="Official manufacturer datasheet URL.")],
-    out: Annotated[
-        Path | None,
-        typer.Option("--out", "-o", help="Output path for the unreviewed draft JSON."),
-    ] = None,
-    prompt_out: Annotated[
-        Path | None,
-        typer.Option("--prompt-out", help="Write the generated LLM extraction prompt to this file."),
-    ] = None,
-    prompt_only: Annotated[
-        bool,
-        typer.Option(
-            "--prompt-only",
-            help="Skip LLM API call and only emit the extraction prompt.",
-        ),
-    ] = False,
-) -> None:
-    """Extract datasheet text and draft a `ComponentDefinition` JSON for human review."""
-    if not pdf_path.is_file():
-        typer.echo(f"Error: PDF file not found: {pdf_path}", err=True)
-        raise typer.Exit(code=1)
-
-    try:
-        draft, prompt_text = draft_component_from_pdf(
-            pdf_path=pdf_path,
-            mpn=mpn,
-            datasheet_url=datasheet_url,
-            prompt_only=prompt_only,
-        )
-    except Exception as exc:
-        typer.echo(f"Error during extraction: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
-
-    if prompt_out is not None:
-        prompt_out.parent.mkdir(parents=True, exist_ok=True)
-        prompt_out.write_text(prompt_text, encoding="utf-8")
-        typer.echo(f"Extraction prompt written to: {prompt_out}")
-
-    if draft is not None:
-        draft_path = out or Path(f"{mpn.lower().replace('/', '-')}.draft.json")
-        draft_path.parent.mkdir(parents=True, exist_ok=True)
-        draft_path.write_text(
-            json.dumps(draft.model_dump(mode="json", exclude_none=True), indent=2) + "\n",
-            encoding="utf-8",
-        )
-        typer.echo(f"Draft saved (reviewed_by_human=false): {draft_path}")
-        typer.echo(f"Review the JSON and run: prompt2gerber components approve {draft_path}")
-    elif prompt_out is None:
-        typer.echo(prompt_text)
 
 
 @components_app.command("approve")

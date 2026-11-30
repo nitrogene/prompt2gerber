@@ -125,6 +125,29 @@ def download_datasheets_parallel(
     return downloaded, errors
 
 
+def approve_component_file(
+    draft_path: Path,
+    dest_dir: Path | None = None,
+) -> tuple[ComponentDefinition, Path]:
+    """Validate a human-reviewed draft, mark `reviewed_by_human=True`, and install it."""
+    raw = json.loads(draft_path.read_text(encoding="utf-8"))
+    raw["reviewed_by_human"] = True
+    comp = ComponentDefinition.model_validate(raw)
+
+    target_dir = dest_dir or get_builtin_components_dir()
+    if target_dir is None:
+        raise RuntimeError("Could not locate `data/components/` directory. Pass `--dest`.")
+
+    target_dir.mkdir(parents=True, exist_ok=True)
+    slug = re.sub(r"[^a-z0-9._-]+", "-", comp.mpn.lower()).strip("-")
+    out_path = target_dir / f"{slug}.json"
+    out_path.write_text(
+        json.dumps(comp.model_dump(mode="json", exclude_none=True), indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return comp, out_path
+
+
 def sync_components_from_github(
     repo: str = DEFAULT_GITHUB_REPO,
     branch: str = DEFAULT_GITHUB_BRANCH,

@@ -13,7 +13,7 @@
 - [x] Build searchable lazy-cached index of standard KiCad symbols and footprints (`prompt2gerber search`).
 - [x] Seed `data/components/` from `../OBD2` datasheets (links + human-reviewed JSON) and bundle in wheel.
 - [x] Implement `prompt2gerber --init <Project> --agent <Agent>` with packaged templates (`antigravity`, `claude`, `copilot`, `mistral`, `codex`, `cursor`, `windsurf`).
-- [x] Implement CLI workflow for complex components: datasheet PDF -> LLM JSON extraction (`components extract`) -> human review (`components approve`) -> `data/components/` + GitHub sync (`components sync`, lazy `components datasheet`).
+- [x] Implement deterministic component DB workflow (`components sync`, lazy `datasheet`, `validate`, `approve`) and scaffolded `datasheet-extract` agent skill (`--init`).
 
 ## Step 3 — Pipeline 2: Schematic / Netlist → PCB → Gerber
 - [ ] Implement isolated `kicad/` adapter (geometry extraction, `.kicad_pcb` update, DSN export, SES import, `kicad-cli pcb drc`, Gerber/Excellon + SVG/PNG export).
@@ -22,3 +22,4 @@
 
 ## Manual Notes / Backlog
 <!-- Add manual tasks and ideas below -->
+- [ ] Optional GitHub PR contribution workflow for approved components (`prompt2gerber components contribute <file.json>` / `approve --pr` via `gh` CLI).
