@@ -26,6 +26,8 @@ This standalone KiCad PCB workspace was initialized by `prompt2gerber` for `{age
 3. **Compile Schematic & Verify ERC (Pipeline 1):**
    - Run `prompt2gerber sch build .`
    - If ERC reports errors, fix `netlist.json` and re-run until `ERC: PASS`.
+   - **Mandatory Human Review (Schematic & BOM):** Before running Pipeline 2, summarize the BOM, key power/signal connections, and mechanical placement (`constraints.json` dimensions, connector anchors, antenna keepout) and **wait for explicit user approval**.
 4. **Layout, Route & Export Gerbers (Pipeline 2):**
-   - Run `prompt2gerber pcb build .` (or `prompt2gerber build .` to run Pipeline 1 + Pipeline 2 + `build_report.md` together).
+   - Only after schematic approval, run `prompt2gerber pcb build .` (or `prompt2gerber build .` to regenerate everything + `build_report.md`).
    - Verify `DRC: PASS` (`violations=0`, `unconnected=0`) and review `fab/reports/build_report.md`.
+   - **Mandatory Human Review (PCB & Gerbers):** Present `fab/reports/build_report.md` and the SVG layer preview (`fab/reports/*.svg`) to the user and **wait for explicit sign-off** before considering the Gerbers ready for fabrication.

@@ -10,7 +10,7 @@ readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
 authors = [
-    { name = "Jean-Pierre GERVASONI" },
+    { name = "nitrogene" },
 ]
 keywords = ["pcb", "kicad", "gerber", "eda", "freerouting", "cli", "ai-agents"]
 classifiers = [
