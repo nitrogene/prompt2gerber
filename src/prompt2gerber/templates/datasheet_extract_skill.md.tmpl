@@ -5,13 +5,14 @@ description: Extract a complex electronic component definition from a manufactur
 
 # Skill: Datasheet Extraction (`{project_name}`)
 
-Use this skill when the user asks to add a complex component (MCU, transceiver, regulator, specialized IC) from a manufacturer datasheet PDF or URL.
+Use this skill for **every** active or complex electronic component (MCU, transceiver, regulator, level translator, protection IC, specialized IC) not yet reviewed in `data/components/` or `libs/components/`, **even when a KiCad symbol already exists** (KiCad symbols provide pin numbers, not application-circuit rules such as strapping pins, decoupling, `EN`/reset RC networks, or RF keepouts).
 
 ## Workflow
 
-1. **Check existing catalog first:**
-   Run `prompt2gerber search "<mpn_or_keyword>"` to verify whether the component is already in the database or KiCad standard libraries.
-2. **Acquire & read the datasheet:**
+1. **Check existing catalog & KiCad pinout first:**
+   - Run `prompt2gerber search "<mpn_or_keyword>"` to check if a reviewed definition already exists in `data/components/` or `libs/components/`, and to find the matching KiCad symbol/footprint.
+   - If a KiCad symbol exists, run `prompt2gerber pins "<Library:Symbol>"` to cross-check exact KiCad pin numbers and names.
+2. **Acquire & read the datasheet (mandatory unless already reviewed in DB):**
    - If the user provides a URL or local PDF path, inspect it directly (or download it temporarily to `docs/` if needed; avoid committing large third-party PDFs to git).
    - Extract: `mpn`, `manufacturer`, `role`, `package`, `footprint` (verified via `prompt2gerber search "<package>" -k footprints`), `symbol` (if available in KiCad), `datasheet_url`, `ratings`, `pins` (`number`, `name`, `type`, `description`), `schematic_guidelines`, and `pcb_guidelines`.
 3. **Draft the JSON (`reviewed_by_human: false`):**

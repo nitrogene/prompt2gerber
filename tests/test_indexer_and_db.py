@@ -10,7 +10,13 @@ from unittest.mock import patch
 from typer.testing import CliRunner
 
 from prompt2gerber.cli import app
-from prompt2gerber.kicad.indexer import build_kicad_index, search_kicad_index
+from prompt2gerber.kicad.indexer import (
+    SymbolPin,
+    build_kicad_index,
+    extract_symbol_pins_from_file,
+    get_symbol_pins,
+    search_kicad_index,
+)
 from prompt2gerber.schemas import ComponentDefinition, load_component_db
 from prompt2gerber.schemas.component_db import (
     download_datasheets_parallel,
@@ -144,3 +150,72 @@ def test_ensure_datasheet_lazy_and_parallel(tmp_path: Path) -> None:
     downloaded, errors = download_datasheets_parallel([comp], datasheets_dir=tmp_path)
     assert errors == {}
     assert downloaded["TJA1051T/3/1J"] == first
+
+
+def test_extract_and_cache_symbol_pins(tmp_path: Path) -> None:
+    """`get_symbol_pins` extracts pins (including `extends`) and serves subsequent calls from cache."""
+    sym_dir = tmp_path / "symbols"
+    sym_dir.mkdir()
+    sym_file = sym_dir / "Demo.kicad_sym"
+    sym_file.write_text(
+        '(kicad_symbol_lib\n'
+        '  (symbol "BaseIC"\n'
+        '    (symbol "BaseIC_1_1"\n'
+        '      (pin power_in line (at 0 0 0) (length 2.54)\n'
+        '        (name "VCC" (effects (font (size 1.27 1.27))))\n'
+        '        (number "2" (effects (font (size 1.27 1.27))))\n'
+        '      )\n'
+        '      (pin bidirectional line (at 0 2.54 0) (length 2.54)\n'
+        '        (name "IO1" (effects (font (size 1.27 1.27))))\n'
+        '        (number "1" (effects (font (size 1.27 1.27))))\n'
+        '      )\n'
+        '      (pin passive line (at 0 5.08 0) (length 2.54)\n'
+        '        (name "NC" (effects (font (size 1.27 1.27))))\n'
+        '        (number "10" (effects (font (size 1.27 1.27))))\n'
+        '      )\n'
+        '    )\n'
+        '  )\n'
+        '  (symbol "ChildIC" (extends "BaseIC")\n'
+        '    (property "Value" "ChildIC")\n'
+        '  )\n'
+        ')\n',
+        encoding="utf-8",
+    )
+
+    direct = extract_symbol_pins_from_file(sym_file, "ChildIC")
+    assert direct == [
+        SymbolPin(number="1", name="IO1", pin_type="bidirectional"),
+        SymbolPin(number="2", name="VCC", pin_type="power_in"),
+        SymbolPin(number="10", name="NC", pin_type="passive"),
+    ]
+
+    cache_file = tmp_path / "kicad_pins_cache.json"
+
+    class _FakeLibs:
+        symbols_dir = sym_dir
+
+    with (
+        patch("prompt2gerber.kicad.indexer.find_kicad_cli", return_value=Path("kicad-cli")),
+        patch("prompt2gerber.kicad.indexer.find_kicad_libraries", return_value=_FakeLibs()),
+        patch("prompt2gerber.kicad.indexer.get_kicad_version", return_value="10.0.8"),
+    ):
+        first = get_symbol_pins("Demo:ChildIC", cache_path=cache_file)
+        assert cache_file.is_file()
+        # Remove source file to prove second call is served purely from cache.
+        sym_file.unlink()
+        second = get_symbol_pins("Demo:ChildIC", cache_path=cache_file)
+
+    assert first == second == direct
+
+
+def test_cli_pins_json_output() -> None:
+    """`prompt2gerber pins --json` emits structured pin list."""
+    fake_pins = [SymbolPin(number="1", name="GND", pin_type="power_in")]
+    with patch("prompt2gerber.cli.get_symbol_pins", return_value=fake_pins):
+        res = runner.invoke(app, ["pins", "RF_Module:ESP32-C6-MINI-1", "--json"])
+    assert res.exit_code == 0
+    payload = json.loads(res.stdout)
+    assert payload == {
+        "symbol": "RF_Module:ESP32-C6-MINI-1",
+        "pins": [{"number": "1", "name": "GND", "type": "power_in"}],
+    }

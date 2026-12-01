@@ -15,9 +15,10 @@ This standalone KiCad PCB workspace was initialized by `prompt2gerber` for `{age
 
 ## Agent Workflow
 
-1. **Discover Components:**
+1. **Discover Components & Datasheets (Mandatory for Complex ICs):**
    - Run `prompt2gerber search "<query>"` to verify exact KiCad symbols/footprints and complex-component DB entries.
-   - For new complex components from a datasheet PDF/URL, follow `{skill_rel_path}`.
+   - Run `prompt2gerber pins "<Library:Symbol>"` to inspect exact KiCad pin numbers, names, and electrical types (do not write custom `.kicad_sym` parsers).
+   - For **every** active or complex component (MCU, regulator, level translator, transceiver, protection IC, etc.) not already reviewed in `data/components/` or `libs/components/`, follow `{skill_rel_path}` to read its manufacturer datasheet **before** authoring `netlist.json` — even if a KiCad symbol already exists (a KiCad symbol does not specify strapping pins, decoupling, `EN`/reset RC networks, `DIR` control pins, or RF keepouts).
    - For TPS54331 buck compensation sizing, run `prompt2gerber analog buck --vout ... --cout ... --iomax ...`.
 2. **Author `netlist.json` (Strict Boundary):**
    - Only generate or edit `netlist.json` (and `constraints.json` for board dimensions, mounting holes, or edge anchors).

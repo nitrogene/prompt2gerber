@@ -15,7 +15,11 @@ from prompt2gerber.engines.freerouting.jre_manager import (
     clean_runtime_cache,
     get_default_runtime_dir,
 )
-from prompt2gerber.kicad.indexer import get_or_build_kicad_index, search_kicad_index
+from prompt2gerber.kicad.indexer import (
+    get_or_build_kicad_index,
+    get_symbol_pins,
+    search_kicad_index,
+)
 from prompt2gerber.kicad.smoke import run_smoke_test
 from prompt2gerber.llm import generate_and_repair_netlist
 from prompt2gerber.orchestrator import FullBuildResult, run_full_build, run_generate
@@ -226,6 +230,41 @@ def search(
             typer.echo(f"KiCad Footprints ({len(matches['footprints'])} shown):")
             for fp in matches["footprints"]:
                 typer.echo(f"  - {fp}")
+
+
+@app.command()
+def pins(
+    symbol: Annotated[str, typer.Argument(help="KiCad symbol identifier (`Library:Symbol`).")],
+    rebuild: Annotated[
+        bool,
+        typer.Option("--rebuild", help="Force re-parsing the symbol from `.kicad_sym`."),
+    ] = False,
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit pinout as JSON."),
+    ] = False,
+) -> None:
+    """List pin numbers, names, and electrical types for a KiCad symbol (cached)."""
+    try:
+        pin_list = get_symbol_pins(symbol, force_rebuild=rebuild)
+    except (ValueError, FileNotFoundError, KeyError, RuntimeError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if json_output:
+        payload = {
+            "symbol": symbol,
+            "pins": [
+                {"number": p.number, "name": p.name, "type": p.pin_type}
+                for p in pin_list
+            ],
+        }
+        typer.echo(json.dumps(payload, indent=2))
+        return
+
+    typer.echo(f"{symbol} ({len(pin_list)} pins):")
+    for p in pin_list:
+        typer.echo(f"  {p.number:<6} {p.name:<24} [{p.pin_type}]")
 
 
 @components_app.command("sync")
