@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -48,8 +49,13 @@ def run_pipeline2(
     workspace_dir: Path,
     place_iterations: int = 1500,
     route_passes: int = 10,
+    layout_retries: int = 2,
+    on_progress: Callable[[str], None] | None = None,
 ) -> Pipeline2Result:
     """Execute the deterministic PCB layout, autorouting, DRC, and Gerber export pipeline."""
+    def _emit(msg: str) -> None:
+        if on_progress is not None:
+            on_progress(msg)
     ws = Path(workspace_dir).resolve()
     netlist_path = ws / "netlist.json"
     constraints_path = ws / "constraints.json"
@@ -79,6 +85,7 @@ def run_pipeline2(
     local_fp_dir = ws / "libs" / "footprints"
 
     # 1. Build initial .kicad_pcb from netlist + constraints
+    _emit(f"[1/5] Building initial PCB ({constraints.board.layers} layers, {constraints.board.width_mm}x{constraints.board.height_mm}mm)...")
     build_pcb_from_netlist(
         netlist=netlist,
         constraints=constraints,
@@ -86,24 +93,97 @@ def run_pipeline2(
         local_footprints_dir=local_fp_dir,
     )
 
-    # 2. Extract live geometry -> optimize placement -> apply placement
+    # 2-3. Closed-loop placement <-> FreeRouting (widen escape margin if unrouted > 0)
     snapshot = extract_board_geometry(pcb_file)
-    placement = place_board(
-        snapshot=snapshot,
-        constraints=constraints,
-        manifest=manifest,
-        iterations=place_iterations,
-    )
-    apply_placement(pcb_file, placement.placements)
+    attempts = max(1, layout_retries)
+    best_placement: PlacementResult | None = None
+    best_metrics: dict[str, Any] = {}
+    best_rank: tuple[int, int, int] = (999999, 999999, 999999)
+    best_ses_bytes: bytes | None = None
+    best_attempt = -1
 
-    # 3. Export DSN -> patch net classes -> run headless FreeRouting -> import SES
-    export_dsn(pcb_file, dsn_file)
-    patch_dsn_file(dsn_file, constraints)
-    router = FreeRoutingRunner(dsn_path=dsn_file, ses_path=ses_file, max_passes=route_passes)
-    routing_metrics = router.run()
+    for attempt in range(attempts):
+        routing_margin = 0.2 * attempt
+        _emit(
+            f"[2/5] Attempt {attempt + 1}/{attempts}: Placing components "
+            f"(iterations={place_iterations}, margin={routing_margin:.1f}mm)..."
+        )
+        placement = place_board(
+            snapshot=snapshot,
+            constraints=constraints,
+            manifest=manifest,
+            iterations=place_iterations,
+            seed=42 + attempt,
+            routing_margin_mm=routing_margin,
+        )
+        _emit(
+            f"      Placement : HPWL={placement.hpwl_mm}mm, "
+            f"overlaps={placement.overlaps}, oob={placement.out_of_bounds}"
+        )
+        if placement.overlaps > 0:
+            _emit(
+                f"      [Skip Routing] Placement has {placement.overlaps} overlap(s); "
+                "skipping FreeRouting."
+            )
+            if best_placement is None or (
+                placement.overlaps + placement.out_of_bounds,
+                999999,
+                999999,
+            ) < best_rank:
+                best_placement = placement
+                best_rank = (placement.overlaps + placement.out_of_bounds, 999999, 999999)
+                best_attempt = attempt
+            continue
+
+        apply_placement(pcb_file, placement.placements)
+
+        _emit(
+            f"[3/5] Attempt {attempt + 1}/{attempts}: Routing with FreeRouting "
+            f"(max_passes={route_passes})..."
+        )
+        export_dsn(pcb_file, dsn_file)
+        patch_dsn_file(dsn_file, constraints)
+        router = FreeRoutingRunner(dsn_path=dsn_file, ses_path=ses_file, max_passes=route_passes)
+        routing_metrics = (
+            router.run(on_progress=on_progress) if on_progress is not None else router.run()
+        )
+        _emit(f"      Routing   : {routing_metrics.get('summary', '')}")
+
+        unrouted = routing_metrics.get("unrouted_items")
+        viols = routing_metrics.get("violations")
+        rank = (
+            placement.overlaps + placement.out_of_bounds,
+            int(unrouted) if unrouted is not None else 999999,
+            int(viols) if viols is not None else 999999,
+        )
+        if best_placement is None or rank < best_rank:
+            best_placement = placement
+            best_metrics = routing_metrics
+            best_rank = rank
+            best_attempt = attempt
+            best_ses_bytes = ses_file.read_bytes() if ses_file.is_file() else None
+
+        if unrouted == 0 and placement.overlaps == 0 and placement.out_of_bounds == 0:
+            break
+
+    assert best_placement is not None
+    if best_placement.overlaps > 0:
+        raise RuntimeError(
+            f"Placement failed with {best_placement.overlaps} overlap(s) after {attempts} "
+            "attempt(s); skipping FreeRouting. Increase --iterations or adjust "
+            "constraints.json/netlist.json."
+        )
+    placement = best_placement
+    routing_metrics = best_metrics
+    if best_attempt != attempts - 1 and best_rank[0] != 0:
+        apply_placement(pcb_file, placement.placements)
+        if best_ses_bytes is not None:
+            ses_file.write_bytes(best_ses_bytes)
+
+    _emit("[4/5] Importing SES, filling ground planes, and stitching GND vias...")
     ses_metrology: SesMetrologyReport | None = None
     if ses_file.is_file():
-        import_ses(pcb_file, ses_file)
+        import_ses(pcb_file, ses_file, constraints=constraints)
         ses_metrology = analyze_ses_file(ses_file)
 
     # 4. Compute and inject ground-plane stitching vias (after placement & routing)
@@ -112,6 +192,7 @@ def run_pipeline2(
     stitching_vias_added = add_stitching_vias(pcb_file, [asdict(v) for v in vias])
 
     # 5. Run DRC and export Gerbers / Excellon / SVG preview
+    _emit("[5/5] Running KiCad DRC and exporting Gerbers/SVG...")
     drc = run_drc(pcb_file, reports_dir / "drc.json")
     gerber_files, drill_files, svg_preview = export_gerbers_and_previews(
         pcb_path=pcb_file,

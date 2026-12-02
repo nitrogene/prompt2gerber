@@ -142,3 +142,20 @@ def test_cli_build_and_generate(tmp_path: Path) -> None:
     assert res_build.exit_code == 0
     assert "ERC       : PASS" in res_build.stdout
     assert "DRC       : PASS" in res_build.stdout
+
+    history_file = ws / "fab" / "reports" / "build_history.jsonl"
+    assert history_file.is_file()
+    entries = [json.loads(line) for line in history_file.read_text(encoding="utf-8").splitlines()]
+    assert len(entries) == 1
+    assert entries[0]["command"] == "build"
+    assert entries[0]["status"] == "ok"
+    assert entries[0]["details"]["drc_ok"] is True
+
+    with patch("prompt2gerber.cli.run_pipeline2", side_effect=RuntimeError("boom")):
+        res_err = runner.invoke(app, ["pcb", "build", str(ws)])
+    assert res_err.exit_code == 1
+    entries = [json.loads(line) for line in history_file.read_text(encoding="utf-8").splitlines()]
+    assert len(entries) == 2
+    assert entries[1]["command"] == "pcb build"
+    assert entries[1]["status"] == "error"
+    assert "boom" in entries[1]["error"]

@@ -42,6 +42,7 @@ class AnchorPlacement(BaseModel):
     x_mm: float
     y_mm: float
     rot_deg: float = 0.0
+    side: Literal["top", "bottom"] = "top"
     edge_flush: str | None = None
 
 

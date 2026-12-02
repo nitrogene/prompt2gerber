@@ -5,7 +5,11 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from prompt2gerber.engines.placer.geometry import BoardGeometrySnapshot
+from prompt2gerber.engines.placer.geometry import (
+    BoardGeometrySnapshot,
+    min_distance_to_polygon_edges,
+    point_in_polygon,
+)
 from prompt2gerber.schemas import BoardConstraints
 
 
@@ -37,17 +41,47 @@ def compute_stitching_vias(
     h_mm = constraints.board.height_mm
     edge_margin = max(1.5, (constraints.board.edge_clearance_mm or 0.5) + diameter_mm)
 
+    via_radius = diameter_mm / 2.0
     pad_obstacles: list[tuple[float, float, float]] = []
     for comp in snapshot.components.values():
         for pad in comp.pads:
-            radius = max(pad.width_mm, pad.height_mm) / 2.0 + diameter_mm / 2.0 + pad_clearance_mm
+            radius = max(pad.width_mm, pad.height_mm) / 2.0 + via_radius + pad_clearance_mm
             pad_obstacles.append((pad.x_mm, pad.y_mm, radius))
 
+    for hole in constraints.board.mounting_holes:
+        hx = hole.get("x_mm")
+        hy = hole.get("y_mm")
+        hd = hole.get("diameter_mm", 3.0)
+        if hx is not None and hy is not None:
+            pad_obstacles.append((float(hx), float(hy), float(hd) / 2.0 + via_radius + pad_clearance_mm))
+
+    keepout_rects: list[tuple[float, float, float, float]] = list(snapshot.keepout_rects)
+    for kz in constraints.keepout_zones:
+        if all(k in kz for k in ("x_mm", "y_mm", "width_mm", "height_mm")):
+            x0, y0 = float(kz["x_mm"]), float(kz["y_mm"])
+            keepout_rects.append((x0, y0, x0 + float(kz["width_mm"]), y0 + float(kz["height_mm"])))
+        elif all(k in kz for k in ("x1_mm", "y1_mm", "x2_mm", "y2_mm")):
+            x0, x1 = sorted((float(kz["x1_mm"]), float(kz["x2_mm"])))
+            y0, y1 = sorted((float(kz["y1_mm"]), float(kz["y2_mm"])))
+            keepout_rects.append((x0, y0, x1, y1))
+
+    outline_poly = constraints.board.outline_polygon_mm
+    use_poly = bool(outline_poly and len(outline_poly) >= 3)
+
     def _is_clear(x: float, y: float, placed: list[StitchingVia]) -> bool:
-        if x < edge_margin or x > w_mm - edge_margin:
-            return False
-        if y < edge_margin or y > h_mm - edge_margin:
-            return False
+        if use_poly and outline_poly is not None:
+            if not point_in_polygon(x, y, outline_poly):
+                return False
+            if min_distance_to_polygon_edges(x, y, outline_poly) < edge_margin:
+                return False
+        else:
+            if x < edge_margin or x > w_mm - edge_margin:
+                return False
+            if y < edge_margin or y > h_mm - edge_margin:
+                return False
+        for kx0, ky0, kx1, ky1 in keepout_rects:
+            if (kx0 - via_radius) <= x <= (kx1 + via_radius) and (ky0 - via_radius) <= y <= (ky1 + via_radius):
+                return False
         for px, py, r in pad_obstacles:
             if math.hypot(x - px, y - py) < r:
                 return False

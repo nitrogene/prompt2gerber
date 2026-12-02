@@ -112,3 +112,111 @@ def test_compute_stitching_vias_avoids_pads() -> None:
     vias = compute_stitching_vias(snapshot, constraints, grid_step_mm=8.0)
     assert len(vias) > 0
     assert all(v.net_name == "GND" for v in vias)
+
+
+def test_dsn_patcher_splits_multiline_classes_and_width_alias() -> None:
+    """`DsnPatcher` splits multi-line `kicad_default` nets and accepts `width_mm`."""
+    sample_dsn = (
+        "(pcb demo.dsn\n"
+        "  (resolution um 10)\n"
+        "  (network\n"
+        "    (class kicad_default VIN_12V GND\n"
+        "      SIG_A\n"
+        "      (circuit\n"
+        "        (use_via Via[0-1]_600:300_um)\n"
+        "      )\n"
+        "      (rule (width 250.00) (clearance 200.00))\n"
+        "    )\n"
+        "  )\n"
+        ")\n"
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "Demo",
+            "version": "0.1.0",
+            "board": {"width_mm": 40.0, "height_mm": 30.0, "layers": 4},
+            "anchors": {},
+            "net_classes": {
+                "Power_12V": {"nets": ["VIN_12V"], "width_mm": 0.5, "clearance_mm": 0.25},
+                "GND": {"nets": ["GND"], "width_mm": 0.3, "clearance_mm": 0.2},
+            },
+        }
+    )
+
+    patched = DsnPatcher(constraints).patch(sample_dsn)
+    assert "(class kicad_default_Power_12V VIN_12V" in patched
+    assert "(rule (width 500.00) (clearance 250.00))" in patched
+    assert "(class kicad_default_GND GND" in patched
+    assert "(rule (width 300.00) (clearance 200.00))" in patched
+    assert "(class kicad_default_default SIG_A" in patched
+    assert "(rule (width 250.00) (clearance 200.00))" in patched
+    assert "(use_via Via[0-1]_600:300_um)" in patched
+
+
+def test_compute_stitching_vias_avoids_keepouts_and_mounting_holes() -> None:
+    """`compute_stitching_vias` skips footprint keepouts, `keepout_zones`, and `mounting_holes`."""
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-01T00:00:00Z",
+        components_count=0,
+        pads_count=0,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={},
+        nets={},
+        keepout_rects=[(0.0, 0.0, 20.0, 15.0)],
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "Demo",
+            "version": "0.1.0",
+            "board": {
+                "width_mm": 40.0,
+                "height_mm": 30.0,
+                "layers": 4,
+                "mounting_holes": [{"x_mm": 30.0, "y_mm": 20.0, "diameter_mm": 3.2}],
+            },
+            "anchors": {},
+            "keepout_zones": [{"x_mm": 20.0, "y_mm": 0.0, "width_mm": 20.0, "height_mm": 15.0}],
+            "plane_nets": ["GND"],
+        }
+    )
+
+    vias = compute_stitching_vias(snapshot, constraints, grid_step_mm=5.0)
+    assert len(vias) > 0
+    for via in vias:
+        assert via.y_mm > 15.3
+        assert ((via.x_mm - 30.0) ** 2 + (via.y_mm - 20.0) ** 2) ** 0.5 >= 2.6
+
+
+def test_compute_stitching_vias_respects_outline_polygon() -> None:
+    """`compute_stitching_vias` places vias strictly inside custom `outline_polygon_mm`."""
+    # L-shaped board: 40x30 bounding box with top-right 20x15 notch removed
+    l_poly = [[0.0, 0.0], [20.0, 0.0], [20.0, 15.0], [40.0, 15.0], [40.0, 30.0], [0.0, 30.0]]
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-02T00:00:00Z",
+        components_count=0,
+        pads_count=0,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={},
+        nets={},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "LShape",
+            "version": "0.1.0",
+            "board": {
+                "width_mm": 40.0,
+                "height_mm": 30.0,
+                "layers": 4,
+                "outline_polygon_mm": l_poly,
+            },
+            "anchors": {},
+            "plane_nets": ["GND"],
+        }
+    )
+
+    vias = compute_stitching_vias(snapshot, constraints, grid_step_mm=5.0)
+    assert len(vias) > 0
+    for via in vias:
+        assert not (via.x_mm >= 19.0 and via.y_mm <= 16.0)

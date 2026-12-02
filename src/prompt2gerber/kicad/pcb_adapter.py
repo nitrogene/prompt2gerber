@@ -88,14 +88,28 @@ design_settings.SetCopperLayerCount(layers)
 w_mm = float(board_cfg["width_mm"])
 h_mm = float(board_cfg["height_mm"])
 
-# Board outline (Edge.Cuts)
-outline = pcbnew.PCB_SHAPE(board)
-outline.SetShape(pcbnew.SHAPE_T_RECT)
-outline.SetLayer(pcbnew.Edge_Cuts)
-outline.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(0), pcbnew.FromMM(0)))
-outline.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(w_mm), pcbnew.FromMM(h_mm)))
-outline.SetWidth(pcbnew.FromMM(0.1))
-board.Add(outline)
+# Board outline (Edge.Cuts): custom polygon if provided, else rectangle
+outline_poly = board_cfg.get("outline_polygon_mm") or []
+if len(outline_poly) >= 3:
+    n_pts = len(outline_poly)
+    for i in range(n_pts):
+        p0 = outline_poly[i]
+        p1 = outline_poly[(i + 1) % n_pts]
+        seg = pcbnew.PCB_SHAPE(board)
+        seg.SetShape(pcbnew.SHAPE_T_SEGMENT)
+        seg.SetLayer(pcbnew.Edge_Cuts)
+        seg.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(float(p0[0])), pcbnew.FromMM(float(p0[1]))))
+        seg.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(float(p1[0])), pcbnew.FromMM(float(p1[1]))))
+        seg.SetWidth(pcbnew.FromMM(0.1))
+        board.Add(seg)
+else:
+    outline = pcbnew.PCB_SHAPE(board)
+    outline.SetShape(pcbnew.SHAPE_T_RECT)
+    outline.SetLayer(pcbnew.Edge_Cuts)
+    outline.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(0), pcbnew.FromMM(0)))
+    outline.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(w_mm), pcbnew.FromMM(h_mm)))
+    outline.SetWidth(pcbnew.FromMM(0.1))
+    board.Add(outline)
 
 def _load_fp(fp_id: str):
     if ":" not in fp_id:
@@ -129,10 +143,12 @@ for ref, comp in components.items():
     ref_text.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.7), pcbnew.FromMM(0.7)))
     ref_text.SetTextThickness(pcbnew.FromMM(0.12))
 
+    side = "top"
     if ref in anchors:
         x_mm = float(anchors[ref]["x_mm"])
         y_mm = float(anchors[ref]["y_mm"])
         rot_deg = float(anchors[ref].get("rot_deg", 0.0))
+        side = str(anchors[ref].get("side", "top")).lower()
         fp.SetLocked(True)
     else:
         col = idx % cols
@@ -142,9 +158,11 @@ for ref, comp in components.items():
         rot_deg = 0.0
         idx += 1
 
+    board.Add(fp)
     fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(x_mm), pcbnew.FromMM(y_mm)))
     fp.SetOrientationDegrees(rot_deg)
-    board.Add(fp)
+    if side == "bottom" and fp.GetLayer() != pcbnew.B_Cu:
+        fp.Flip(fp.GetPosition(), False)
 
 # Assign nets to pads
 fp_by_ref = {fp.GetReference(): fp for fp in board.GetFootprints()}
@@ -158,26 +176,8 @@ for net_spec in nets_cfg:
         if pad is not None:
             pad.SetNet(net_item)
 
-# Add copper ground plane zone(s) on B.Cu (and In1.Cu if 4+ layers)
-if plane_nets:
-    target_net_name = sorted(plane_nets)[0]
-    if target_net_name in net_objs:
-        zone_layers = [pcbnew.B_Cu]
-        if layers >= 4:
-            zone_layers.append(pcbnew.In1_Cu)
-        for z_layer in zone_layers:
-            zone = pcbnew.ZONE(board)
-            zone.SetLayer(z_layer)
-            zone.SetNet(net_objs[target_net_name])
-            poly = zone.Outline()
-            poly.NewOutline()
-            margin = 0.3
-            poly.Append(pcbnew.FromMM(margin), pcbnew.FromMM(margin))
-            poly.Append(pcbnew.FromMM(w_mm - margin), pcbnew.FromMM(margin))
-            poly.Append(pcbnew.FromMM(w_mm - margin), pcbnew.FromMM(h_mm - margin))
-            poly.Append(pcbnew.FromMM(margin), pcbnew.FromMM(h_mm - margin))
-            board.Add(zone)
-
+# Copper plane zones are added after Specctra SES import so FreeRouting
+# does not crash on pre-existing inner-layer zones (SearchTreeObject.shapeLayer).
 pcbnew.SaveBoard(pcb_path, board)
 print(json.dumps({"saved": pcb_path, "footprints": len(fp_by_ref)}))
 """
@@ -231,6 +231,20 @@ for fp in board.GetFootprints():
             "drill_mm": pcbnew.ToMM(pad.GetDrillSize().x),
         })
 
+    cw_mm = 0.0
+    ch_mm = 0.0
+    try:
+        cy_poly = fp.GetCourtyard(fp.GetLayer())
+        cy_bb = cy_poly.BBox()
+        raw_w = pcbnew.ToMM(cy_bb.GetWidth())
+        raw_h = pcbnew.ToMM(cy_bb.GetHeight())
+        if round(rot) % 180 == 90:
+            cw_mm, ch_mm = raw_h, raw_w
+        else:
+            cw_mm, ch_mm = raw_w, raw_h
+    except Exception:
+        pass
+
     comps[ref] = {
         "designator": ref,
         "primitive_id": ref,
@@ -241,7 +255,30 @@ for fp in board.GetFootprints():
         "layer": 1 if fp.GetLayer() == pcbnew.F_Cu else 2,
         "locked": bool(fp.IsLocked()),
         "pads": pads_out,
+        "courtyard_w_mm": round(cw_mm, 3),
+        "courtyard_h_mm": round(ch_mm, 3),
     }
+
+keepout_rects = []
+for zone in board.Zones():
+    if zone.GetIsRuleArea():
+        zb = zone.GetBoundingBox()
+        keepout_rects.append([
+            round(pcbnew.ToMM(zb.GetX()), 4),
+            round(pcbnew.ToMM(zb.GetY()), 4),
+            round(pcbnew.ToMM(zb.GetRight()), 4),
+            round(pcbnew.ToMM(zb.GetBottom()), 4),
+        ])
+for fp in board.GetFootprints():
+    for zone in fp.Zones():
+        if zone.GetIsRuleArea():
+            zb = zone.GetBoundingBox()
+            keepout_rects.append([
+                round(pcbnew.ToMM(zb.GetX()), 4),
+                round(pcbnew.ToMM(zb.GetY()), 4),
+                round(pcbnew.ToMM(zb.GetRight()), 4),
+                round(pcbnew.ToMM(zb.GetBottom()), 4),
+            ])
 
 print(json.dumps({
     "board_outline": {
@@ -253,6 +290,7 @@ print(json.dumps({
     "components": comps,
     "nets": nets,
     "total_pads": total_pads,
+    "keepout_rects": keepout_rects,
 }))
 """
 
@@ -270,6 +308,11 @@ for fp in board.GetFootprints():
     ref = fp.GetReference()
     if ref in placements:
         p = placements[ref]
+        desired_side = str(p.get("side", "top")).lower()
+        if desired_side == "bottom" and fp.GetLayer() != pcbnew.B_Cu:
+            fp.Flip(fp.GetPosition(), False)
+        elif desired_side == "top" and fp.GetLayer() != pcbnew.F_Cu:
+            fp.Flip(fp.GetPosition(), False)
         fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(float(p["x_mm"])), pcbnew.FromMM(float(p["y_mm"]))))
         fp.SetOrientationDegrees(float(p.get("rot_deg", 0.0)))
         updated += 1
@@ -339,6 +382,34 @@ cfg = json.load(sys.stdin)
 board = pcbnew.LoadBoard(cfg["pcb_path"])
 ok = pcbnew.ImportSpecctraSES(board, cfg["ses_path"])
 if ok:
+    plane_nets = cfg.get("plane_nets") or []
+    if plane_nets and not list(board.Zones()):
+        w_mm = float(cfg["width_mm"])
+        h_mm = float(cfg["height_mm"])
+        layers = int(cfg["layers"])
+        target_net_name = sorted(plane_nets)[0]
+        net_info = board.FindNet(target_net_name)
+        if net_info is not None:
+            zone_layers = [pcbnew.B_Cu]
+            if layers >= 4:
+                zone_layers.append(pcbnew.In1_Cu)
+            for z_layer in zone_layers:
+                zone = pcbnew.ZONE(board)
+                zone.SetLayer(z_layer)
+                zone.SetNet(net_info)
+                poly = zone.Outline()
+                poly.NewOutline()
+                outline_poly = cfg.get("outline_polygon_mm") or []
+                if len(outline_poly) >= 3:
+                    for pt in outline_poly:
+                        poly.Append(pcbnew.FromMM(float(pt[0])), pcbnew.FromMM(float(pt[1])))
+                else:
+                    margin = 0.3
+                    poly.Append(pcbnew.FromMM(margin), pcbnew.FromMM(margin))
+                    poly.Append(pcbnew.FromMM(w_mm - margin), pcbnew.FromMM(margin))
+                    poly.Append(pcbnew.FromMM(w_mm - margin), pcbnew.FromMM(h_mm - margin))
+                    poly.Append(pcbnew.FromMM(margin), pcbnew.FromMM(h_mm - margin))
+                board.Add(zone)
     filler = pcbnew.ZONE_FILLER(board)
     filler.Fill(board.Zones())
     pcbnew.SaveBoard(cfg["pcb_path"], board)
@@ -430,6 +501,8 @@ def extract_board_geometry(pcb_path: Path) -> BoardGeometrySnapshot:
             layer=c_raw["layer"],
             locked=c_raw["locked"],
             pads=pads,
+            courtyard_w_mm=float(c_raw.get("courtyard_w_mm", 0.0)),
+            courtyard_h_mm=float(c_raw.get("courtyard_h_mm", 0.0)),
         )
 
     nets = {
@@ -444,6 +517,7 @@ def extract_board_geometry(pcb_path: Path) -> BoardGeometrySnapshot:
         board_outline=raw["board_outline"],
         components=components,
         nets=nets,
+        keepout_rects=[tuple(float(v) for v in r) for r in raw.get("keepout_rects", [])],
     )
 
 
@@ -476,15 +550,25 @@ def export_dsn(pcb_path: Path, dsn_path: Path) -> Path:
     return dsn_file
 
 
-def import_ses(pcb_path: Path, ses_path: Path) -> Path:
-    """Import routed Specctra `.ses` into `.kicad_pcb` and refill copper zones."""
+def import_ses(
+    pcb_path: Path,
+    ses_path: Path,
+    constraints: BoardConstraints | None = None,
+) -> Path:
+    """Import routed Specctra `.ses` into `.kicad_pcb`, add plane zones, and fill them."""
     _, kicad_python, _ = _require_kicad_tools()
     pcb_file = Path(pcb_path).resolve()
-    res = _run_kicad_python(
-        kicad_python,
-        _PCBNEW_SES_IMPORT_SCRIPT,
-        {"pcb_path": str(pcb_file), "ses_path": str(Path(ses_path).resolve())},
-    )
+    payload: dict[str, Any] = {
+        "pcb_path": str(pcb_file),
+        "ses_path": str(Path(ses_path).resolve()),
+    }
+    if constraints is not None:
+        payload["plane_nets"] = list(constraints.plane_nets)
+        payload["width_mm"] = constraints.board.width_mm
+        payload["height_mm"] = constraints.board.height_mm
+        payload["layers"] = constraints.board.layers
+        payload["outline_polygon_mm"] = constraints.board.outline_polygon_mm
+    res = _run_kicad_python(kicad_python, _PCBNEW_SES_IMPORT_SCRIPT, payload)
     if not res.get("ok"):
         raise RuntimeError(f"Failed to import Specctra SES from {ses_path}")
     return pcb_file

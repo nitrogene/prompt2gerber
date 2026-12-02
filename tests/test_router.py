@@ -40,6 +40,7 @@ def test_freerouting_runner_build_command(tmp_path: Path) -> None:
         "hybrid",
         "-is",
         "prioritized",
+        "--gui.enabled=false",
     ]
 
 

@@ -127,6 +127,10 @@ def _starter_constraints(project_name: str) -> dict[str, object]:
             },
             "anchors": {},
             "plane_nets": ["GND"],
+            "net_classes": {
+                "GND": {"nets": ["GND"], "track_width_mm": 0.3, "clearance_mm": 0.2},
+                "default": {"track_width_mm": 0.25, "clearance_mm": 0.2},
+            },
         }
     )
     return model.model_dump(mode="json", by_alias=True, exclude_none=True)

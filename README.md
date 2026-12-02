@@ -90,6 +90,10 @@ prompt2gerber/
 └── tests/                       # Unit and integration tests
 ```
 
+## Prompt Examples
+
+See [docs/prompt-examples.md](docs/prompt-examples.md) for concise, intent-first prompt examples that produce clean `netlist.json` and `constraints.json` contracts.
+
 ## Project Status
 
 Planning / Early setup. See [ROADMAP.md](ROADMAP.md) for the step-by-step implementation plan.

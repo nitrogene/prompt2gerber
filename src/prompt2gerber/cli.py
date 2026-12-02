@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Annotated
 
@@ -15,6 +16,7 @@ from prompt2gerber.engines.freerouting.jre_manager import (
     clean_runtime_cache,
     get_default_runtime_dir,
 )
+from prompt2gerber.history import append_build_history
 from prompt2gerber.kicad.indexer import (
     get_or_build_kicad_index,
     get_symbol_pins,
@@ -365,13 +367,56 @@ def pcb_build(
         int,
         typer.Option("--passes", help="Maximum FreeRouting autoroute passes."),
     ] = 10,
+    layout_retries: Annotated[
+        int,
+        typer.Option("--layout-retries", help="Closed-loop placement-routing attempts if unrouted > 0."),
+    ] = 2,
 ) -> None:
     """Run Pipeline 2 (netlist + constraints -> placement -> FreeRouting -> DRC -> Gerbers)."""
+    t0 = time.monotonic()
     try:
-        res = run_pipeline2(workspace, place_iterations=iterations, route_passes=passes)
+        res = run_pipeline2(
+            workspace,
+            place_iterations=iterations,
+            route_passes=passes,
+            layout_retries=layout_retries,
+            on_progress=typer.echo,
+        )
     except Exception as exc:
+        append_build_history(
+            workspace,
+            "pcb build",
+            "error",
+            time.monotonic() - t0,
+            details={"iterations": iterations, "passes": passes, "layout_retries": layout_retries},
+            error=str(exc),
+        )
         typer.echo(f"Error running Pipeline 2: {exc}", err=True)
         raise typer.Exit(code=1) from exc
+
+    append_build_history(
+        workspace,
+        "pcb build",
+        "ok" if res.drc.ok else "drc_fail",
+        time.monotonic() - t0,
+        details={
+            "iterations": iterations,
+            "passes": passes,
+            "layout_retries": layout_retries,
+            "placement": {
+                "hpwl_mm": res.placement.hpwl_mm,
+                "overlaps": res.placement.overlaps,
+                "out_of_bounds": res.placement.out_of_bounds,
+            },
+            "routing": res.routing_metrics,
+            "stitching_vias_added": res.stitching_vias_added,
+            "drc": {
+                "ok": res.drc.ok,
+                "violations": res.drc.violations_count,
+                "unconnected": res.drc.unconnected_count,
+            },
+        },
+    )
 
     typer.echo(f"PCB       : {res.pcb_file}")
     typer.echo(
@@ -404,11 +449,28 @@ def sch_build(
     ] = Path("."),
 ) -> None:
     """Run Pipeline 1 (netlist.json -> group rules -> SKiDL .kicad_sch -> KiCad ERC)."""
+    t0 = time.monotonic()
     try:
         res = run_pipeline1(workspace)
     except Exception as exc:
+        append_build_history(workspace, "sch build", "error", time.monotonic() - t0, error=str(exc))
         typer.echo(f"Error running Pipeline 1: {exc}", err=True)
         raise typer.Exit(code=1) from exc
+
+    append_build_history(
+        workspace,
+        "sch build",
+        "ok" if res.erc.ok else "erc_fail",
+        time.monotonic() - t0,
+        details={
+            "erc": {
+                "ok": res.erc.ok,
+                "errors": res.erc.errors_count,
+                "warnings": res.erc.warnings_count,
+            },
+            "group_warnings": len(res.group_report.warnings),
+        },
+    )
 
     for w in res.group_report.warnings:
         typer.echo(f"[WARN] ({w.rule}) {w.message}")
@@ -505,11 +567,33 @@ def build(
     ] = 10,
 ) -> None:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report."""
+    t0 = time.monotonic()
     try:
         res = run_full_build(workspace, place_iterations=iterations, route_passes=passes)
     except Exception as exc:
+        append_build_history(
+            workspace,
+            "build",
+            "error",
+            time.monotonic() - t0,
+            details={"iterations": iterations, "passes": passes},
+            error=str(exc),
+        )
         typer.echo(f"Error during build: {exc}", err=True)
         raise typer.Exit(code=1) from exc
+
+    append_build_history(
+        workspace,
+        "build",
+        "ok" if (res.pipeline1.erc.ok and res.pipeline2.drc.ok) else "failed",
+        time.monotonic() - t0,
+        details={
+            "erc_ok": res.pipeline1.erc.ok,
+            "drc_ok": res.pipeline2.drc.ok,
+            "drc_violations": res.pipeline2.drc.violations_count,
+            "drc_unconnected": res.pipeline2.drc.unconnected_count,
+        },
+    )
 
     _print_full_build_summary(res)
     if not (res.pipeline1.erc.ok and res.pipeline2.drc.ok):
@@ -541,6 +625,7 @@ def generate(
     ] = 10,
 ) -> None:
     """End-to-end headless flow: Prompt -> netlist.json -> Pipeline 1 -> Pipeline 2 -> Gerbers."""
+    t0 = time.monotonic()
     try:
         res = run_generate(
             prompt=prompt,
@@ -551,8 +636,30 @@ def generate(
             route_passes=passes,
         )
     except Exception as exc:
+        append_build_history(
+            output,
+            "generate",
+            "error",
+            time.monotonic() - t0,
+            details={"agent": agent, "retries": retries},
+            error=str(exc),
+        )
         typer.echo(f"Error during generate: {exc}", err=True)
         raise typer.Exit(code=1) from exc
+
+    append_build_history(
+        output,
+        "generate",
+        "ok" if (res.pipeline1.erc.ok and res.pipeline2.drc.ok) else "failed",
+        time.monotonic() - t0,
+        details={
+            "agent": agent,
+            "erc_ok": res.pipeline1.erc.ok,
+            "drc_ok": res.pipeline2.drc.ok,
+            "drc_violations": res.pipeline2.drc.violations_count,
+            "drc_unconnected": res.pipeline2.drc.unconnected_count,
+        },
+    )
 
     _print_full_build_summary(res)
     if not (res.pipeline1.erc.ok and res.pipeline2.drc.ok):

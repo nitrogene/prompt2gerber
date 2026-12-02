@@ -10,6 +10,7 @@ from prompt2gerber.engines.placer import (
     BoardGeometrySnapshot,
     ComponentGeometry,
     PadGeometry,
+    PlacementResult,
     place_board,
 )
 from prompt2gerber.kicad.pcb_adapter import DrcReport
@@ -85,6 +86,61 @@ def test_place_board_respects_anchors_and_avoids_overlaps() -> None:
     assert res.out_of_bounds == 0
 
 
+def test_place_board_avoids_keepouts_and_mounting_holes() -> None:
+    """`place_board` moves movable components out of `keepout_rects` and `mounting_holes`."""
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-02T00:00:00Z",
+        components_count=1,
+        pads_count=2,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "R1": ComponentGeometry(
+                designator="R1",
+                primitive_id="R1",
+                footprint="Resistor_SMD:R_0603",
+                x_mm=10.0,
+                y_mm=5.0,
+                rotation=0.0,
+                layer=1,
+                locked=False,
+                pads=[
+                    PadGeometry("1", "SIG", 9.2, 5.0, -0.8, 0.0, 0.8, 0.9),
+                    PadGeometry("2", "GND", 10.8, 5.0, 0.8, 0.0, 0.8, 0.9),
+                ],
+                courtyard_w_mm=3.0,
+                courtyard_h_mm=1.6,
+            ),
+        },
+        nets={},
+        keepout_rects=[(0.0, 0.0, 20.0, 15.0)],
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "TestKeepout",
+            "version": "0.1.0",
+            "board": {
+                "width_mm": 40.0,
+                "height_mm": 30.0,
+                "layers": 4,
+                "mounting_holes": [{"x_mm": 30.0, "y_mm": 22.0, "diameter_mm": 3.2}],
+            },
+            "anchors": {},
+            "plane_nets": ["GND"],
+        }
+    )
+
+    res = place_board(snapshot, constraints, iterations=800, seed=42)
+    assert res.overlaps == 0
+    assert res.out_of_bounds == 0
+    rx = res.placements["R1"]["x_mm"]
+    ry = res.placements["R1"]["y_mm"]
+    rot = res.placements["R1"]["rot_deg"]
+    hx = 0.8 if round(rot) % 180 == 90 else 1.5
+    hy = 1.5 if round(rot) % 180 == 90 else 0.8
+    assert (rx - hx >= 20.0) or (ry - hy >= 15.0)
+
+
 def test_run_pipeline2_orchestration_mocked(tmp_path: Path) -> None:
     """`run_pipeline2` wires KiCad adapter, placer, and FreeRouting in sequence."""
     ws, _ = scaffold_project(tmp_path / "DemoPCB", agent="antigravity")
@@ -146,3 +202,204 @@ def test_run_pipeline2_orchestration_mocked(tmp_path: Path) -> None:
     assert len(res.gerber_files) == 1
     assert len(res.drill_files) == 1
     assert json.loads((ws / "netlist.json").read_text(encoding="utf-8"))["project"] == "DemoPCB"
+
+
+def test_run_pipeline2_closed_loop_retries_on_unrouted(tmp_path: Path) -> None:
+    """`run_pipeline2` retries placement with wider escape margin when `unrouted_items > 0`."""
+    ws, _ = scaffold_project(tmp_path / "RetryPCB", agent="antigravity")
+    pcb_file = ws / "RetryPCB.kicad_pcb"
+    dsn_file = ws / "routing" / "RetryPCB.dsn"
+
+    fake_snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-02T00:00:00Z",
+        components_count=2,
+        pads_count=4,
+        nets_count=1,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "R1": ComponentGeometry("R1", "R1", "R_0603", 10.0, 10.0, 0.0, 1, False),
+            "D1": ComponentGeometry("D1", "D1", "LED_0603", 20.0, 10.0, 0.0, 1, False),
+        },
+        nets={"LED_ANODE": [("R1", "2"), ("D1", "2")]},
+    )
+
+    seen_margins: list[float] = []
+    from prompt2gerber.engines.placer.annealer import place_board as real_place_board
+
+    def _spy_place_board(*args, **kwargs):
+        seen_margins.append(float(kwargs.get("routing_margin_mm", 0.0)))
+        return real_place_board(*args, **kwargs)
+
+    call_count = 0
+
+    class _RetryingRunner:
+        def __init__(self, dsn_path: Path, ses_path: Path, max_passes: int = 10) -> None:
+            self.ses_path = ses_path
+
+        def run(self) -> dict:
+            nonlocal call_count
+            call_count += 1
+            self.ses_path.parent.mkdir(parents=True, exist_ok=True)
+            self.ses_path.write_text("(session RetryPCB)", encoding="utf-8")
+            if call_count == 1:
+                return {"success": False, "unrouted_items": 3, "violations": 2, "summary": "Partial"}
+            return {"success": True, "unrouted_items": 0, "violations": 0, "summary": "100% routed"}
+
+    drc_report = DrcReport(
+        ok=True,
+        violations_count=0,
+        unconnected_count=0,
+        raw_report_path=ws / "fab" / "reports" / "drc.json",
+    )
+
+    with (
+        patch("prompt2gerber.pipeline2.build_pcb_from_netlist", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.extract_board_geometry", return_value=fake_snapshot),
+        patch("prompt2gerber.pipeline2.place_board", side_effect=_spy_place_board),
+        patch("prompt2gerber.pipeline2.apply_placement", return_value=2),
+        patch("prompt2gerber.pipeline2.export_dsn", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.patch_dsn_file", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.FreeRoutingRunner", _RetryingRunner),
+        patch("prompt2gerber.pipeline2.import_ses", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.add_stitching_vias", return_value=2),
+        patch("prompt2gerber.pipeline2.run_drc", return_value=drc_report),
+        patch(
+            "prompt2gerber.pipeline2.export_gerbers_and_previews",
+            return_value=([], [], ws / "fab" / "reports" / "board_preview.svg"),
+        ),
+    ):
+        res = run_pipeline2(ws, place_iterations=100, route_passes=2, layout_retries=3)
+
+    assert call_count == 2
+    assert seen_margins == [0.0, 0.2]
+    assert res.routing_metrics["unrouted_items"] == 0
+
+
+def test_place_board_respects_outline_polygon() -> None:
+    """`place_board` keeps movable components inside custom `outline_polygon_mm`."""
+    l_poly = [[0.0, 0.0], [20.0, 0.0], [20.0, 15.0], [40.0, 15.0], [40.0, 30.0], [0.0, 30.0]]
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-02T00:00:00Z",
+        components_count=1,
+        pads_count=2,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "R1": ComponentGeometry(
+                designator="R1",
+                primitive_id="R1",
+                footprint="Resistor_SMD:R_0603",
+                x_mm=30.0,
+                y_mm=5.0,
+                rotation=0.0,
+                layer=1,
+                locked=False,
+                pads=[
+                    PadGeometry("1", "SIG", 29.2, 5.0, -0.8, 0.0, 0.8, 0.9),
+                    PadGeometry("2", "GND", 30.8, 5.0, 0.8, 0.0, 0.8, 0.9),
+                ],
+                courtyard_w_mm=3.0,
+                courtyard_h_mm=1.6,
+            ),
+        },
+        nets={},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "LShapePlace",
+            "version": "0.1.0",
+            "board": {
+                "width_mm": 40.0,
+                "height_mm": 30.0,
+                "layers": 2,
+                "outline_polygon_mm": l_poly,
+            },
+            "anchors": {},
+            "plane_nets": ["GND"],
+        }
+    )
+
+    res = place_board(snapshot, constraints, iterations=800, seed=42)
+    assert res.overlaps == 0
+    assert res.out_of_bounds == 0
+    rx = res.placements["R1"]["x_mm"]
+    ry = res.placements["R1"]["y_mm"]
+    assert not (rx > 20.0 and ry < 15.0)
+
+
+def test_place_board_allows_top_and_bottom_smd_overlap() -> None:
+    """`place_board` allows SMD components on opposite sides (`top` vs `bottom`) at the same XY."""
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-02T00:00:00Z",
+        components_count=2,
+        pads_count=4,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "U1": ComponentGeometry(
+                "U1", "U1", "SOT-23-6", 20.0, 15.0, 0.0, 1, True,
+                pads=[PadGeometry("1", "VCC", 19.0, 15.0, -1.0, 0.0, 0.6, 0.6)],
+                courtyard_w_mm=4.0, courtyard_h_mm=4.0,
+            ),
+            "C1": ComponentGeometry(
+                "C1", "C1", "C_0603", 20.0, 15.0, 0.0, 1, True,
+                pads=[PadGeometry("1", "VCC", 19.2, 15.0, -0.8, 0.0, 0.8, 0.9)],
+                courtyard_w_mm=3.0, courtyard_h_mm=1.6,
+            ),
+        },
+        nets={},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "DoubleSide",
+            "version": "0.1.0",
+            "board": {"width_mm": 40.0, "height_mm": 30.0, "layers": 4},
+            "anchors": {
+                "U1": {"x_mm": 20.0, "y_mm": 15.0, "rot_deg": 0.0, "side": "top"},
+                "C1": {"x_mm": 20.0, "y_mm": 15.0, "rot_deg": 0.0, "side": "bottom"},
+            },
+            "plane_nets": ["GND"],
+        }
+    )
+
+    res = place_board(snapshot, constraints, iterations=50)
+    assert res.overlaps == 0
+    assert res.placements["C1"]["side"] == "bottom"
+    assert "side" not in res.placements["U1"]
+
+
+def test_run_pipeline2_skips_freerouting_on_placement_overlap(tmp_path: Path) -> None:
+    """`run_pipeline2` never launches FreeRouting when placement still has overlaps."""
+    ws, _ = scaffold_project(tmp_path / "OverlapPCB", agent="antigravity")
+    pcb_file = ws / "OverlapPCB.kicad_pcb"
+    fake_snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-02T00:00:00Z",
+        components_count=2,
+        pads_count=2,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "R1": ComponentGeometry("R1", "R1", "R_0603", 10.0, 10.0, 0.0, 1, False),
+            "D1": ComponentGeometry("D1", "D1", "LED_0603", 10.0, 10.0, 0.0, 1, False),
+        },
+        nets={},
+    )
+    bad_placement = PlacementResult(
+        placements={"R1": {"x_mm": 10.0, "y_mm": 10.0, "rot_deg": 0.0}},
+        hpwl_mm=0.0,
+        overlaps=2,
+        out_of_bounds=0,
+    )
+
+    with (
+        patch("prompt2gerber.pipeline2.build_pcb_from_netlist", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.extract_board_geometry", return_value=fake_snapshot),
+        patch("prompt2gerber.pipeline2.place_board", return_value=bad_placement),
+        patch("prompt2gerber.pipeline2.FreeRoutingRunner") as mock_runner,
+    ):
+        import pytest
+
+        with pytest.raises(RuntimeError, match="Placement failed with 2 overlap"):
+            run_pipeline2(ws, place_iterations=50, route_passes=2, layout_retries=2)
+
+    mock_runner.assert_not_called()

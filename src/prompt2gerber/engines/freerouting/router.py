@@ -6,6 +6,7 @@ import logging
 import re
 import subprocess
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +54,10 @@ class FreeRoutingRunner:
         self.java_bin, self.jar_bin = ensure_environment(runtime_dir=runtime_dir)
 
     def build_command(self) -> list[str]:
-        """Build the FreeRouting CLI command line."""
+        """Build the headless FreeRouting CLI command line.
+
+        Ref: https://github.com/freerouting/freerouting/blob/master/docs/command_line_arguments.md
+        """
         return [
             str(self.java_bin),
             "-jar",
@@ -70,9 +74,10 @@ class FreeRoutingRunner:
             self.updating_strategy,
             "-is",
             self.selection_strategy,
+            "--gui.enabled=false",
         ]
 
-    def run(self) -> dict[str, Any]:
+    def run(self, on_progress: Callable[[str], None] | None = None) -> dict[str, Any]:
         """Execute FreeRouting and stream-parse progress metrics."""
         if not self.dsn_path.exists():
             raise FileNotFoundError(f"Source DSN file not found: {self.dsn_path}")
@@ -124,6 +129,11 @@ class FreeRoutingRunner:
                     metrics["unrouted_items"] = unrouted
                     metrics["violations"] = viols
                     metrics["score"] = score
+                    if on_progress is not None:
+                        on_progress(
+                            f"      [Routing] Pass {p_num}/{self.max_passes}: "
+                            f"unrouted={unrouted}, violations={viols}, score={score:.1f}"
+                        )
                     continue
 
                 if m_stage := _RE_STAGE.search(line_str):
