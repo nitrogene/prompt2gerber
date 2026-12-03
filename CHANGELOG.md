@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-02
+
+### Added
+- Headless FreeRouting execution (`--gui.enabled=false` in `FreeRoutingRunner`).
+- Generic custom PCB polygon outlines (`board.outline_polygon_mm`) in KiCad `Edge.Cuts`, copper plane zones, simulated annealing placement, and GND stitching.
+- Double-sided placement support (`side: "top" | "bottom"` in `AnchorPlacement`, `pcb_adapter.py`, and `annealer.py`).
+- Deterministic label-based `.kicad_sch` schematic fallback (with `extends` flattening and `PWR_FLAG`) plus `kicad-cli sch export svg` preview.
+- Live progress streaming for `pcb build` / FreeRouting passes, and append-only `fab/reports/build_history.jsonl` logging (`sch build`, `pcb build`, `build`, `generate`).
+- `docs/prompt-examples.md` with intent-first prompt examples.
+
+### Changed
+- Deferred copper plane zone creation (`B.Cu`, `In1.Cu`) until after Specctra SES import to prevent FreeRouting `SearchTreeObject.shapeLayer` crashes on multi-layer boards.
+- Enforced KiCad footprint courtyards, `keepout_zones`, `mounting_holes`, pin-count-scaled escape margin, and 5 mm grid congestion in `annealer.py`.
+- Added closed-loop `layout_retries` in `run_pipeline2` and a guardrail skipping FreeRouting when `placement.overlaps > 0`.
+- Split multi-line `kicad_default` DSN classes per `net_class` in `dsn_patcher.py`.
+
+## [0.1.3] - 2026-12-01
+
+### Changed
+- Made schematic and PCB human review gates mandatory in `agent_instructions.md.tmpl`.
+- Updated package author handle to `nitrogene` in `pyproject.toml`.
+
+## [0.1.2] - 2026-12-01
+
+### Added
+- `prompt2gerber pins <Library:Symbol>` command with lazy-cached O(N) KiCad `.kicad_sym` pinout extraction (`extends` inheritance supported).
+- Default `GND` and `default` `net_classes` in `_starter_constraints()` and `width_mm` alias support in `DsnPatcher`.
+
+### Changed
+- Required datasheet reading/extraction (`datasheet-extract`) for all active/complex ICs in `agent_instructions.md.tmpl` and `datasheet_extract_skill.md.tmpl`, even when a KiCad symbol already exists.
+
 ## [0.1.1] - 2026-11-30
 
 ### Added

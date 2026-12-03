@@ -26,6 +26,19 @@ jobs:
       - name: Sync dependencies
         run: uv sync --locked --dev || uv sync --dev
 
+      - name: Verify CHANGELOG.md and version match tag
+        shell: pwsh
+        run: |
+          $tagVer = "${{ github.ref_name }}".TrimStart("v")
+          $pyproject = Get-Content pyproject.toml -Raw
+          if ($pyproject -notmatch "version\s*=\s*`"$([regex]::Escape($tagVer))`"") {
+            throw "pyproject.toml version does not match tag $tagVer"
+          }
+          $changelog = Get-Content CHANGELOG.md -Raw
+          if ($changelog -notmatch "## \[$([regex]::Escape($tagVer))\]") {
+            throw "CHANGELOG.md is missing an entry for [$tagVer]"
+          }
+
       - name: Lint and test before release
         run: |
           uv run ruff check src tests

@@ -35,3 +35,14 @@
 ## Manual Notes / Backlog
 <!-- Add manual tasks and ideas below -->
 - [ ] Optional GitHub PR contribution workflow for approved components (`prompt2gerber components contribute <file.json>` / `approve --pr` via `gh` CLI).
+- [ ] **[I2]** Enforce strict `uv sync --locked --dev` in `.github/workflows/ci.yml` and add an `ubuntu-latest` matrix job for lint and unit tests.
+- [ ] **[M1]** Split `src/prompt2gerber/cli.py` into focused Typer sub-modules (`cli/`).
+- [ ] **[M2]** Update `README.md` status badge/section from `Planning` to `Alpha` linking to `CHANGELOG.md`.
+- [ ] **[M3]** Memoize `_component_half_extents` per `(ref, rot)` inside `place_board()` (`src/prompt2gerber/engines/placer/annealer.py`).
+- [ ] **[M5]** Detect FreeRouting convergence/stagnation (terminate early when `unrouted`/`violations`/`score` stop improving across consecutive passes in `src/prompt2gerber/engines/freerouting/router.py`).
+- [ ] **[M6]** Reduce `kicad-cli` invocations at the end of Pipeline 2 (make SVG export optional in fast mode and measure cost).
+- [ ] **[M7]** Add `--fast` / `--thorough` CLI presets for `pcb build`, `build`, and `generate`.
+- [ ] Add `prompt2gerber do "<change>"` command for incremental edits to existing `netlist.json` / `constraints.json` before re-running `build` (preserving unchanged design intent).
+- [ ] Export PCBA assembly deliverables in Pipeline 2: Pick-and-Place CPL (`kicad-cli pcb export pos`) + BOM CSV + 3D STEP model (`kicad-cli pcb export step`) under `fab/`.
+- [ ] Expose a local MCP server (`prompt2gerber mcp`) providing typed tools (`search`, `pins`, `sch_build`, `pcb_build`, `build`) for IDE agents.
+- [ ] Evaluate and benchmark Rust-based Specctra DSN/SES autorouter alternatives (`parisxmas/fastroute`, `h3ll5ur7er/traxide`, `topola`) against Java FreeRouting (e.g. on `MonNouveauPCB.dsn`), and support configurable router backends (`--router freerouting|fastroute|traxide`).
