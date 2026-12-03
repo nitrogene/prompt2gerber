@@ -12,6 +12,7 @@ from prompt2gerber.engines.freerouting.dsn_metrics import SesMetrologyReport, an
 from prompt2gerber.engines.freerouting.dsn_patcher import patch_dsn_file
 from prompt2gerber.engines.freerouting.router import FastRouteRunner, FreeRoutingRunner
 from prompt2gerber.engines.placer import PlacementResult, place_board
+from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
 from prompt2gerber.engines.stitcher import compute_stitching_vias
 from prompt2gerber.kicad.pcb_adapter import (
     DrcReport,
@@ -94,8 +95,16 @@ def run_pipeline2(
         local_footprints_dir=local_fp_dir,
     )
 
-    # 2-3. Closed-loop placement <-> FreeRouting (widen escape margin if unrouted > 0)
+    # 2-3. Closed-loop placement <-> routing (widen escape margin if unrouted > 0)
     snapshot = extract_board_geometry(pcb_file)
+    conflicts = find_fixed_constraint_conflicts(
+        snapshot,
+        constraints,
+        manifest,
+        net_names={n.name for n in netlist.nets},
+    )
+    if conflicts:
+        raise ValueError("Fixed constraint conflict(s): " + "; ".join(conflicts))
     attempts = max(1, layout_retries)
     best_placement: PlacementResult | None = None
     best_metrics: dict[str, Any] = {}

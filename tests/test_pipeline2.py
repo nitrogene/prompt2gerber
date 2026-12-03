@@ -454,3 +454,80 @@ def test_place_board_avoids_reentrant_polygon_notch_and_edge_clearance() -> None
     res = place_board(snapshot, constraints, iterations=800, seed=42)
     assert res.overlaps == 0
     assert res.out_of_bounds == 0
+
+
+def test_run_pipeline2_aborts_on_fixed_anchor_vs_mounting_hole_conflict(tmp_path: Path) -> None:
+    """`run_pipeline2` fails fast before placement when an anchor overlaps a mounting hole."""
+    ws, _ = scaffold_project(tmp_path / "ConflictPCB", agent="antigravity")
+    constraints_path = ws / "constraints.json"
+    cons = json.loads(constraints_path.read_text(encoding="utf-8"))
+    cons["board"]["mounting_holes"] = [{"id": "H2", "x_mm": 20.0, "y_mm": 15.0, "diameter_mm": 3.2}]
+    cons["anchors"] = {"R1": {"x_mm": 21.0, "y_mm": 15.0, "rot_deg": 0.0}}
+    constraints_path.write_text(json.dumps(cons), encoding="utf-8")
+
+    pcb_file = ws / "ConflictPCB.kicad_pcb"
+    fake_snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-03T00:00:00Z",
+        components_count=1,
+        pads_count=2,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "R1": ComponentGeometry(
+                "R1", "R1", "R_0603", 21.0, 15.0, 0.0, 1, True,
+                courtyard_w_mm=3.0, courtyard_h_mm=1.6,
+            ),
+        },
+        nets={},
+    )
+
+    with (
+        patch("prompt2gerber.pipeline2.build_pcb_from_netlist", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.extract_board_geometry", return_value=fake_snapshot),
+        patch("prompt2gerber.pipeline2.place_board") as mock_place,
+    ):
+        import pytest
+
+        with pytest.raises(ValueError, match="anchor 'R1' overlaps mounting hole 'H2'"):
+            run_pipeline2(ws, place_iterations=50, route_passes=2)
+
+    mock_place.assert_not_called()
+
+
+def test_find_fixed_constraint_conflicts_validates_all_rules() -> None:
+    """`find_fixed_constraint_conflicts` catches unknown refs, bad polygons, holes, and net_classes."""
+    from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
+
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-03T00:00:00Z",
+        components_count=1,
+        pads_count=2,
+        nets_count=1,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={"R1": ComponentGeometry("R1", "R1", "R_0603", 10.0, 10.0, 0.0, 1, False)},
+        nets={"VCC": [("R1", "1")]},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "BadCons",
+            "version": "0.1.0",
+            "board": {
+                "width_mm": 40.0,
+                "height_mm": 30.0,
+                "layers": 2,
+                "outline_polygon_mm": [[0.0, 0.0], [10.0, 0.0], [20.0, 0.0]],
+                "mounting_holes": [{"id": "MH1", "x_mm": 0.5, "y_mm": 10.0, "diameter_mm": 3.2}],
+            },
+            "anchors": {"MISSING_U9": {"x_mm": 10.0, "y_mm": 10.0, "rot_deg": 0.0}},
+            "plane_nets": ["MISSING_GND"],
+            "net_classes": {"Tiny": {"nets": ["VCC"], "track_width_mm": 0.05, "clearance_mm": 0.05}},
+        }
+    )
+
+    conflicts = find_fixed_constraint_conflicts(snapshot, constraints, net_names={"VCC"})
+    joined = " | ".join(conflicts)
+    assert "outline_polygon_mm" in joined
+    assert "anchor 'MISSING_U9'" in joined
+    assert "plane_net 'MISSING_GND'" in joined
+    assert "mounting hole 'MH1'" in joined
+    assert "net_class 'Tiny'" in joined

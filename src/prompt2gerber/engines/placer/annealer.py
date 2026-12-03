@@ -103,6 +103,131 @@ def _is_through_hole(comp: ComponentGeometry) -> bool:
     return any(p.drill_mm > 0.0 for p in comp.pads)
 
 
+def _polygon_area(polygon: list[list[float]]) -> float:
+    """Return signed shoelace area of a 2D polygon."""
+    n = len(polygon)
+    if n < 3:
+        return 0.0
+    area = 0.0
+    for i in range(n):
+        x1, y1 = polygon[i][0], polygon[i][1]
+        x2, y2 = polygon[(i + 1) % n][0], polygon[(i + 1) % n][1]
+        area += x1 * y2 - x2 * y1
+    return abs(area) * 0.5
+
+
+def find_fixed_constraint_conflicts(
+    snapshot: BoardGeometrySnapshot,
+    constraints: BoardConstraints,
+    manifest: PcbManifest | None = None,
+    net_names: set[str] | None = None,
+) -> list[str]:
+    """Validate `constraints.json` geometry, cross-references, and fixed anchor/hole conflicts."""
+    conflicts: list[str] = []
+    w_mm = constraints.board.width_mm
+    h_mm = constraints.board.height_mm
+    outline_poly = constraints.board.outline_polygon_mm
+
+    if outline_poly is not None and (len(outline_poly) < 3 or _polygon_area(outline_poly) <= 1e-3):
+        conflicts.append("outline_polygon_mm must have >= 3 vertices and non-zero area")
+
+    for ref in constraints.anchors:
+        if ref not in snapshot.components:
+            conflicts.append(f"anchor '{ref}' does not exist in netlist.json")
+
+    known_nets = net_names if net_names is not None else set(snapshot.nets.keys())
+    if known_nets:
+        for pnet in constraints.plane_nets:
+            if pnet not in known_nets:
+                conflicts.append(f"plane_net '{pnet}' does not exist in netlist.json")
+
+    for cls_name, cfg in constraints.net_classes.items():
+        if not isinstance(cfg, dict):
+            continue
+        tw = float(cfg.get("track_width_mm", cfg.get("width_mm", 0.25)))
+        cl = float(cfg.get("clearance_mm", 0.20))
+        if tw < 0.10:
+            conflicts.append(f"net_class '{cls_name}' track_width_mm={tw} is below 0.10mm")
+        if cl < 0.10:
+            conflicts.append(f"net_class '{cls_name}' clearance_mm={cl} is below 0.10mm")
+
+    fixed_refs = [
+        ref
+        for ref, comp in snapshot.components.items()
+        if ref in constraints.anchors or comp.locked
+    ]
+    boxes: dict[str, tuple[float, float, float, float]] = {}
+    for ref in fixed_refs:
+        comp = snapshot.components[ref]
+        anchor = constraints.anchors.get(ref)
+        cx = anchor.x_mm if anchor is not None else comp.x_mm
+        cy = anchor.y_mm if anchor is not None else comp.y_mm
+        rot = anchor.rot_deg if anchor is not None else comp.rotation
+        hx, hy = _component_half_extents(comp, rot, manifest)
+        boxes[ref] = (cx - hx, cy - hy, cx + hx, cy + hy)
+
+    layers = {ref: _component_layer(snapshot.components[ref], constraints) for ref in fixed_refs}
+    tht = {ref: _is_through_hole(snapshot.components[ref]) for ref in fixed_refs}
+
+    for i in range(len(fixed_refs)):
+        ri = fixed_refs[i]
+        ax0, ay0, ax1, ay1 = boxes[ri]
+        for j in range(i + 1, len(fixed_refs)):
+            rj = fixed_refs[j]
+            if layers[ri] != layers[rj] and not (tht[ri] or tht[rj]):
+                continue
+            bx0, by0, bx1, by1 = boxes[rj]
+            if min(ax1, bx1) > max(ax0, bx0) and min(ay1, by1) > max(ay0, by0):
+                conflicts.append(f"anchor '{ri}' overlaps anchor '{rj}'")
+
+    parsed_holes: list[tuple[str, float, float, float]] = []
+    use_poly = bool(outline_poly and len(outline_poly) >= 3 and _polygon_area(outline_poly) > 1e-3)
+    for idx, hole in enumerate(constraints.board.mounting_holes, start=1):
+        hx = hole.get("x_mm")
+        hy = hole.get("y_mm")
+        hd = hole.get("diameter_mm", 3.0)
+        if hx is None or hy is None:
+            continue
+        fx, fy, fd = float(hx), float(hy), float(hd)
+        hr = fd / 2.0
+        hole_label = str(hole.get("id") or f"MH{idx}")
+        if use_poly and outline_poly is not None:
+            if not point_in_polygon(fx, fy, outline_poly) or min_distance_to_polygon_edges(fx, fy, outline_poly) < hr:
+                conflicts.append(f"mounting hole '{hole_label}' is outside board outline")
+        elif fx < hr or fy < hr or fx > w_mm - hr or fy > h_mm - hr:
+            conflicts.append(f"mounting hole '{hole_label}' is outside board bounds")
+
+        for prev_label, px, py, pr in parsed_holes:
+            if math.hypot(fx - px, fy - py) < (hr + pr):
+                conflicts.append(f"mounting hole '{hole_label}' overlaps '{prev_label}'")
+        parsed_holes.append((hole_label, fx, fy, hr))
+
+        r = hr + 0.5
+        hx0, hy0, hx1, hy1 = fx - r, fy - r, fx + r, fy + r
+        for ref in fixed_refs:
+            ax0, ay0, ax1, ay1 = boxes[ref]
+            if min(ax1, hx1) > max(ax0, hx0) and min(ay1, hy1) > max(ay0, hy0):
+                conflicts.append(f"anchor '{ref}' overlaps mounting hole '{hole_label}'")
+
+    if len(snapshot.components) >= 4:
+        board_area = _polygon_area(outline_poly) if (use_poly and outline_poly is not None) else (w_mm * h_mm)
+        top_area = 0.0
+        bottom_area = 0.0
+        for ref, comp in snapshot.components.items():
+            hx, hy = _component_half_extents(comp, comp.rotation, manifest)
+            c_area = 4.0 * hx * hy
+            if _component_layer(comp, constraints) == 2 and not _is_through_hole(comp):
+                bottom_area += c_area
+            else:
+                top_area += c_area
+        if board_area > 0.0 and (top_area > board_area * 0.95 or bottom_area > board_area * 0.95):
+            conflicts.append(
+                f"board area saturated (top={top_area:.0f}mm2, bottom={bottom_area:.0f}mm2, board={board_area:.0f}mm2)"
+            )
+
+    return conflicts
+
+
 def _evaluate(
     state: dict[str, tuple[float, float, float]],
     snapshot: BoardGeometrySnapshot,
