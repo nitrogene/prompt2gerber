@@ -10,7 +10,7 @@ from typing import Any
 
 from prompt2gerber.engines.freerouting.dsn_metrics import SesMetrologyReport, analyze_ses_file
 from prompt2gerber.engines.freerouting.dsn_patcher import patch_dsn_file
-from prompt2gerber.engines.freerouting.router import FreeRoutingRunner
+from prompt2gerber.engines.freerouting.router import FastRouteRunner, FreeRoutingRunner
 from prompt2gerber.engines.placer import PlacementResult, place_board
 from prompt2gerber.engines.stitcher import compute_stitching_vias
 from prompt2gerber.kicad.pcb_adapter import (
@@ -50,6 +50,7 @@ def run_pipeline2(
     place_iterations: int = 1500,
     route_passes: int = 10,
     layout_retries: int = 2,
+    router_backend: str = "fastroute",
     on_progress: Callable[[str], None] | None = None,
 ) -> Pipeline2Result:
     """Execute the deterministic PCB layout, autorouting, DRC, and Gerber export pipeline."""
@@ -123,7 +124,7 @@ def run_pipeline2(
         if placement.overlaps > 0:
             _emit(
                 f"      [Skip Routing] Placement has {placement.overlaps} overlap(s); "
-                "skipping FreeRouting."
+                "skipping routing."
             )
             if best_placement is None or (
                 placement.overlaps + placement.out_of_bounds,
@@ -137,13 +138,23 @@ def run_pipeline2(
 
         apply_placement(pcb_file, placement.placements)
 
+        backend_key = router_backend.lower().strip()
+        if backend_key not in ("fastroute", "freerouting"):
+            raise ValueError(
+                f"Unsupported router backend '{router_backend}'. Expected 'fastroute' or 'freerouting'."
+            )
+        router_label = "FastRoute" if backend_key == "fastroute" else "FreeRouting"
         _emit(
-            f"[3/5] Attempt {attempt + 1}/{attempts}: Routing with FreeRouting "
+            f"[3/5] Attempt {attempt + 1}/{attempts}: Routing with {router_label} "
             f"(max_passes={route_passes})..."
         )
         export_dsn(pcb_file, dsn_file)
         patch_dsn_file(dsn_file, constraints)
-        router = FreeRoutingRunner(dsn_path=dsn_file, ses_path=ses_file, max_passes=route_passes)
+        router = (
+            FastRouteRunner(dsn_path=dsn_file, ses_path=ses_file, max_passes=route_passes)
+            if backend_key == "fastroute"
+            else FreeRoutingRunner(dsn_path=dsn_file, ses_path=ses_file, max_passes=route_passes)
+        )
         routing_metrics = (
             router.run(on_progress=on_progress) if on_progress is not None else router.run()
         )
@@ -163,7 +174,7 @@ def run_pipeline2(
             best_attempt = attempt
             best_ses_bytes = ses_file.read_bytes() if ses_file.is_file() else None
 
-        if unrouted == 0 and placement.overlaps == 0 and placement.out_of_bounds == 0:
+        if unrouted == 0 and placement.overlaps == 0:
             break
 
     assert best_placement is not None

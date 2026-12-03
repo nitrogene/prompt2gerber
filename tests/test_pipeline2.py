@@ -195,7 +195,7 @@ def test_run_pipeline2_orchestration_mocked(tmp_path: Path) -> None:
             ),
         ),
     ):
-        res = run_pipeline2(ws, place_iterations=200, route_passes=2)
+        res = run_pipeline2(ws, place_iterations=200, route_passes=2, router_backend="freerouting")
 
     assert res.drc.ok is True
     assert res.routing_metrics["success"] is True
@@ -259,7 +259,7 @@ def test_run_pipeline2_closed_loop_retries_on_unrouted(tmp_path: Path) -> None:
         patch("prompt2gerber.pipeline2.apply_placement", return_value=2),
         patch("prompt2gerber.pipeline2.export_dsn", return_value=dsn_file),
         patch("prompt2gerber.pipeline2.patch_dsn_file", return_value=dsn_file),
-        patch("prompt2gerber.pipeline2.FreeRoutingRunner", _RetryingRunner),
+        patch("prompt2gerber.pipeline2.FastRouteRunner", _RetryingRunner),
         patch("prompt2gerber.pipeline2.import_ses", return_value=pcb_file),
         patch("prompt2gerber.pipeline2.add_stitching_vias", return_value=2),
         patch("prompt2gerber.pipeline2.run_drc", return_value=drc_report),

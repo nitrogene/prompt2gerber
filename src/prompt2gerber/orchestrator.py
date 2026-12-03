@@ -105,6 +105,7 @@ def run_full_build(
     workspace_dir: Path,
     place_iterations: int = 1500,
     route_passes: int = 10,
+    router_backend: str = "fastroute",
 ) -> FullBuildResult:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report on `workspace_dir`."""
     ws = Path(workspace_dir).resolve()
@@ -112,7 +113,12 @@ def run_full_build(
         json.loads((ws / "netlist.json").read_text(encoding="utf-8"))
     )
     p1 = run_pipeline1(ws)
-    p2 = run_pipeline2(ws, place_iterations=place_iterations, route_passes=route_passes)
+    p2 = run_pipeline2(
+        ws,
+        place_iterations=place_iterations,
+        route_passes=route_passes,
+        router_backend=router_backend,
+    )
     report_json, report_md = write_build_reports(ws, netlist, p1, p2)
     return FullBuildResult(
         workspace=ws,
@@ -130,6 +136,7 @@ def run_generate(
     max_retries: int = 3,
     place_iterations: int = 1500,
     route_passes: int = 10,
+    router_backend: str = "fastroute",
     llm_client: LLMCallable | None = None,
 ) -> FullBuildResult:
     """Scaffold workspace if needed, run LLM + ERC repair loop, then Pipeline 2 + reports."""
@@ -154,7 +161,12 @@ def run_generate(
         group_report=run_pipeline1_group_summary(repair.netlist),
         erc=repair.erc,  # type: ignore[arg-type]
     )
-    p2 = run_pipeline2(ws, place_iterations=place_iterations, route_passes=route_passes)
+    p2 = run_pipeline2(
+        ws,
+        place_iterations=place_iterations,
+        route_passes=route_passes,
+        router_backend=router_backend,
+    )
     report_json, report_md = write_build_reports(ws, repair.netlist, p1, p2)
     return FullBuildResult(
         workspace=ws,

@@ -7,6 +7,11 @@ import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from prompt2gerber.engines.freerouting.fastroute_manager import (
+    FASTROUTE_VERSION,
+    ensure_fastroute_binary,
+    inspect_fastroute_runtime,
+)
 from prompt2gerber.engines.freerouting.jre_manager import (
     FREEROUTING_VERSION,
     ensure_environment,
@@ -147,6 +152,39 @@ def _check_freerouting(setup_freerouting: bool, runtime_dir: Path | None = None)
     return [java_check, jar_check]
 
 
+def _check_fastroute(setup_runtime: bool, runtime_dir: Path | None = None) -> CheckResult:
+    target_dir = runtime_dir or get_default_runtime_dir()
+    if setup_runtime:
+        try:
+            exe_path = ensure_fastroute_binary(target_dir)
+            return CheckResult(
+                name="fastroute",
+                ok=True,
+                detail=f"FastRoute {FASTROUTE_VERSION} ({exe_path})",
+            )
+        except Exception as exc:  # noqa: BLE001
+            return CheckResult(
+                name="fastroute",
+                ok=False,
+                detail=f"setup failed: {exc}",
+                hint="Check network access and retry `prompt2gerber doctor --setup`.",
+            )
+
+    exe_path = inspect_fastroute_runtime(target_dir)
+    if exe_path:
+        return CheckResult(
+            name="fastroute",
+            ok=True,
+            detail=f"FastRoute {FASTROUTE_VERSION} ({exe_path})",
+        )
+    return CheckResult(
+        name="fastroute",
+        ok=False,
+        detail=f"FastRoute {FASTROUTE_VERSION} not found in PATH or {target_dir}",
+        hint="Run `prompt2gerber doctor --setup` to download FastRoute (auto-downloaded on first route).",
+    )
+
+
 def run_doctor(setup_freerouting: bool = False, runtime_dir: Path | None = None) -> list[CheckResult]:
     """Audit all external and Python dependencies required by `prompt2gerber`."""
     kicad_cli = find_kicad_cli()
@@ -155,6 +193,7 @@ def run_doctor(setup_freerouting: bool = False, runtime_dir: Path | None = None)
         _check_skidl(),
         _check_kicad(kicad_cli),
         _check_kicad_libraries(kicad_cli),
+        _check_fastroute(setup_runtime=setup_freerouting, runtime_dir=runtime_dir),
     ]
     results.extend(_check_freerouting(setup_freerouting=setup_freerouting, runtime_dir=runtime_dir))
     return results

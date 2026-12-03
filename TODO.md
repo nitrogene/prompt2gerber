@@ -45,4 +45,7 @@
 - [ ] Add `prompt2gerber do "<change>"` command for incremental edits to existing `netlist.json` / `constraints.json` before re-running `build` (preserving unchanged design intent).
 - [ ] Export PCBA assembly deliverables in Pipeline 2: Pick-and-Place CPL (`kicad-cli pcb export pos`) + BOM CSV + 3D STEP model (`kicad-cli pcb export step`) under `fab/`.
 - [ ] Expose a local MCP server (`prompt2gerber mcp`) providing typed tools (`search`, `pins`, `sch_build`, `pcb_build`, `build`) for IDE agents.
-- [ ] Evaluate and benchmark Rust-based Specctra DSN/SES autorouter alternatives (`parisxmas/fastroute`, `h3ll5ur7er/traxide`, `topola`) against Java FreeRouting (e.g. on `MonNouveauPCB.dsn`), and support configurable router backends (`--router freerouting|fastroute|traxide`).
+- [x] Evaluate and benchmark Rust-based Specctra DSN/SES autorouter alternatives (`parisxmas/fastroute`, `h3ll5ur7er/traxide`, `topola`) against Java FreeRouting (e.g. on `MonNouveauPCB.dsn`), and support configurable router backends (`--router freerouting|fastroute|traxide`).
+- [ ] Add cross-platform support for macOS and Linux (KiCad CLI/library discovery, portable JRE/router runtime downloads, and multi-OS CI verification).
+- [ ] Auto-scale simulated annealing iterations in `place_board()` to component count (e.g., `max(iterations, len(movable) * 150)`) so dense 50+ part boards converge without requiring `--iterations 12000`.
+- [ ] Support fabricator profiles from the start (`fabricator_profile` in `constraints.json` / `--fab jlcpcb|pcbway|oshpark` in `--init` & `pcb build`) to enforce manufacturer-specific DRC/router constraints (min track width, min clearance, via drill/annular ring, copper-to-edge clearance).

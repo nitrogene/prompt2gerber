@@ -371,8 +371,12 @@ def pcb_build(
         int,
         typer.Option("--layout-retries", help="Closed-loop placement-routing attempts if unrouted > 0."),
     ] = 2,
+    router: Annotated[
+        str,
+        typer.Option("--router", help="Autorouter backend: `fastroute` (default, Rust) or `freerouting` (Java)."),
+    ] = "fastroute",
 ) -> None:
-    """Run Pipeline 2 (netlist + constraints -> placement -> FreeRouting -> DRC -> Gerbers)."""
+    """Run Pipeline 2 (netlist + constraints -> placement -> autorouter -> DRC -> Gerbers)."""
     t0 = time.monotonic()
     try:
         res = run_pipeline2(
@@ -380,6 +384,7 @@ def pcb_build(
             place_iterations=iterations,
             route_passes=passes,
             layout_retries=layout_retries,
+            router_backend=router,
             on_progress=typer.echo,
         )
     except Exception as exc:
@@ -563,13 +568,22 @@ def build(
     ] = 1500,
     passes: Annotated[
         int,
-        typer.Option("--passes", help="Maximum FreeRouting autoroute passes."),
+        typer.Option("--passes", help="Maximum autoroute passes."),
     ] = 10,
+    router: Annotated[
+        str,
+        typer.Option("--router", help="Autorouter backend: `fastroute` (default, Rust) or `freerouting` (Java)."),
+    ] = "fastroute",
 ) -> None:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report."""
     t0 = time.monotonic()
     try:
-        res = run_full_build(workspace, place_iterations=iterations, route_passes=passes)
+        res = run_full_build(
+            workspace,
+            place_iterations=iterations,
+            route_passes=passes,
+            router_backend=router,
+        )
     except Exception as exc:
         append_build_history(
             workspace,
@@ -621,8 +635,12 @@ def generate(
     ] = 1500,
     passes: Annotated[
         int,
-        typer.Option("--passes", help="Maximum FreeRouting autoroute passes."),
+        typer.Option("--passes", help="Maximum autoroute passes."),
     ] = 10,
+    router: Annotated[
+        str,
+        typer.Option("--router", help="Autorouter backend: `fastroute` (default, Rust) or `freerouting` (Java)."),
+    ] = "fastroute",
 ) -> None:
     """End-to-end headless flow: Prompt -> netlist.json -> Pipeline 1 -> Pipeline 2 -> Gerbers."""
     t0 = time.monotonic()
@@ -634,6 +652,7 @@ def generate(
             max_retries=retries,
             place_iterations=iterations,
             route_passes=passes,
+            router_backend=router,
         )
     except Exception as exc:
         append_build_history(

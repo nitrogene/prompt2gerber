@@ -29,8 +29,8 @@ prompt2gerber --init NewPCB --agent antigravity
 
 ## Platform Support & Prerequisites
 
-* **Current Target Platform:** **Windows** (initial development target until cross-platform / Docker support is finalized for macOS and Linux).
-* **KiCad (`kicad-cli` + standard libraries):** Not bundled inside the Python wheel; install locally via `winget install KiCad.KiCad`.
+* **Target Platforms:** **Windows, macOS, and Linux** — currently **only Windows is operational and verified**; macOS and Linux support (KiCad discovery, portable JRE/router paths, and CI validation) is planned.
+* **KiCad (`kicad-cli` + standard libraries):** Not bundled inside the Python wheel; install locally (on Windows: `winget install KiCad.KiCad`).
 * **Freerouting & JRE:** Managed automatically by `prompt2gerber` (cached portable runtime).
 * Run `prompt2gerber doctor` to validate that all external tools are detected.
 

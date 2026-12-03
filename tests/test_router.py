@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-from prompt2gerber.engines.freerouting.router import FreeRoutingRunner
+from prompt2gerber.engines.freerouting.router import FastRouteRunner, FreeRoutingRunner
 
 
 def test_freerouting_runner_build_command(tmp_path: Path) -> None:
@@ -57,3 +57,30 @@ def test_freerouting_runner_missing_dsn(tmp_path: Path) -> None:
 
     with pytest.raises(FileNotFoundError):
         runner.run()
+
+
+def test_fastroute_runner_build_command(tmp_path: Path) -> None:
+    """`FastRouteRunner.build_command` assembles the expected Rust CLI flags."""
+    fake_exe = tmp_path / "fastroute.exe"
+    dsn = tmp_path / "board.dsn"
+    ses = tmp_path / "board.ses"
+
+    with patch(
+        "prompt2gerber.engines.freerouting.router.ensure_fastroute_binary",
+        return_value=fake_exe,
+    ):
+        runner = FastRouteRunner(dsn_path=dsn, ses_path=ses, max_passes=8, min_trace_width_um=200)
+
+    cmd = runner.build_command()
+    assert cmd == [
+        str(fake_exe),
+        "-de",
+        str(dsn.resolve()),
+        "-do",
+        str(ses.resolve()),
+        "-mp",
+        "8",
+        "--router.min_trace_width_um=200",
+        "--router.copper_to_edge_clearance_um=500",
+        f"--report={ses.resolve().with_suffix('.fastroute.json')}",
+    ]
