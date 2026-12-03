@@ -67,6 +67,20 @@ def compute_stitching_vias(
 
     outline_poly = constraints.board.outline_polygon_mm
     use_poly = bool(outline_poly and len(outline_poly) >= 3)
+    trace_clearance_mm = 0.35
+
+    for vx, vy, vdiam, _vnet in snapshot.routed_vias:
+        pad_obstacles.append((vx, vy, vdiam / 2.0 + via_radius + trace_clearance_mm))
+
+    def _point_to_seg_dist(
+        px: float, py: float, x1: float, y1: float, x2: float, y2: float
+    ) -> float:
+        dx, dy = x2 - x1, y2 - y1
+        seg_sq = dx * dx + dy * dy
+        if seg_sq <= 1e-12:
+            return math.hypot(px - x1, py - y1)
+        t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / seg_sq))
+        return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
 
     def _is_clear(x: float, y: float, placed: list[StitchingVia]) -> bool:
         if use_poly and outline_poly is not None:
@@ -84,6 +98,11 @@ def compute_stitching_vias(
                 return False
         for px, py, r in pad_obstacles:
             if math.hypot(x - px, y - py) < r:
+                return False
+        for tx1, ty1, tx2, ty2, tw, tnet in snapshot.routed_tracks:
+            if tnet == target_net:
+                continue
+            if _point_to_seg_dist(x, y, tx1, ty1, tx2, ty2) < (tw / 2.0 + via_radius + trace_clearance_mm):
                 return False
         for v in placed:
             if math.hypot(x - v.x_mm, y - v.y_mm) < grid_step_mm * 0.6:

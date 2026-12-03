@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "prompt2gerber"
-version = "0.1.4"
+version = "0.1.5"
 description = "CLI-first Python toolchain and AI-agent scaffolder turning prompts into KiCad PCB Gerbers"
 readme = "README.md"
 license = { file = "LICENSE" }

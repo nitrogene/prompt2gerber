@@ -220,3 +220,32 @@ def test_compute_stitching_vias_respects_outline_polygon() -> None:
     assert len(vias) > 0
     for via in vias:
         assert not (via.x_mm >= 19.0 and via.y_mm <= 16.0)
+
+
+def test_compute_stitching_vias_avoids_routed_tracks_and_vias() -> None:
+    """`compute_stitching_vias` skips coordinates colliding with routed tracks or vias."""
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-03T00:00:00Z",
+        components_count=0,
+        pads_count=0,
+        nets_count=1,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 20.0, "height_mm": 20.0},
+        components={},
+        nets={},
+        routed_tracks=[(0.0, 1.5, 20.0, 1.5, 0.25, "USB_D-")],
+        routed_vias=[(1.5, 11.5, 0.6, "SIG")],
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "TrackAvoid",
+            "version": "0.1.0",
+            "board": {"width_mm": 20.0, "height_mm": 20.0, "layers": 4},
+            "anchors": {},
+            "plane_nets": ["GND"],
+        }
+    )
+
+    vias = compute_stitching_vias(snapshot, constraints, grid_step_mm=5.0)
+    for via in vias:
+        assert abs(via.y_mm - 1.5) >= 0.75
+        assert ((via.x_mm - 1.5) ** 2 + (via.y_mm - 11.5) ** 2) ** 0.5 >= 0.95

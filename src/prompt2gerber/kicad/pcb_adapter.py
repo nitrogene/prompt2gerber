@@ -280,6 +280,30 @@ for fp in board.GetFootprints():
                 round(pcbnew.ToMM(zb.GetBottom()), 4),
             ])
 
+routed_tracks = []
+routed_vias = []
+for item in board.GetTracks():
+    net_name = item.GetNetname() or ""
+    if item.Type() == pcbnew.PCB_VIA_T:
+        pos = item.GetPosition()
+        routed_vias.append([
+            round(pcbnew.ToMM(pos.x), 4),
+            round(pcbnew.ToMM(pos.y), 4),
+            round(pcbnew.ToMM(item.GetWidth(pcbnew.F_Cu)), 4),
+            net_name,
+        ])
+    else:
+        st = item.GetStart()
+        en = item.GetEnd()
+        routed_tracks.append([
+            round(pcbnew.ToMM(st.x), 4),
+            round(pcbnew.ToMM(st.y), 4),
+            round(pcbnew.ToMM(en.x), 4),
+            round(pcbnew.ToMM(en.y), 4),
+            round(pcbnew.ToMM(item.GetWidth()), 4),
+            net_name,
+        ])
+
 print(json.dumps({
     "board_outline": {
         "origin_x_mm": origin_x_mm,
@@ -291,6 +315,8 @@ print(json.dumps({
     "nets": nets,
     "total_pads": total_pads,
     "keepout_rects": keepout_rects,
+    "routed_tracks": routed_tracks,
+    "routed_vias": routed_vias,
 }))
 """
 
@@ -518,6 +544,14 @@ def extract_board_geometry(pcb_path: Path) -> BoardGeometrySnapshot:
         components=components,
         nets=nets,
         keepout_rects=[tuple(float(v) for v in r) for r in raw.get("keepout_rects", [])],
+        routed_tracks=[
+            (float(t[0]), float(t[1]), float(t[2]), float(t[3]), float(t[4]), str(t[5]))
+            for t in raw.get("routed_tracks", [])
+        ],
+        routed_vias=[
+            (float(v[0]), float(v[1]), float(v[2]), str(v[3]))
+            for v in raw.get("routed_vias", [])
+        ],
     )
 
 

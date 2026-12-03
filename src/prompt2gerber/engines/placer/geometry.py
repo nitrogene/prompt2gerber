@@ -53,6 +53,8 @@ class BoardGeometrySnapshot:
     components: dict[str, ComponentGeometry]
     nets: dict[str, list[tuple[str, str]]]
     keepout_rects: list[tuple[float, float, float, float]] = field(default_factory=list)
+    routed_tracks: list[tuple[float, float, float, float, float, str]] = field(default_factory=list)
+    routed_vias: list[tuple[float, float, float, str]] = field(default_factory=list)
 
 
 def rotate_vector(dx: float, dy: float, angle_deg: float) -> tuple[float, float]:

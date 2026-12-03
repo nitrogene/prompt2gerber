@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-03
+
+### Added
+- **Default Rust Autorouter (`FastRoute` v0.1.16):** Portable multi-OS binary manager (`fastroute_manager.py`), `FastRouteRunner` with native JSON reporting and `--router.min_trace_width_um=200` / `--router.copper_to_edge_clearance_um=500`, `--router fastroute|freerouting` CLI option (default `fastroute`), and `prompt2gerber doctor` integration.
+- **Routed Track & Via Avoidance in Stitcher:** `extract_board_geometry()` now extracts `routed_tracks` and `routed_vias`, and `compute_stitching_vias()` keeps `0.35 mm` clearance from existing non-plane tracks and all vias.
+- **Project Review Skill & Release Gates:** Added `.agents/skills/review/` with `review/guidelines.md`, and enforced matching `CHANGELOG.md` entries for every release tag in `AGENTS.md` and `.github/workflows/release.yml`.
+
+### Changed
+- Clarified Windows/macOS/Linux target status in `README.md` (only Windows currently verified).
+- Exited `run_pipeline2()` closed-loop retries immediately when `unrouted == 0 and placement.overlaps == 0`.
+
+### Fixed
+- Passed `pcbnew.F_Cu` to `PCB_VIA.GetWidth()` in `pcb_adapter.py` to prevent KiCad 10 wxWidgets assertion popups.
+
 ## [0.1.4] - 2026-12-02
 
 ### Added
