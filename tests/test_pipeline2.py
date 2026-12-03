@@ -403,3 +403,54 @@ def test_run_pipeline2_skips_freerouting_on_placement_overlap(tmp_path: Path) ->
             run_pipeline2(ws, place_iterations=50, route_passes=2, layout_retries=2)
 
     mock_runner.assert_not_called()
+
+
+def test_place_board_avoids_reentrant_polygon_notch_and_edge_clearance() -> None:
+    """`place_board` keeps components clear of re-entrant polygon vertices and edge clearance."""
+    # Rectangle 40x30 with a narrow re-entrant notch intruding at (20, 15)
+    notched_poly = [
+        [0.0, 0.0],
+        [40.0, 0.0],
+        [40.0, 30.0],
+        [21.0, 30.0],
+        [20.0, 15.0],
+        [19.0, 30.0],
+        [0.0, 30.0],
+    ]
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-03T00:00:00Z",
+        components_count=1,
+        pads_count=2,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "U1": ComponentGeometry(
+                "U1", "U1", "SOIC-8", 20.0, 16.0, 0.0, 1, False,
+                pads=[
+                    PadGeometry("1", "A", 18.0, 16.0, -2.0, 0.0, 0.6, 0.6),
+                    PadGeometry("2", "B", 22.0, 16.0, 2.0, 0.0, 0.6, 0.6),
+                ],
+                courtyard_w_mm=6.0, courtyard_h_mm=5.0,
+            ),
+        },
+        nets={},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "NotchTest",
+            "version": "0.1.0",
+            "board": {
+                "width_mm": 40.0,
+                "height_mm": 30.0,
+                "layers": 2,
+                "edge_clearance_mm": 0.5,
+                "outline_polygon_mm": notched_poly,
+            },
+            "anchors": {},
+            "plane_nets": ["GND"],
+        }
+    )
+
+    res = place_board(snapshot, constraints, iterations=800, seed=42)
+    assert res.overlaps == 0
+    assert res.out_of_bounds == 0

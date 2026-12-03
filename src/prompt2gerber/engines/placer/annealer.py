@@ -130,13 +130,25 @@ def _evaluate(
         boxes[ref] = (x0, y0, x1, y1)
         if use_poly and outline_poly is not None:
             corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-            outside = [pt for pt in corners if not point_in_polygon(pt[0], pt[1], outline_poly)]
-            if outside:
+            corner_penalty = 0.0
+            for cx, cy in corners:
+                if not point_in_polygon(cx, cy, outline_poly):
+                    corner_penalty += max(0.5, min_distance_to_polygon_edges(cx, cy, outline_poly))
+                else:
+                    edge_dist = min_distance_to_polygon_edges(cx, cy, outline_poly)
+                    if edge_dist < clearance:
+                        corner_penalty += clearance - edge_dist
+
+            # Catch re-entrant polygon vertices/notches intruding into the component box.
+            intruding = [
+                (vx, vy)
+                for vx, vy in outline_poly
+                if (x0 - clearance) < vx < (x1 + clearance)
+                and (y0 - clearance) < vy < (y1 + clearance)
+            ]
+            if corner_penalty > 0.0 or intruding:
                 out_of_bounds += 1
-                oob_penalty += sum(
-                    max(0.5, min_distance_to_polygon_edges(pt[0], pt[1], outline_poly))
-                    for pt in outside
-                )
+                oob_penalty += corner_penalty + len(intruding) * max(1.0, clearance * 2.0)
         elif x0 < clearance or y0 < clearance or x1 > w_mm - clearance or y1 > h_mm - clearance:
             out_of_bounds += 1
             oob_penalty += (
