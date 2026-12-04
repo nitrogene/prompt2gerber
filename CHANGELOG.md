@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Fixed Anchor Edge-Clearance Guardrail:** `find_fixed_constraint_conflicts()` now validates fixed anchor pads against `board.edge_clearance_mm` (unless `edge_flush` is set on edge connectors), with matching guidance in `agent_instructions.md.tmpl`.
+
+### Changed
+- **Courtyard Safety Margin:** `_evaluate()` in `annealer.py` applies a `0.15 mm` minimum courtyard margin to prevent touching-courtyard `courtyards_overlap` DRC violations.
+
 ## [0.1.6] - 2026-12-04
 
 ### Added

@@ -767,3 +767,50 @@ def test_find_fixed_constraint_conflicts_allows_colocated_mounting_hole_anchor()
     )
 
     assert find_fixed_constraint_conflicts(snapshot, constraints) == []
+
+
+def test_find_fixed_constraint_conflicts_checks_anchor_pad_edge_clearance() -> None:
+    """Fixed anchors must respect `board.edge_clearance_mm` unless `edge_flush` is set."""
+    from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
+
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-04T00:00:00Z",
+        components_count=1,
+        pads_count=1,
+        nets_count=0,
+        board_outline={"width_mm": 50.0, "height_mm": 40.0},
+        components={
+            "U4": ComponentGeometry(
+                designator="U4",
+                primitive_id="U4",
+                footprint="RF_Module:ESP32-C6-MINI-1",
+                x_mm=10.0,
+                y_mm=1.0,
+                rotation=0.0,
+                layer=1,
+                locked=True,
+                pads=[PadGeometry("1", "GND", 10.0, 0.4, 0.0, -0.6, 0.5, 0.5)],
+                courtyard_w_mm=13.0,
+                courtyard_h_mm=16.0,
+            )
+        },
+        nets={},
+    )
+    bad = BoardConstraints.model_validate(
+        {
+            "project": "EdgeDemo",
+            "board": {"width_mm": 50.0, "height_mm": 40.0, "layers": 2, "edge_clearance_mm": 0.6},
+            "anchors": {"U4": {"x_mm": 10.0, "y_mm": 1.0, "rot_deg": 0.0}},
+        }
+    )
+    conflicts = find_fixed_constraint_conflicts(snapshot, bad)
+    assert any("anchor 'U4' pad '1' violates edge_clearance_mm=0.6" in c for c in conflicts)
+
+    flush_ok = BoardConstraints.model_validate(
+        {
+            "project": "EdgeDemo",
+            "board": {"width_mm": 50.0, "height_mm": 40.0, "layers": 2, "edge_clearance_mm": 0.6},
+            "anchors": {"U4": {"x_mm": 10.0, "y_mm": 1.0, "rot_deg": 0.0, "edge_flush": "top"}},
+        }
+    )
+    assert find_fixed_constraint_conflicts(snapshot, flush_ok) == []

@@ -11,6 +11,7 @@ from prompt2gerber.engines.placer.geometry import (
     ComponentGeometry,
     min_distance_to_polygon_edges,
     point_in_polygon,
+    rotate_vector,
 )
 from prompt2gerber.fabricators import FabricatorProfile, get_fabricator_profile
 from prompt2gerber.schemas import BoardConstraints, PcbManifest
@@ -197,6 +198,49 @@ def find_fixed_constraint_conflicts(
     layers = {ref: _component_layer(snapshot.components[ref], constraints) for ref in fixed_refs}
     tht = {ref: _is_through_hole(snapshot.components[ref]) for ref in fixed_refs}
 
+    edge_cl = (
+        constraints.board.edge_clearance_mm
+        if constraints.board.edge_clearance_mm is not None
+        else 0.5
+    )
+    use_poly = bool(outline_poly and len(outline_poly) >= 3 and _polygon_area(outline_poly) > 1e-3)
+    for ref in fixed_refs:
+        comp = snapshot.components[ref]
+        if "mountinghole" in comp.footprint.lower() or not comp.pads:
+            continue
+        anchor = constraints.anchors.get(ref)
+        if anchor is not None and anchor.edge_flush:
+            continue
+        cx = anchor.x_mm if anchor is not None else comp.x_mm
+        cy = anchor.y_mm if anchor is not None else comp.y_mm
+        rot = anchor.rot_deg if anchor is not None else comp.rotation
+        swap_axes = round(rot) % 180 == 90
+        for pad in comp.pads:
+            dx, dy = rotate_vector(pad.dx_0_mm, pad.dy_0_mm, rot)
+            px, py = cx + dx, cy + dy
+            pw_h = (pad.height_mm if swap_axes else pad.width_mm) / 2.0
+            ph_h = (pad.width_mm if swap_axes else pad.height_mm) / 2.0
+            if use_poly and outline_poly is not None:
+                if (
+                    not point_in_polygon(px, py, outline_poly)
+                    or min_distance_to_polygon_edges(px, py, outline_poly) - max(pw_h, ph_h)
+                    < edge_cl - 1e-4
+                ):
+                    conflicts.append(
+                        f"anchor '{ref}' pad '{pad.number}' violates edge_clearance_mm={edge_cl}"
+                    )
+                    break
+            elif (
+                px - pw_h < edge_cl - 1e-4
+                or py - ph_h < edge_cl - 1e-4
+                or px + pw_h > w_mm - edge_cl + 1e-4
+                or py + ph_h > h_mm - edge_cl + 1e-4
+            ):
+                conflicts.append(
+                    f"anchor '{ref}' pad '{pad.number}' violates edge_clearance_mm={edge_cl}"
+                )
+                break
+
     for i in range(len(fixed_refs)):
         ri = fixed_refs[i]
         ax0, ay0, ax1, ay1 = boxes[ri]
@@ -209,7 +253,6 @@ def find_fixed_constraint_conflicts(
                 conflicts.append(f"anchor '{ri}' overlaps anchor '{rj}'")
 
     parsed_holes: list[tuple[str, float, float, float]] = []
-    use_poly = bool(outline_poly and len(outline_poly) >= 3 and _polygon_area(outline_poly) > 1e-3)
     for idx, hole in enumerate(constraints.board.mounting_holes, start=1):
         hx = hole.get("x_mm")
         hy = hole.get("y_mm")
@@ -289,7 +332,10 @@ def _evaluate(
             hx, hy = extents_cache[cache_key]
         else:
             hx, hy = _component_half_extents(
-                snapshot.components[ref], rot, manifest, routing_margin_mm=routing_margin_mm
+                snapshot.components[ref],
+                rot,
+                manifest,
+                routing_margin_mm=max(0.15, routing_margin_mm),
             )
         x0, y0, x1, y1 = x - hx, y - hy, x + hx, y + hy
         boxes[ref] = (x0, y0, x1, y1)
