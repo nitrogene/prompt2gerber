@@ -161,7 +161,7 @@ def test_run_pipeline2_orchestration_mocked(tmp_path: Path) -> None:
     )
 
     class _FakeRunner:
-        def __init__(self, dsn_path: Path, ses_path: Path, max_passes: int = 10) -> None:
+        def __init__(self, dsn_path: Path, ses_path: Path, max_passes: int = 10, **_kwargs) -> None:
             self.ses_path = ses_path
 
         def run(self) -> dict:
@@ -182,7 +182,7 @@ def test_run_pipeline2_orchestration_mocked(tmp_path: Path) -> None:
         patch("prompt2gerber.pipeline2.apply_placement", return_value=2),
         patch("prompt2gerber.pipeline2.export_dsn", return_value=dsn_file),
         patch("prompt2gerber.pipeline2.patch_dsn_file", return_value=dsn_file),
-        patch("prompt2gerber.pipeline2.FreeRoutingRunner", _FakeRunner),
+        patch("prompt2gerber.pipeline2.FastRouteRunner", _FakeRunner),
         patch("prompt2gerber.pipeline2.import_ses", return_value=pcb_file),
         patch("prompt2gerber.pipeline2.add_stitching_vias", return_value=4),
         patch("prompt2gerber.pipeline2.run_drc", return_value=drc_report),
@@ -203,7 +203,7 @@ def test_run_pipeline2_orchestration_mocked(tmp_path: Path) -> None:
             ),
         ),
     ):
-        res = run_pipeline2(ws, place_iterations=200, route_passes=2, router_backend="freerouting")
+        res = run_pipeline2(ws, place_iterations=200, route_passes=2)
 
     assert res.drc.ok is True
     assert res.routing_metrics["success"] is True
@@ -241,7 +241,7 @@ def test_run_pipeline2_closed_loop_retries_on_unrouted(tmp_path: Path) -> None:
     call_count = 0
 
     class _RetryingRunner:
-        def __init__(self, dsn_path: Path, ses_path: Path, max_passes: int = 10) -> None:
+        def __init__(self, dsn_path: Path, ses_path: Path, max_passes: int = 10, **_kwargs) -> None:
             self.ses_path = ses_path
 
         def run(self) -> dict:
@@ -407,7 +407,7 @@ def test_run_pipeline2_skips_freerouting_on_placement_overlap(tmp_path: Path) ->
         patch("prompt2gerber.pipeline2.build_pcb_from_netlist", return_value=pcb_file),
         patch("prompt2gerber.pipeline2.extract_board_geometry", return_value=fake_snapshot),
         patch("prompt2gerber.pipeline2.place_board", return_value=bad_placement),
-        patch("prompt2gerber.pipeline2.FreeRoutingRunner") as mock_runner,
+        patch("prompt2gerber.pipeline2.FastRouteRunner") as mock_runner,
     ):
         import pytest
 
@@ -712,6 +712,9 @@ def test_cli_fast_and_thorough_presets(tmp_path: Path) -> None:
         assert mock_p2.call_args.kwargs["route_passes"] == 4
         assert mock_p2.call_args.kwargs["layout_retries"] == 1
         assert mock_p2.call_args.kwargs["export_svg"] is False
+        assert mock_p2.call_args.kwargs["multi_start"] == 1
+        assert mock_p2.call_args.kwargs["max_time_sec"] == 30
+        assert mock_p2.call_args.kwargs["max_bend_angle"] is None
 
         res_thorough = runner.invoke(app, ["pcb", "build", str(ws), "--thorough"])
         assert res_thorough.exit_code == 0, res_thorough.output
@@ -719,3 +722,6 @@ def test_cli_fast_and_thorough_presets(tmp_path: Path) -> None:
         assert mock_p2.call_args.kwargs["route_passes"] == 20
         assert mock_p2.call_args.kwargs["layout_retries"] == 3
         assert mock_p2.call_args.kwargs["export_svg"] is True
+        assert mock_p2.call_args.kwargs["multi_start"] == 4
+        assert mock_p2.call_args.kwargs["max_time_sec"] is None
+        assert mock_p2.call_args.kwargs["max_bend_angle"] == 45

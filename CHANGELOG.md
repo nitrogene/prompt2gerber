@@ -10,7 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Fabricator Profiles (`--fab jlcpcb|pcbway|oshpark`):** Added `fabricators.py` with built-in manufacturing minimums for JLCPCB, PCBWay, and OSHPark, `--fab` CLI option on `--init`, `pcb build`, `build`, and `generate`, KiCad `DesignSettings` injection in `pcb_adapter.py`, constraint validation in `find_fixed_constraint_conflicts()`, and mandatory fabricator selection guidance in `agent_instructions.md.tmpl`.
 - **PCBA Assembly & 3D Deliverables:** Added `export_assembly_and_step()` in `pcb_adapter.py` and `pipeline2.py` to export Pick-and-Place CPL CSV (`kicad-cli pcb export pos`), grouped JLCPCB-ready BOM CSV, and 3D STEP model (`kicad-cli pcb export step`) under `fab/` and `build_report.json`.
-- **FreeRouting Stagnation Detection (`[M5]`):** Added `stagnation_patience` to `FreeRoutingRunner` in `router.py` to terminate early when `unrouted`, `violations`, and `score` stop improving across consecutive passes (once `.ses` is present).
+### Removed
+- **Java FreeRouting Backend:** Removed `jre_manager.py`, `FreeRoutingRunner`, `--router`, and Java/FreeRouting checks from `doctor` in favor of the standalone native Rust `FastRoute` router.
+- **FastRoute Differential Pairs, Length Matching & Diagnostics:** Added `differential_pairs`, `length_matching_groups`, and `no_neckdown_classes` to `constraints.json`, `.pairs`/`.tune` generation, fabricator-derived `--router.min_trace_width_um` / `--router.copper_to_edge_clearance_um`, `--diagnose`, and `--multi-start` / `--max-time` / `--router.max_bend_angle` preset tuning.
 - **CLI Speed Presets & Optional SVG (`[M6]`/`[M7]`):** Added `--fast` (`400` iters, `4` passes, `1` retry, skips `kicad-cli pcb export svg`) and `--thorough` (`4000` iters, `20` passes, `3` retries) presets to `pcb build`, `build`, and `generate`.
 - **Multi-OS CI Matrix:** Added `ubuntu-latest` to `.github/workflows/ci.yml` for lint and unit tests alongside `windows-latest`.
 

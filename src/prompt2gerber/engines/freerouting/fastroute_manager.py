@@ -11,12 +11,26 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from prompt2gerber.engines.freerouting.jre_manager import get_default_runtime_dir
+from platformdirs import user_cache_dir
 
 logger = logging.getLogger("prompt2gerber.freerouting.fastroute_manager")
 
 FASTROUTE_VERSION = "0.1.16"
 _BASE_URL = f"https://github.com/parisxmas/fastroute/releases/download/v{FASTROUTE_VERSION}"
+
+
+def get_default_runtime_dir() -> Path:
+    """Return the centralized user cache directory for the FastRoute runtime."""
+    return Path(user_cache_dir("prompt2gerber")) / "runtime"
+
+
+def clean_runtime_cache(runtime_dir: Path | None = None) -> tuple[bool, Path]:
+    """Remove the cached runtime directory if it exists."""
+    target_dir = runtime_dir or get_default_runtime_dir()
+    if target_dir.exists():
+        shutil.rmtree(target_dir)
+        return True, target_dir
+    return False, target_dir
 
 
 def _platform_asset_name() -> tuple[str, str]:

@@ -46,6 +46,28 @@ class AnchorPlacement(BaseModel):
     edge_flush: str | None = None
 
 
+class DifferentialPairSpec(BaseModel):
+    """Differential pair routing and length-matching specification."""
+
+    model_config = ConfigDict(extra="allow")
+
+    p: str
+    n: str
+    gap_mm: float | None = Field(default=None, gt=0)
+    skew_mm: float | None = Field(default=None, ge=0)
+
+
+class LengthMatchingGroup(BaseModel):
+    """Net length-matching group specification for FastRoute `--tune`."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    nets: list[str]
+    tolerance_mm: float = Field(default=0.5, gt=0)
+    target_mm: float | None = Field(default=None, gt=0)
+
+
 class BoardConstraints(BaseModel):
     """Root `constraints.json` contract consumed by Pipeline 2."""
 
@@ -65,3 +87,6 @@ class BoardConstraints(BaseModel):
     separation_rules: list[dict[str, Any]] = Field(default_factory=list)
     plane_nets: list[str] = Field(default_factory=list)
     net_classes: dict[str, Any] = Field(default_factory=dict)
+    differential_pairs: list[DifferentialPairSpec] = Field(default_factory=list)
+    length_matching_groups: list[LengthMatchingGroup] = Field(default_factory=list)
+    no_neckdown_classes: list[str] = Field(default_factory=list)

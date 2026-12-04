@@ -12,7 +12,7 @@ import typer
 from prompt2gerber import __version__
 from prompt2gerber.doctor import run_doctor
 from prompt2gerber.engines.analog import design_closed_form, evaluate_stability
-from prompt2gerber.engines.freerouting.jre_manager import (
+from prompt2gerber.engines.freerouting.fastroute_manager import (
     clean_runtime_cache,
     get_default_runtime_dir,
 )
@@ -137,7 +137,7 @@ def doctor(
     setup: bool = typer.Option(
         False,
         "--setup",
-        help="Download and cache missing portable runtimes (JRE 25 + FreeRouting JAR).",
+        help="Download and cache missing portable FastRoute runtime.",
     ),
     json_output: bool = typer.Option(
         False,
@@ -145,7 +145,7 @@ def doctor(
         help="Emit audit results as JSON.",
     ),
 ) -> None:
-    """Audit local dependencies (Python, skidl, kicad-cli, KiCad libraries, Java, FreeRouting)."""
+    """Audit local dependencies (Python, skidl, kicad-cli, KiCad libraries, FastRoute)."""
     results = run_doctor(setup_freerouting=setup)
     all_ok = all(item.ok for item in results)
 
@@ -369,23 +369,29 @@ def _resolve_build_preset(
     iterations: int | None,
     passes: int | None,
     layout_retries: int | None = None,
-) -> tuple[int, int, int, bool]:
-    """Resolve `(iterations, passes, layout_retries, export_svg)` from `--fast`/`--thorough` presets."""
+) -> tuple[int, int, int, bool, int | None, int | None, int | None]:
+    """Resolve `(iterations, passes, retries, export_svg, multi_start, max_time_sec, max_bend_angle)`."""
     if fast and thorough:
         typer.echo("Error: Cannot combine --fast and --thorough.", err=True)
         raise typer.Exit(code=1)
     if fast:
         def_iters, def_passes, def_retries, export_svg = 400, 4, 1, False
+        multi_start, max_time_sec, max_bend_angle = 1, 30, None
     elif thorough:
         def_iters, def_passes, def_retries, export_svg = 4000, 20, 3, True
+        multi_start, max_time_sec, max_bend_angle = 4, None, 45
     else:
         def_iters, def_passes, def_retries, export_svg = 1500, 10, 2, True
+        multi_start, max_time_sec, max_bend_angle = None, None, None
 
     return (
         iterations if iterations is not None else def_iters,
         passes if passes is not None else def_passes,
         layout_retries if layout_retries is not None else def_retries,
         export_svg,
+        multi_start,
+        max_time_sec,
+        max_bend_angle,
     )
 
 
@@ -407,10 +413,6 @@ def pcb_build(
         int | None,
         typer.Option("--layout-retries", help="Closed-loop placement-routing attempts if unrouted > 0."),
     ] = None,
-    router: Annotated[
-        str,
-        typer.Option("--router", help="Autorouter backend: `fastroute` (default, Rust) or `freerouting` (Java)."),
-    ] = "fastroute",
     fab: Annotated[
         str | None,
         typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
@@ -425,12 +427,14 @@ def pcb_build(
     ] = False,
 ) -> None:
     """Run Pipeline 2 (netlist + constraints -> placement -> autorouter -> DRC -> Gerbers)."""
-    eff_iters, eff_passes, eff_retries, export_svg = _resolve_build_preset(
-        fast=fast,
-        thorough=thorough,
-        iterations=iterations,
-        passes=passes,
-        layout_retries=layout_retries,
+    eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
+        _resolve_build_preset(
+            fast=fast,
+            thorough=thorough,
+            iterations=iterations,
+            passes=passes,
+            layout_retries=layout_retries,
+        )
     )
     t0 = time.monotonic()
     try:
@@ -439,9 +443,11 @@ def pcb_build(
             place_iterations=eff_iters,
             route_passes=eff_passes,
             layout_retries=eff_retries,
-            router_backend=router,
             fab=fab,
             export_svg=export_svg,
+            multi_start=multi_start,
+            max_time_sec=max_time_sec,
+            max_bend_angle=max_bend_angle,
             on_progress=typer.echo,
         )
     except Exception as exc:
@@ -633,10 +639,6 @@ def build(
         int | None,
         typer.Option("--passes", help="Maximum autoroute passes."),
     ] = None,
-    router: Annotated[
-        str,
-        typer.Option("--router", help="Autorouter backend: `fastroute` (default, Rust) or `freerouting` (Java)."),
-    ] = "fastroute",
     fab: Annotated[
         str | None,
         typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
@@ -651,11 +653,13 @@ def build(
     ] = False,
 ) -> None:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report."""
-    eff_iters, eff_passes, eff_retries, export_svg = _resolve_build_preset(
-        fast=fast,
-        thorough=thorough,
-        iterations=iterations,
-        passes=passes,
+    eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
+        _resolve_build_preset(
+            fast=fast,
+            thorough=thorough,
+            iterations=iterations,
+            passes=passes,
+        )
     )
     t0 = time.monotonic()
     try:
@@ -663,10 +667,12 @@ def build(
             workspace,
             place_iterations=eff_iters,
             route_passes=eff_passes,
-            router_backend=router,
             fab=fab,
             layout_retries=eff_retries,
             export_svg=export_svg,
+            multi_start=multi_start,
+            max_time_sec=max_time_sec,
+            max_bend_angle=max_bend_angle,
         )
     except Exception as exc:
         append_build_history(
@@ -721,10 +727,6 @@ def generate(
         int | None,
         typer.Option("--passes", help="Maximum autoroute passes."),
     ] = None,
-    router: Annotated[
-        str,
-        typer.Option("--router", help="Autorouter backend: `fastroute` (default, Rust) or `freerouting` (Java)."),
-    ] = "fastroute",
     fab: Annotated[
         str | None,
         typer.Option("--fab", help="Target PCB fabricator profile (jlcpcb, pcbway, oshpark)."),
@@ -739,11 +741,13 @@ def generate(
     ] = False,
 ) -> None:
     """End-to-end headless flow: Prompt -> netlist.json -> Pipeline 1 -> Pipeline 2 -> Gerbers."""
-    eff_iters, eff_passes, eff_retries, export_svg = _resolve_build_preset(
-        fast=fast,
-        thorough=thorough,
-        iterations=iterations,
-        passes=passes,
+    eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
+        _resolve_build_preset(
+            fast=fast,
+            thorough=thorough,
+            iterations=iterations,
+            passes=passes,
+        )
     )
     t0 = time.monotonic()
     try:
@@ -754,10 +758,12 @@ def generate(
             max_retries=retries,
             place_iterations=eff_iters,
             route_passes=eff_passes,
-            router_backend=router,
             fab=fab,
             layout_retries=eff_retries,
             export_svg=export_svg,
+            multi_start=multi_start,
+            max_time_sec=max_time_sec,
+            max_bend_angle=max_bend_angle,
         )
     except Exception as exc:
         append_build_history(

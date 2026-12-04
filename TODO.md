@@ -39,7 +39,7 @@
 - [ ] **[M1]** Split `src/prompt2gerber/cli.py` into focused Typer sub-modules (`cli/`).
 - [x] **[M2]** Update `README.md` status badge/section from `Planning` to `Alpha` linking to `CHANGELOG.md`.
 - [x] **[M3]** Memoize `_component_half_extents` per `(ref, rot)` inside `place_board()` (`src/prompt2gerber/engines/placer/annealer.py`).
-- [x] **[M5]** Detect FreeRouting convergence/stagnation (terminate early when `unrouted`/`violations`/`score` stop improving across consecutive passes in `src/prompt2gerber/engines/freerouting/router.py`).
+- [x] **[M5]** ~~Detect FreeRouting convergence/stagnation~~ (superseded by removing Java FreeRouting in favor of Rust `FastRoute`).
 - [x] **[M6]** Reduce `kicad-cli` invocations at the end of Pipeline 2 (make SVG export optional in fast mode and measure cost).
 - [x] **[M7]** Add `--fast` / `--thorough` CLI presets for `pcb build`, `build`, and `generate`.
 - [ ] Add `prompt2gerber do "<change>"` command for incremental edits to existing `netlist.json` / `constraints.json` before re-running `build` (preserving unchanged design intent, e.g. `prompt2gerber do "change fabricator"`).

@@ -10,12 +10,9 @@ from typer.testing import CliRunner
 
 from prompt2gerber.cli import app
 from prompt2gerber.doctor import CheckResult
-from prompt2gerber.engines.freerouting.jre_manager import (
-    FREEROUTING_VERSION,
-    MIN_JAR_SIZE_BYTES,
+from prompt2gerber.engines.freerouting.fastroute_manager import (
     clean_runtime_cache,
-    inspect_freerouting_jar,
-    inspect_java,
+    inspect_fastroute_runtime,
 )
 from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries
 
@@ -84,24 +81,22 @@ def test_find_kicad_libraries_from_cli_root(tmp_path: Path, monkeypatch) -> None
     assert libs.footprint_lib_count == 1
 
 
-def test_inspect_freerouting_runtime(tmp_path: Path, monkeypatch) -> None:
-    """Detect cached portable java.exe and valid FreeRouting JAR without downloading."""
-    monkeypatch.setattr(
-        "prompt2gerber.engines.freerouting.jre_manager.find_system_java",
-        lambda: None,
+def test_inspect_fastroute_runtime(tmp_path: Path, monkeypatch) -> None:
+    """Detect cached FastRoute binary without downloading."""
+    monkeypatch.setattr("prompt2gerber.engines.freerouting.fastroute_manager.shutil.which", lambda _: None)
+    assert inspect_fastroute_runtime(tmp_path) is None
+
+    from prompt2gerber.engines.freerouting.fastroute_manager import (
+        FASTROUTE_VERSION,
+        _platform_asset_name,
     )
-    assert inspect_java(tmp_path) is None
-    assert inspect_freerouting_jar(tmp_path) is None
 
-    java_exe = tmp_path / "jre25" / "jdk-25" / "bin" / "java.exe"
-    java_exe.parent.mkdir(parents=True)
-    java_exe.write_text("", encoding="utf-8")
+    _, exe_name = _platform_asset_name()
+    exe_path = tmp_path / f"fastroute-{FASTROUTE_VERSION}" / exe_name
+    exe_path.parent.mkdir(parents=True)
+    exe_path.write_text("", encoding="utf-8")
 
-    jar_path = tmp_path / f"freerouting-{FREEROUTING_VERSION}.jar"
-    jar_path.write_bytes(b"0" * (MIN_JAR_SIZE_BYTES + 1))
-
-    assert inspect_java(tmp_path) == java_exe
-    assert inspect_freerouting_jar(tmp_path) == jar_path
+    assert inspect_fastroute_runtime(tmp_path) == exe_path
 
 
 def test_cli_version() -> None:

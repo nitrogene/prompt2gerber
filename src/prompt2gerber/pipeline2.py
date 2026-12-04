@@ -10,7 +10,12 @@ from typing import Any
 
 from prompt2gerber.engines.freerouting.dsn_metrics import SesMetrologyReport, analyze_ses_file
 from prompt2gerber.engines.freerouting.dsn_patcher import patch_dsn_file
-from prompt2gerber.engines.freerouting.router import FastRouteRunner, FreeRoutingRunner
+from prompt2gerber.engines.freerouting.router import (
+    FastRouteRunner,
+    resolve_fastroute_limits,
+    write_pairs_file,
+    write_tune_file,
+)
 from prompt2gerber.engines.placer import PlacementResult, place_board
 from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
 from prompt2gerber.engines.stitcher import compute_stitching_vias
@@ -56,9 +61,11 @@ def run_pipeline2(
     place_iterations: int = 1500,
     route_passes: int = 10,
     layout_retries: int = 2,
-    router_backend: str = "fastroute",
     fab: str | None = None,
     export_svg: bool = True,
+    multi_start: int | None = None,
+    max_time_sec: int | None = None,
+    max_bend_angle: int | None = None,
     on_progress: Callable[[str], None] | None = None,
 ) -> Pipeline2Result:
     """Execute the deterministic PCB layout, autorouting, DRC, and Gerber export pipeline."""
@@ -127,6 +134,10 @@ def run_pipeline2(
     )
     effective_iters = max(place_iterations, movable_count * 150)
 
+    min_tw_um, edge_cl_um = resolve_fastroute_limits(constraints)
+    pairs_file = write_pairs_file(constraints, ws / "routing" / f"{project_name}.pairs")
+    tune_file = write_tune_file(constraints, ws / "routing" / f"{project_name}.tune")
+
     for attempt in range(attempts):
         routing_margin = 0.2 * attempt
         _emit(
@@ -162,22 +173,25 @@ def run_pipeline2(
 
         apply_placement(pcb_file, placement.placements)
 
-        backend_key = router_backend.lower().strip()
-        if backend_key not in ("fastroute", "freerouting"):
-            raise ValueError(
-                f"Unsupported router backend '{router_backend}'. Expected 'fastroute' or 'freerouting'."
-            )
-        router_label = "FastRoute" if backend_key == "fastroute" else "FreeRouting"
         _emit(
-            f"[3/5] Attempt {attempt + 1}/{attempts}: Routing with {router_label} "
+            f"[3/5] Attempt {attempt + 1}/{attempts}: Routing with FastRoute "
             f"(max_passes={route_passes})..."
         )
         export_dsn(pcb_file, dsn_file)
         patch_dsn_file(dsn_file, constraints)
-        router = (
-            FastRouteRunner(dsn_path=dsn_file, ses_path=ses_file, max_passes=route_passes)
-            if backend_key == "fastroute"
-            else FreeRoutingRunner(dsn_path=dsn_file, ses_path=ses_file, max_passes=route_passes)
+        router = FastRouteRunner(
+            dsn_path=dsn_file,
+            ses_path=ses_file,
+            max_passes=route_passes,
+            min_trace_width_um=min_tw_um,
+            copper_to_edge_clearance_um=edge_cl_um,
+            pairs_file=pairs_file,
+            tune_file=tune_file,
+            no_neckdown_classes=constraints.no_neckdown_classes,
+            diagnose=True,
+            multi_start=multi_start,
+            max_time_sec=max_time_sec,
+            max_bend_angle=max_bend_angle,
         )
         routing_metrics = (
             router.run(on_progress=on_progress) if on_progress is not None else router.run()

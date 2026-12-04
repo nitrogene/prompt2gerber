@@ -10,14 +10,8 @@ from pathlib import Path
 from prompt2gerber.engines.freerouting.fastroute_manager import (
     FASTROUTE_VERSION,
     ensure_fastroute_binary,
-    inspect_fastroute_runtime,
-)
-from prompt2gerber.engines.freerouting.jre_manager import (
-    FREEROUTING_VERSION,
-    ensure_environment,
     get_default_runtime_dir,
-    inspect_freerouting_jar,
-    inspect_java,
+    inspect_fastroute_runtime,
 )
 from prompt2gerber.kicad.discovery import (
     find_kicad_cli,
@@ -99,59 +93,6 @@ def _check_kicad_libraries(kicad_cli: Path | None) -> CheckResult:
     )
 
 
-def _check_freerouting(setup_freerouting: bool, runtime_dir: Path | None = None) -> list[CheckResult]:
-    target_dir = runtime_dir or get_default_runtime_dir()
-    if setup_freerouting:
-        try:
-            java_bin, jar_path = ensure_environment(target_dir)
-            return [
-                CheckResult(name="java", ok=True, detail=f"Java 25+ ({java_bin})"),
-                CheckResult(
-                    name="freerouting",
-                    ok=True,
-                    detail=f"FreeRouting {FREEROUTING_VERSION} ({jar_path})",
-                ),
-            ]
-        except Exception as exc:  # noqa: BLE001
-            return [
-                CheckResult(
-                    name="freerouting-setup",
-                    ok=False,
-                    detail=f"setup failed: {exc}",
-                    hint="Check network access and retry `prompt2gerber doctor --setup`.",
-                )
-            ]
-
-    java_bin = inspect_java(target_dir)
-    jar_path = inspect_freerouting_jar(target_dir)
-
-    java_check = (
-        CheckResult(name="java", ok=True, detail=f"Java 25+ ({java_bin})")
-        if java_bin
-        else CheckResult(
-            name="java",
-            ok=False,
-            detail="Java 25+ not found (system or cache)",
-            hint="Run `prompt2gerber doctor --setup` to download portable Temurin JRE 25.",
-        )
-    )
-    jar_check = (
-        CheckResult(
-            name="freerouting",
-            ok=True,
-            detail=f"FreeRouting {FREEROUTING_VERSION} ({jar_path})",
-        )
-        if jar_path
-        else CheckResult(
-            name="freerouting",
-            ok=False,
-            detail=f"freerouting-{FREEROUTING_VERSION}.jar not cached in {target_dir}",
-            hint="Run `prompt2gerber doctor --setup` to download FreeRouting CLI.",
-        )
-    )
-    return [java_check, jar_check]
-
-
 def _check_fastroute(setup_runtime: bool, runtime_dir: Path | None = None) -> CheckResult:
     target_dir = runtime_dir or get_default_runtime_dir()
     if setup_runtime:
@@ -188,12 +129,10 @@ def _check_fastroute(setup_runtime: bool, runtime_dir: Path | None = None) -> Ch
 def run_doctor(setup_freerouting: bool = False, runtime_dir: Path | None = None) -> list[CheckResult]:
     """Audit all external and Python dependencies required by `prompt2gerber`."""
     kicad_cli = find_kicad_cli()
-    results = [
+    return [
         _check_python(),
         _check_skidl(),
         _check_kicad(kicad_cli),
         _check_kicad_libraries(kicad_cli),
         _check_fastroute(setup_runtime=setup_freerouting, runtime_dir=runtime_dir),
     ]
-    results.extend(_check_freerouting(setup_freerouting=setup_freerouting, runtime_dir=runtime_dir))
-    return results

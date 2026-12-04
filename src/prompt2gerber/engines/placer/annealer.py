@@ -141,6 +141,11 @@ def find_fixed_constraint_conflicts(
         for pnet in constraints.plane_nets:
             if pnet not in known_nets:
                 conflicts.append(f"plane_net '{pnet}' does not exist in netlist.json")
+        for pair in constraints.differential_pairs:
+            if pair.p not in known_nets:
+                conflicts.append(f"differential_pair '{pair.p}/{pair.n}' net '{pair.p}' does not exist in netlist.json")
+            if pair.n not in known_nets:
+                conflicts.append(f"differential_pair '{pair.p}/{pair.n}' net '{pair.n}' does not exist in netlist.json")
 
     fab_profile: FabricatorProfile | None = None
     if constraints.fabricator_profile:

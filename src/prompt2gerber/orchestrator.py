@@ -108,10 +108,12 @@ def run_full_build(
     workspace_dir: Path,
     place_iterations: int = 1500,
     route_passes: int = 10,
-    router_backend: str = "fastroute",
     fab: str | None = None,
     layout_retries: int = 2,
     export_svg: bool = True,
+    multi_start: int | None = None,
+    max_time_sec: int | None = None,
+    max_bend_angle: int | None = None,
 ) -> FullBuildResult:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report on `workspace_dir`."""
     ws = Path(workspace_dir).resolve()
@@ -124,9 +126,11 @@ def run_full_build(
         place_iterations=place_iterations,
         route_passes=route_passes,
         layout_retries=layout_retries,
-        router_backend=router_backend,
         fab=fab,
         export_svg=export_svg,
+        multi_start=multi_start,
+        max_time_sec=max_time_sec,
+        max_bend_angle=max_bend_angle,
     )
     report_json, report_md = write_build_reports(ws, netlist, p1, p2)
     return FullBuildResult(
@@ -145,10 +149,12 @@ def run_generate(
     max_retries: int = 3,
     place_iterations: int = 1500,
     route_passes: int = 10,
-    router_backend: str = "fastroute",
     fab: str | None = None,
     layout_retries: int = 2,
     export_svg: bool = True,
+    multi_start: int | None = None,
+    max_time_sec: int | None = None,
+    max_bend_angle: int | None = None,
     llm_client: LLMCallable | None = None,
 ) -> FullBuildResult:
     """Scaffold workspace if needed, run LLM + ERC repair loop, then Pipeline 2 + reports."""
@@ -178,9 +184,11 @@ def run_generate(
         place_iterations=place_iterations,
         route_passes=route_passes,
         layout_retries=layout_retries,
-        router_backend=router_backend,
         fab=fab,
         export_svg=export_svg,
+        multi_start=multi_start,
+        max_time_sec=max_time_sec,
+        max_bend_angle=max_bend_angle,
     )
     report_json, report_md = write_build_reports(ws, repair.netlist, p1, p2)
     return FullBuildResult(
