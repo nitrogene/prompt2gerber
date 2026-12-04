@@ -18,7 +18,11 @@ from prompt2gerber.engines.placer.geometry import (
     rotate_vector,
 )
 from prompt2gerber.fabricators import get_fabricator_profile
-from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries
+from prompt2gerber.kicad.discovery import (
+    find_kicad_cli,
+    find_kicad_libraries,
+    find_kicad_python,
+)
 from prompt2gerber.schemas import BoardConstraints, Netlist
 
 
@@ -38,9 +42,9 @@ def _require_kicad_tools() -> tuple[Path, Path, Path]:
     if kicad_cli is None:
         raise RuntimeError("kicad-cli not found. Run `prompt2gerber doctor` for details.")
 
-    kicad_python = kicad_cli.parent / ("python.exe" if os.name == "nt" else "python3")
-    if not kicad_python.is_file():
-        raise RuntimeError(f"KiCad bundled Python not found at {kicad_python}")
+    kicad_python = find_kicad_python(kicad_cli)
+    if kicad_python is None:
+        raise RuntimeError(f"KiCad bundled Python not found near {kicad_cli}")
 
     libs = find_kicad_libraries(kicad_cli)
     if libs.footprints_dir is None:

@@ -60,11 +60,20 @@ def _check_skidl() -> CheckResult:
 
 def _check_kicad(kicad_cli: Path | None) -> CheckResult:
     if kicad_cli is None:
+        if sys.platform == "darwin":
+            hint = "Install KiCad on macOS via: brew install --cask kicad"
+            detail = "not found in PATH or /Applications/KiCad/KiCad.app"
+        elif sys.platform.startswith("linux"):
+            hint = "Install KiCad on Linux via your package manager (e.g. `sudo apt install kicad`)."
+            detail = "not found in PATH, /usr/bin, or /usr/local/bin"
+        else:
+            hint = "Install KiCad on Windows via: winget install KiCad.KiCad"
+            detail = "not found in PATH, %LOCALAPPDATA%\\Programs\\KiCad, or Program Files"
         return CheckResult(
             name="kicad-cli",
             ok=False,
-            detail="not found in PATH, %LOCALAPPDATA%\\Programs\\KiCad, or Program Files",
-            hint="Install KiCad on Windows via: winget install KiCad.KiCad",
+            detail=detail,
+            hint=hint,
         )
     version = get_kicad_version(kicad_cli) or "unknown version"
     return CheckResult(

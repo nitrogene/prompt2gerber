@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Java FreeRouting Backend:** Removed `jre_manager.py`, `FreeRoutingRunner`, `--router`, and Java/FreeRouting checks from `doctor` in favor of the standalone native Rust `FastRoute` router.
 - **FastRoute Differential Pairs, Length Matching & Diagnostics:** Added `differential_pairs`, `length_matching_groups`, and `no_neckdown_classes` to `constraints.json`, `.pairs`/`.tune` generation, fabricator-derived `--router.min_trace_width_um` / `--router.copper_to_edge_clearance_um`, `--diagnose`, and `--multi-start` / `--max-time` / `--router.max_bend_angle` preset tuning.
 - **CLI Speed Presets & Optional SVG (`[M6]`/`[M7]`):** Added `--fast` (`400` iters, `4` passes, `1` retry, skips `kicad-cli pcb export svg`) and `--thorough` (`4000` iters, `20` passes, `3` retries) presets to `pcb build`, `build`, and `generate`.
-- **Multi-OS CI Matrix:** Added `ubuntu-latest` to `.github/workflows/ci.yml` for lint and unit tests alongside `windows-latest`.
+- **Multi-OS CI Matrix & Cross-Platform KiCad Discovery:** Added `ubuntu-latest` and `macos-latest` to `.github/workflows/ci.yml` and extended `discovery.py` (`find_kicad_cli`, `find_kicad_python`, `SharedSupport` on macOS, `/usr/bin` / `/usr/local/bin` / `/snap/bin` on Linux) + OS-specific `doctor` hints.
 
 ### Fixed
 - **Linux `test_doctor` Compatibility:** Replaced global `os.name` monkeypatching in `test_doctor.py` with `discovery._is_windows()` so Python 3.13 `pathlib.Path` does not attempt to instantiate `WindowsPath` on `ubuntu-latest`.

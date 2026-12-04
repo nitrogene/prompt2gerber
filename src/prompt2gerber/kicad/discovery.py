@@ -1,10 +1,11 @@
-"""Discovery utilities for KiCad CLI and standard symbol/footprint libraries on Windows."""
+"""Cross-platform discovery utilities for KiCad CLI, Python (`pcbnew`), and libraries."""
 
 from __future__ import annotations
 
 import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -19,6 +20,14 @@ class KiCadLibraries:
     footprint_lib_count: int
 
 
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
+def _is_macos() -> bool:
+    return sys.platform == "darwin"
+
+
 def _version_sort_key(path: Path) -> tuple[int, ...]:
     """Extract numeric version tuple from `<root>/KiCad/<ver>/bin/kicad-cli.exe`."""
     ver_dir = path.parent.parent.name
@@ -31,12 +40,8 @@ def _version_sort_key(path: Path) -> tuple[int, ...]:
     return tuple(parts)
 
 
-def _is_windows() -> bool:
-    return os.name == "nt"
-
-
 def find_kicad_cli() -> Path | None:
-    """Locate the `kicad-cli` executable in PATH or standard Windows install locations."""
+    """Locate the `kicad-cli` executable in PATH or standard Windows/macOS/Linux locations."""
     in_path = shutil.which("kicad-cli")
     if in_path:
         return Path(in_path)
@@ -59,6 +64,46 @@ def find_kicad_cli() -> Path | None:
         if candidates:
             candidates.sort(key=_version_sort_key, reverse=True)
             return candidates[0]
+    elif _is_macos():
+        mac_candidates = [
+            Path("/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"),
+            Path.home() / "Applications" / "KiCad" / "KiCad.app" / "Contents" / "MacOS" / "kicad-cli",
+            Path("/Applications/KiCad.app/Contents/MacOS/kicad-cli"),
+        ]
+        for candidate in mac_candidates:
+            if candidate.is_file():
+                return candidate
+    else:
+        for candidate in (
+            Path("/usr/bin/kicad-cli"),
+            Path("/usr/local/bin/kicad-cli"),
+            Path("/snap/bin/kicad-cli"),
+        ):
+            if candidate.is_file():
+                return candidate
+
+    return None
+
+
+def find_kicad_python(kicad_cli: Path) -> Path | None:
+    """Locate KiCad's bundled Python executable (with `pcbnew`) from `kicad_cli`."""
+    exe_name = "python.exe" if _is_windows() else "python3"
+    direct = kicad_cli.parent / exe_name
+    if direct.is_file():
+        return direct
+
+    if _is_macos():
+        mac_py = (
+            kicad_cli.parent.parent
+            / "Frameworks"
+            / "Python.framework"
+            / "Versions"
+            / "Current"
+            / "bin"
+            / "python3"
+        )
+        if mac_py.is_file():
+            return mac_py
 
     return None
 
@@ -82,12 +127,19 @@ def get_kicad_version(kicad_cli: Path) -> str | None:
 
 
 def _resolve_kicad_share_dir(kicad_cli: Path | None) -> Path | None:
-    """Infer `<kicad_root>/share/kicad` from the `kicad-cli` executable path."""
+    """Infer KiCad shared library root (`share/kicad` or macOS `SharedSupport`) from `kicad-cli`."""
     if kicad_cli is None:
         return None
-    # Typical layout: <root>/bin/kicad-cli.exe -> <root>/share/kicad
-    share_dir = kicad_cli.parent.parent / "share" / "kicad"
-    return share_dir if share_dir.is_dir() else None
+    candidates = [
+        # Windows (<root>/bin/kicad-cli.exe) & Linux (/usr/bin/kicad-cli)
+        kicad_cli.parent.parent / "share" / "kicad",
+        # macOS (KiCad.app/Contents/MacOS/kicad-cli -> Contents/SharedSupport)
+        kicad_cli.parent.parent / "SharedSupport",
+    ]
+    for share_dir in candidates:
+        if share_dir.is_dir():
+            return share_dir
+    return None
 
 
 def find_kicad_libraries(kicad_cli: Path | None = None) -> KiCadLibraries:

@@ -14,7 +14,7 @@ from prompt2gerber.engines.freerouting.fastroute_manager import (
     clean_runtime_cache,
     inspect_fastroute_runtime,
 )
-from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries
+from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries, find_kicad_python
 
 runner = CliRunner()
 
@@ -79,6 +79,44 @@ def test_find_kicad_libraries_from_cli_root(tmp_path: Path, monkeypatch) -> None
     assert libs.footprints_dir == footprints_dir
     assert libs.symbol_count == 1
     assert libs.footprint_lib_count == 1
+
+
+def test_find_kicad_macos_shared_support_and_python(tmp_path: Path, monkeypatch) -> None:
+    """Resolve macOS `SharedSupport` libraries and bundled `Frameworks/Python.framework` python3."""
+    for env_key in (
+        "KICAD10_SYMBOL_DIR",
+        "KICAD9_SYMBOL_DIR",
+        "KICAD8_SYMBOL_DIR",
+        "KICAD_SYMBOL_DIR",
+        "KICAD10_FOOTPRINT_DIR",
+        "KICAD9_FOOTPRINT_DIR",
+        "KICAD8_FOOTPRINT_DIR",
+        "KICAD_FOOTPRINT_DIR",
+    ):
+        monkeypatch.delenv(env_key, raising=False)
+    monkeypatch.setattr("prompt2gerber.kicad.discovery._is_windows", lambda: False)
+    monkeypatch.setattr("prompt2gerber.kicad.discovery._is_macos", lambda: True)
+
+    contents = tmp_path / "KiCad.app" / "Contents"
+    kicad_cli = contents / "MacOS" / "kicad-cli"
+    kicad_cli.parent.mkdir(parents=True)
+    kicad_cli.write_text("", encoding="utf-8")
+
+    sym_dir = contents / "SharedSupport" / "symbols"
+    fp_dir = contents / "SharedSupport" / "footprints"
+    sym_dir.mkdir(parents=True)
+    fp_dir.mkdir(parents=True)
+    (sym_dir / "Device.kicad_sym").write_text("", encoding="utf-8")
+    (fp_dir / "Resistor_SMD.pretty").mkdir()
+
+    mac_py = contents / "Frameworks" / "Python.framework" / "Versions" / "Current" / "bin" / "python3"
+    mac_py.parent.mkdir(parents=True)
+    mac_py.write_text("", encoding="utf-8")
+
+    libs = find_kicad_libraries(kicad_cli)
+    assert libs.symbols_dir == sym_dir
+    assert libs.footprints_dir == fp_dir
+    assert find_kicad_python(kicad_cli) == mac_py
 
 
 def test_inspect_fastroute_runtime(tmp_path: Path, monkeypatch) -> None:

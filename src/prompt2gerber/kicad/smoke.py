@@ -8,7 +8,11 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries
+from prompt2gerber.kicad.discovery import (
+    find_kicad_cli,
+    find_kicad_libraries,
+    find_kicad_python,
+)
 
 _PCBNEW_SMOKE_SCRIPT = """
 import sys
@@ -83,9 +87,9 @@ def run_smoke_test(output_dir: Path) -> SmokeResult:
     if kicad_cli is None:
         raise RuntimeError("kicad-cli not found. Run `prompt2gerber doctor` for details.")
 
-    kicad_python = kicad_cli.parent / ("python.exe" if os.name == "nt" else "python3")
-    if not kicad_python.is_file():
-        raise RuntimeError(f"KiCad bundled Python not found at {kicad_python}")
+    kicad_python = find_kicad_python(kicad_cli)
+    if kicad_python is None:
+        raise RuntimeError(f"KiCad bundled Python not found near {kicad_cli}")
 
     libs = find_kicad_libraries(kicad_cli)
     if libs.symbols_dir is None or libs.footprints_dir is None:
