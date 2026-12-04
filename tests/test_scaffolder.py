@@ -73,3 +73,11 @@ def test_cli_init_command(tmp_path: Path) -> None:
     assert result.exit_code == 0
     assert (target / ".github" / "copilot-instructions.md").is_file()
     assert (target / "netlist.json").is_file()
+    vscode_mcp = target / ".vscode" / "mcp.json"
+    assert vscode_mcp.is_file()
+    assert json.loads(vscode_mcp.read_text(encoding="utf-8"))["servers"]["prompt2gerber"]["args"] == ["mcp"]
+
+    agy_target = tmp_path / "AgyBoard"
+    agy_res = runner.invoke(app, ["--init", str(agy_target), "--agent", "antigravity"])
+    assert agy_res.exit_code == 0
+    assert "prompt2gerber mcp install --agent antigravity" in agy_res.output

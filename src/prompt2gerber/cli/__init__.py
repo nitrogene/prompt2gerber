@@ -24,7 +24,7 @@ from prompt2gerber.kicad.indexer import get_symbol_pins
 from prompt2gerber.llm import generate_and_repair_netlist
 from prompt2gerber.orchestrator import run_full_build, run_generate
 from prompt2gerber.pipeline2 import run_pipeline2
-from prompt2gerber.scaffolder import AGENT_ADAPTERS, scaffold_project
+from prompt2gerber.scaffolder import AGENT_ADAPTERS, install_global_mcp_config, scaffold_project
 
 app = typer.Typer(
     name="prompt2gerber",
@@ -98,6 +98,14 @@ def main(
             raise typer.Exit(code=1) from exc
         typer.echo(f"Initialized PCB workspace: {project_root}")
         typer.echo(f"Agent adapter ({agent}): {agent_file}")
+        adapter = AGENT_ADAPTERS[agent.lower().strip()]
+        if adapter.mcp_config_path is not None:
+            typer.echo(f"MCP config (local): {project_root / adapter.mcp_config_path}")
+        else:
+            typer.echo(
+                f"Tip: Run 'prompt2gerber mcp install --agent {adapter.name}' "
+                "to register the MCP server globally."
+            )
         if fab:
             typer.echo(f"Fabricator profile: {fab.lower().strip()}")
         raise typer.Exit()
@@ -306,12 +314,43 @@ def generate(
         raise typer.Exit(code=1)
 
 
-@app.command()
-def mcp() -> None:
+mcp_app = typer.Typer(
+    invoke_without_command=True,
+    help="Run the local MCP stdio server or install it into an agent's global MCP config.",
+)
+
+
+@mcp_app.callback()
+def mcp_main(ctx: typer.Context) -> None:
     """Start a local MCP JSON-RPC 2.0 stdio server exposing typed `prompt2gerber` tools."""
+    if ctx.invoked_subcommand is not None:
+        return
     from prompt2gerber.mcp_server import serve_mcp_stdio
 
     serve_mcp_stdio()
+
+
+@mcp_app.command("install")
+def mcp_install(
+    agent: Annotated[
+        str,
+        typer.Option(
+            "--agent",
+            help="Target global MCP client (antigravity, windsurf, claude, cursor, all).",
+        ),
+    ] = "antigravity",
+) -> None:
+    """Register `prompt2gerber` in the target agent's global MCP configuration."""
+    try:
+        written = install_global_mcp_config(agent=agent)
+    except ValueError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    for path in written:
+        typer.echo(f"Registered prompt2gerber MCP server in: {path}")
+
+
+app.add_typer(mcp_app, name="mcp")
 
 
 __all__ = [

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.resources
 import json
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -19,6 +20,8 @@ class AgentAdapter:
     relative_path: str
     skills_dir: str = ".agents/skills"
     frontmatter: str = ""
+    mcp_config_path: str | None = None
+    mcp_config_key: str = "mcpServers"
 
 
 AGENT_ADAPTERS: dict[str, AgentAdapter] = {
@@ -27,14 +30,21 @@ AGENT_ADAPTERS: dict[str, AgentAdapter] = {
         name="claude",
         relative_path="CLAUDE.md",
         skills_dir=".claude/skills",
+        mcp_config_path=".mcp.json",
     ),
-    "copilot": AgentAdapter(name="copilot", relative_path=".github/copilot-instructions.md"),
+    "copilot": AgentAdapter(
+        name="copilot",
+        relative_path=".github/copilot-instructions.md",
+        mcp_config_path=".vscode/mcp.json",
+        mcp_config_key="servers",
+    ),
     "mistral": AgentAdapter(name="mistral", relative_path="AGENTS.md"),
     "codex": AgentAdapter(name="codex", relative_path="AGENTS.md"),
     "cursor": AgentAdapter(
         name="cursor",
         relative_path=".cursor/rules/prompt2gerber.mdc",
         frontmatter="---\ndescription: prompt2gerber PCB workspace rules\nalwaysApply: true\n---\n\n",
+        mcp_config_path=".cursor/mcp.json",
     ),
     "windsurf": AgentAdapter(name="windsurf", relative_path=".windsurfrules"),
 }
@@ -233,4 +243,63 @@ def scaffold_project(
         encoding="utf-8",
     )
 
+    if adapter.mcp_config_path is not None:
+        write_mcp_server_entry(
+            project_root / adapter.mcp_config_path,
+            root_key=adapter.mcp_config_key,
+            command="prompt2gerber",
+        )
+
     return project_root, agent_file
+
+
+def write_mcp_server_entry(
+    config_path: Path,
+    root_key: str = "mcpServers",
+    command: str | None = None,
+) -> Path:
+    """Register or update the `prompt2gerber` stdio entry in an MCP JSON config file."""
+    resolved_cmd = command or shutil.which("prompt2gerber") or "prompt2gerber"
+    data: dict[str, object] = {}
+    if config_path.is_file():
+        loaded = json.loads(config_path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            data = loaded
+    servers = data.get(root_key)
+    if not isinstance(servers, dict):
+        servers = {}
+        data[root_key] = servers
+    servers["prompt2gerber"] = {"command": resolved_cmd, "args": ["mcp"]}
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    config_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return config_path
+
+
+def install_global_mcp_config(
+    agent: str = "antigravity",
+    home_dir: Path | None = None,
+) -> list[Path]:
+    """Install the `prompt2gerber` MCP entry into global user config(s) for `agent`."""
+    home = Path(home_dir).resolve() if home_dir is not None else Path.home()
+    key = agent.lower().strip()
+    targets: dict[str, list[tuple[Path, str]]] = {
+        "antigravity": [
+            (home / ".gemini" / "antigravity" / "mcp_config.json", "mcpServers"),
+        ],
+        "windsurf": [(home / ".codeium" / "windsurf" / "mcp_config.json", "mcpServers")],
+        "claude": [(home / ".claude.json", "mcpServers")],
+        "cursor": [(home / ".cursor" / "mcp.json", "mcpServers")],
+    }
+    agy_cli_dir = home / ".gemini" / "antigravity-cli"
+    if agy_cli_dir.is_dir():
+        targets["antigravity"].append((agy_cli_dir / "mcp-config.json", "mcpServers"))
+
+    if key == "all":
+        selected = [item for entries in targets.values() for item in entries]
+    elif key in targets:
+        selected = targets[key]
+    else:
+        supported = ", ".join(sorted([*targets.keys(), "all"]))
+        raise ValueError(f"Unsupported MCP target agent '{agent}'. Supported: {supported}")
+
+    return [write_mcp_server_entry(path, root_key=root_key) for path, root_key in selected]

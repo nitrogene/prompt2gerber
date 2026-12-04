@@ -134,3 +134,18 @@ def test_cli_mcp_invokes_server() -> None:
         res = runner.invoke(app, ["mcp"])
     assert res.exit_code == 0
     mock_serve.assert_called_once_with()
+
+
+def test_mcp_install_merges_existing_global_config(tmp_path: Path) -> None:
+    """`prompt2gerber mcp install` merges into existing global MCP configs without clobbering."""
+    from prompt2gerber.scaffolder import install_global_mcp_config
+
+    agy_cfg = tmp_path / ".gemini" / "antigravity" / "mcp_config.json"
+    agy_cfg.parent.mkdir(parents=True)
+    agy_cfg.write_text(json.dumps({"mcpServers": {"other": {"command": "foo"}}}), encoding="utf-8")
+
+    written = install_global_mcp_config(agent="antigravity", home_dir=tmp_path)
+    assert agy_cfg.resolve() in written
+    data = json.loads(agy_cfg.read_text(encoding="utf-8"))
+    assert "other" in data["mcpServers"]
+    assert data["mcpServers"]["prompt2gerber"]["args"] == ["mcp"]
