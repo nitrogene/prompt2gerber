@@ -69,6 +69,9 @@ def write_build_reports(
         "stitching_vias_added": p2.stitching_vias_added,
         "gerber_count": len(p2.gerber_files),
         "drill_count": len(p2.drill_files),
+        "cpl_file": str(p2.cpl_file) if p2.cpl_file else None,
+        "bom_file": str(p2.bom_file) if p2.bom_file else None,
+        "step_file": str(p2.step_file) if p2.step_file else None,
         "svg_preview": str(p2.svg_preview),
         "bom": bom_rows,
     }
@@ -106,6 +109,7 @@ def run_full_build(
     place_iterations: int = 1500,
     route_passes: int = 10,
     router_backend: str = "fastroute",
+    fab: str | None = None,
 ) -> FullBuildResult:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report on `workspace_dir`."""
     ws = Path(workspace_dir).resolve()
@@ -118,6 +122,7 @@ def run_full_build(
         place_iterations=place_iterations,
         route_passes=route_passes,
         router_backend=router_backend,
+        fab=fab,
     )
     report_json, report_md = write_build_reports(ws, netlist, p1, p2)
     return FullBuildResult(
@@ -137,12 +142,13 @@ def run_generate(
     place_iterations: int = 1500,
     route_passes: int = 10,
     router_backend: str = "fastroute",
+    fab: str | None = None,
     llm_client: LLMCallable | None = None,
 ) -> FullBuildResult:
     """Scaffold workspace if needed, run LLM + ERC repair loop, then Pipeline 2 + reports."""
     ws = Path(workspace_dir).resolve()
     if not (ws / "netlist.json").is_file():
-        scaffold_project(ws, agent=agent, force=True)
+        scaffold_project(ws, agent=agent, force=True, fab=fab)
 
     repair = generate_and_repair_netlist(
         prompt=prompt,
@@ -166,6 +172,7 @@ def run_generate(
         place_iterations=place_iterations,
         route_passes=route_passes,
         router_backend=router_backend,
+        fab=fab,
     )
     report_json, report_md = write_build_reports(ws, repair.netlist, p1, p2)
     return FullBuildResult(

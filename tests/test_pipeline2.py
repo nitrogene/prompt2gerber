@@ -194,6 +194,14 @@ def test_run_pipeline2_orchestration_mocked(tmp_path: Path) -> None:
                 ws / "fab" / "reports" / "board_preview.svg",
             ),
         ),
+        patch(
+            "prompt2gerber.pipeline2.export_assembly_and_step",
+            return_value=(
+                ws / "fab" / "assembly" / "DemoPCB-cpl.csv",
+                ws / "fab" / "assembly" / "DemoPCB-bom.csv",
+                ws / "fab" / "DemoPCB.step",
+            ),
+        ),
     ):
         res = run_pipeline2(ws, place_iterations=200, route_passes=2, router_backend="freerouting")
 
@@ -266,6 +274,10 @@ def test_run_pipeline2_closed_loop_retries_on_unrouted(tmp_path: Path) -> None:
         patch(
             "prompt2gerber.pipeline2.export_gerbers_and_previews",
             return_value=([], [], ws / "fab" / "reports" / "board_preview.svg"),
+        ),
+        patch(
+            "prompt2gerber.pipeline2.export_assembly_and_step",
+            return_value=(None, ws / "fab" / "assembly" / "RetryPCB-bom.csv", None),
         ),
     ):
         res = run_pipeline2(ws, place_iterations=100, route_passes=2, layout_retries=3)
@@ -531,3 +543,104 @@ def test_find_fixed_constraint_conflicts_validates_all_rules() -> None:
     assert "plane_net 'MISSING_GND'" in joined
     assert "mounting hole 'MH1'" in joined
     assert "net_class 'Tiny'" in joined
+
+
+def test_place_board_auto_scales_iterations_for_dense_boards() -> None:
+    """`place_board` scales iterations to at least `len(movable) * 150` by default."""
+    comps = {
+        f"R{i}": ComponentGeometry(f"R{i}", f"R{i}", "R_0603", 10.0, 10.0, 0.0, 1, False)
+        for i in range(12)
+    }
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-04T00:00:00Z",
+        components_count=12,
+        pads_count=24,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 50.0, "height_mm": 40.0},
+        components=comps,
+        nets={},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "ScaleTest",
+            "version": "0.1.0",
+            "board": {"width_mm": 50.0, "height_mm": 40.0, "layers": 2},
+            "anchors": {},
+            "plane_nets": ["GND"],
+        }
+    )
+
+    with patch(
+        "prompt2gerber.engines.placer.annealer._evaluate",
+        wraps=__import__("prompt2gerber.engines.placer.annealer", fromlist=["_evaluate"])._evaluate,
+    ) as spy_eval:
+        res = place_board(snapshot, constraints, iterations=500, seed=42)
+
+    assert res.overlaps == 0
+    # 12 movable * 150 = 1800 iterations (+ initial and final evaluations = 1802 calls)
+    assert spy_eval.call_count == 1802
+
+
+def test_export_assembly_and_step_writes_grouped_bom_and_calls_kicad_cli(tmp_path: Path) -> None:
+    """`export_assembly_and_step` writes grouped JLCPCB BOM CSV and runs KiCad pos/step exports."""
+    from prompt2gerber.kicad.pcb_adapter import export_assembly_and_step
+    from prompt2gerber.schemas import Netlist
+
+    netlist = Netlist.model_validate(
+        {
+            "project": "Demo",
+            "version": "1.0.0",
+            "power_rails": {"VCC_3V3": {"nominal_v": 3.3, "type": "input"}},
+            "functional_blocks": {"b": {"title": "B", "description": "B", "components": ["R1", "R2"]}},
+            "components": {
+                "R1": {
+                    "symbol": "Device:R",
+                    "footprint": "Resistor_SMD:R_0603_1608Metric",
+                    "value": "10k",
+                    "mpn": "RC0603FR-0710KL",
+                    "lcsc": "C25804",
+                    "block": "b",
+                    "role": "pullup",
+                },
+                "R2": {
+                    "symbol": "Device:R",
+                    "footprint": "Resistor_SMD:R_0603_1608Metric",
+                    "value": "10k",
+                    "mpn": "RC0603FR-0710KL",
+                    "lcsc": "C25804",
+                    "block": "b",
+                    "role": "pullup",
+                },
+            },
+            "nets": [{"name": "VCC_3V3", "connections": [{"ref": "R1", "pin": "1"}, {"ref": "R2", "pin": "1"}]}],
+        }
+    )
+
+    pcb_file = tmp_path / "Demo.kicad_pcb"
+    pcb_file.write_text("(kicad_pcb)", encoding="utf-8")
+    fab_dir = tmp_path / "fab"
+
+    def _fake_run(cmd, **kwargs):
+        out_idx = cmd.index("--output") + 1
+        out_path = Path(cmd[out_idx])
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text("demo", encoding="utf-8")
+
+        class _R:
+            returncode = 0
+
+        return _R()
+
+    with (
+        patch("prompt2gerber.kicad.pcb_adapter._require_kicad_tools", return_value=(Path("kicad-cli"), Path("py"), Path("fp"))),
+        patch("prompt2gerber.kicad.pcb_adapter.subprocess.run", side_effect=_fake_run) as mock_run,
+    ):
+        cpl, bom, step = export_assembly_and_step(pcb_file, netlist, fab_dir)
+
+    assert cpl == (fab_dir / "assembly" / "Demo-cpl.csv").resolve()
+    assert step == (fab_dir / "Demo.step").resolve()
+    assert bom.is_file()
+    bom_text = bom.read_text(encoding="utf-8")
+    assert "Comment,Designator,Footprint,MPN,LCSC Part #,Quantity" in bom_text
+    assert '10k,"R1, R2",Resistor_SMD:R_0603_1608Metric,RC0603FR-0710KL,C25804,2' in bom_text
+    assert mock_run.call_count == 2

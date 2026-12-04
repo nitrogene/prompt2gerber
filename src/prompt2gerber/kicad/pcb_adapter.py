@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import subprocess
@@ -16,6 +17,7 @@ from prompt2gerber.engines.placer.geometry import (
     PadGeometry,
     rotate_vector,
 )
+from prompt2gerber.fabricators import get_fabricator_profile
 from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries
 from prompt2gerber.schemas import BoardConstraints, Netlist
 
@@ -67,6 +69,7 @@ def _run_kicad_python(kicad_python: Path, script: str, payload: dict[str, Any]) 
 
 
 _PCBNEW_BUILD_SCRIPT = """
+import csv
 import json, sys
 from pathlib import Path
 import pcbnew
@@ -84,6 +87,14 @@ board = pcbnew.BOARD()
 design_settings = board.GetDesignSettings()
 layers = int(board_cfg.get("layers", 2))
 design_settings.SetCopperLayerCount(layers)
+
+design_rules = cfg.get("design_rules") or {}
+if design_rules:
+    design_settings.m_TrackMinWidth = pcbnew.FromMM(float(design_rules["min_track_width_mm"]))
+    design_settings.m_MinClearance = pcbnew.FromMM(float(design_rules["min_clearance_mm"]))
+    design_settings.m_ViasMinSize = pcbnew.FromMM(float(design_rules["min_via_diameter_mm"]))
+    design_settings.m_ViasMinDrill = pcbnew.FromMM(float(design_rules["min_via_drill_mm"]))
+    design_settings.m_CopperEdgeClearance = pcbnew.FromMM(float(design_rules["min_edge_clearance_mm"]))
 
 w_mm = float(board_cfg["width_mm"])
 h_mm = float(board_cfg["height_mm"])
@@ -184,6 +195,7 @@ print(json.dumps({"saved": pcb_path, "footprints": len(fp_by_ref)}))
 
 
 _PCBNEW_EXTRACT_SCRIPT = """
+import csv
 import json, math, sys
 import pcbnew
 
@@ -322,6 +334,7 @@ print(json.dumps({
 
 
 _PCBNEW_APPLY_PLACEMENT_SCRIPT = """
+import csv
 import json, sys
 import pcbnew
 
@@ -390,6 +403,7 @@ print(json.dumps({"updated": updated}))
 
 
 _PCBNEW_DSN_EXPORT_SCRIPT = """
+import csv
 import json, sys
 import pcbnew
 
@@ -401,6 +415,7 @@ print(json.dumps({"ok": bool(ok)}))
 
 
 _PCBNEW_SES_IMPORT_SCRIPT = """
+import csv
 import json, sys
 import pcbnew
 
@@ -444,6 +459,7 @@ print(json.dumps({"ok": bool(ok)}))
 
 
 _PCBNEW_STITCH_VIAS_SCRIPT = """
+import csv
 import json, sys
 import pcbnew
 
@@ -488,6 +504,17 @@ def build_pcb_from_netlist(
     pcb_file = Path(pcb_path).resolve()
     pcb_file.parent.mkdir(parents=True, exist_ok=True)
 
+    design_rules: dict[str, float] = {}
+    if constraints.fabricator_profile:
+        profile = get_fabricator_profile(constraints.fabricator_profile)
+        design_rules = {
+            "min_track_width_mm": profile.min_track_width_mm,
+            "min_clearance_mm": profile.min_clearance_mm,
+            "min_via_drill_mm": profile.min_via_drill_mm,
+            "min_via_diameter_mm": profile.min_via_diameter_mm,
+            "min_edge_clearance_mm": profile.min_edge_clearance_mm,
+        }
+
     payload = {
         "pcb_path": str(pcb_file),
         "fp_dirs": fp_dirs,
@@ -500,6 +527,7 @@ def build_pcb_from_netlist(
             ref: anchor.model_dump(mode="json") for ref, anchor in constraints.anchors.items()
         },
         "plane_nets": constraints.plane_nets,
+        "design_rules": design_rules,
     }
     _run_kicad_python(kicad_python, _PCBNEW_BUILD_SCRIPT, payload)
     return pcb_file
@@ -727,15 +755,96 @@ def export_gerbers_and_previews(
     return sorted(g_dir.glob("*.g*")), sorted(g_dir.glob("*.drl")), svg_path
 
 
+def write_bom_csv(netlist: Netlist, out_csv: Path) -> Path:
+    """Write a grouped JLCPCB-compatible BOM CSV from `netlist.components`."""
+    out_file = Path(out_csv).resolve()
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+
+    groups: dict[tuple[str, str, str, str], list[str]] = {}
+    for ref, comp in sorted(netlist.components.items()):
+        comment = comp.value or comp.mpn or ref
+        key = (comment, comp.footprint, comp.mpn or "", comp.lcsc or "")
+        groups.setdefault(key, []).append(ref)
+
+    with out_file.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["Comment", "Designator", "Footprint", "MPN", "LCSC Part #", "Quantity"])
+        for (comment, footprint, mpn, lcsc), refs in sorted(groups.items()):
+            writer.writerow([comment, ", ".join(refs), footprint, mpn, lcsc, len(refs)])
+    return out_file
+
+
+def export_assembly_and_step(
+    pcb_path: Path,
+    netlist: Netlist,
+    fab_dir: Path,
+) -> tuple[Path | None, Path, Path | None]:
+    """Export Pick-and-Place CPL CSV, grouped BOM CSV, and 3D STEP model under `fab/`."""
+    kicad_cli, _, _ = _require_kicad_tools()
+    pcb_file = Path(pcb_path).resolve()
+    f_dir = Path(fab_dir).resolve()
+    assembly_dir = f_dir / "assembly"
+    assembly_dir.mkdir(parents=True, exist_ok=True)
+
+    stem = pcb_file.stem
+    bom_csv = write_bom_csv(netlist, assembly_dir / f"{stem}-bom.csv")
+
+    cpl_csv = assembly_dir / f"{stem}-cpl.csv"
+    pos_proc = subprocess.run(
+        [
+            str(kicad_cli),
+            "pcb",
+            "export",
+            "pos",
+            "--format",
+            "csv",
+            "--units",
+            "mm",
+            "--side",
+            "both",
+            "--output",
+            str(cpl_csv),
+            str(pcb_file),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    out_cpl = cpl_csv if pos_proc.returncode == 0 and cpl_csv.is_file() else None
+
+    step_file = f_dir / f"{stem}.step"
+    step_proc = subprocess.run(
+        [
+            str(kicad_cli),
+            "pcb",
+            "export",
+            "step",
+            "--subst-models",
+            "--force",
+            "--output",
+            str(step_file),
+            str(pcb_file),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    out_step = step_file if step_proc.returncode == 0 and step_file.is_file() else None
+
+    return out_cpl, bom_csv, out_step
+
+
 __all__ = [
     "DrcReport",
     "add_stitching_vias",
     "apply_placement",
     "build_pcb_from_netlist",
+    "export_assembly_and_step",
     "export_dsn",
     "export_gerbers_and_previews",
     "extract_board_geometry",
     "import_ses",
     "rotate_vector",
     "run_drc",
+    "write_bom_csv",
 ]

@@ -12,6 +12,7 @@ from prompt2gerber.engines.placer.geometry import (
     min_distance_to_polygon_edges,
     point_in_polygon,
 )
+from prompt2gerber.fabricators import FabricatorProfile, get_fabricator_profile
 from prompt2gerber.schemas import BoardConstraints, PcbManifest
 
 
@@ -141,15 +142,37 @@ def find_fixed_constraint_conflicts(
             if pnet not in known_nets:
                 conflicts.append(f"plane_net '{pnet}' does not exist in netlist.json")
 
+    fab_profile: FabricatorProfile | None = None
+    if constraints.fabricator_profile:
+        try:
+            fab_profile = get_fabricator_profile(constraints.fabricator_profile)
+        except ValueError as exc:
+            conflicts.append(str(exc))
+
+    if (
+        fab_profile is not None
+        and constraints.board.edge_clearance_mm is not None
+        and constraints.board.edge_clearance_mm < fab_profile.min_edge_clearance_mm
+    ):
+        conflicts.append(
+            f"board.edge_clearance_mm={constraints.board.edge_clearance_mm} is below "
+            f"{fab_profile.display_name} minimum ({fab_profile.min_edge_clearance_mm}mm)"
+        )
+
+    min_tw = fab_profile.min_track_width_mm if fab_profile is not None else 0.10
+    min_cl = fab_profile.min_clearance_mm if fab_profile is not None else 0.10
+    tw_label = f"{fab_profile.display_name} minimum ({min_tw}mm)" if fab_profile else "0.10mm"
+    cl_label = f"{fab_profile.display_name} minimum ({min_cl}mm)" if fab_profile else "0.10mm"
+
     for cls_name, cfg in constraints.net_classes.items():
         if not isinstance(cfg, dict):
             continue
         tw = float(cfg.get("track_width_mm", cfg.get("width_mm", 0.25)))
         cl = float(cfg.get("clearance_mm", 0.20))
-        if tw < 0.10:
-            conflicts.append(f"net_class '{cls_name}' track_width_mm={tw} is below 0.10mm")
-        if cl < 0.10:
-            conflicts.append(f"net_class '{cls_name}' clearance_mm={cl} is below 0.10mm")
+        if tw < min_tw:
+            conflicts.append(f"net_class '{cls_name}' track_width_mm={tw} is below {tw_label}")
+        if cl < min_cl:
+            conflicts.append(f"net_class '{cls_name}' clearance_mm={cl} is below {cl_label}")
 
     fixed_refs = [
         ref
@@ -234,6 +257,7 @@ def _evaluate(
     constraints: BoardConstraints,
     manifest: PcbManifest | None,
     routing_margin_mm: float = 0.0,
+    extents_cache: dict[tuple[str, int], tuple[float, float]] | None = None,
 ) -> tuple[float, float, int, int]:
     """Evaluate `(cost, hpwl_mm, overlaps, out_of_bounds)` for a placement state."""
     w_mm = constraints.board.width_mm
@@ -248,9 +272,13 @@ def _evaluate(
     use_poly = bool(outline_poly and len(outline_poly) >= 3)
 
     for ref, (x, y, rot) in state.items():
-        hx, hy = _component_half_extents(
-            snapshot.components[ref], rot, manifest, routing_margin_mm=routing_margin_mm
-        )
+        cache_key = (ref, round(rot) % 360)
+        if extents_cache is not None and cache_key in extents_cache:
+            hx, hy = extents_cache[cache_key]
+        else:
+            hx, hy = _component_half_extents(
+                snapshot.components[ref], rot, manifest, routing_margin_mm=routing_margin_mm
+            )
         x0, y0, x1, y1 = x - hx, y - hy, x + hx, y + hy
         boxes[ref] = (x0, y0, x1, y1)
         if use_poly and outline_poly is not None:
@@ -374,12 +402,20 @@ def place_board(
     iterations: int = 1500,
     seed: int = 42,
     routing_margin_mm: float = 0.0,
+    auto_scale_iterations: bool = True,
 ) -> PlacementResult:
     """Optimize non-locked component coordinates using simulated annealing."""
     rng = random.Random(seed)
     w_mm = constraints.board.width_mm
     h_mm = constraints.board.height_mm
     clearance = constraints.board.edge_clearance_mm or 0.5
+
+    extents_cache: dict[tuple[str, int], tuple[float, float]] = {}
+    for ref, comp in snapshot.components.items():
+        for r_deg in (0, 90, 180, 270):
+            extents_cache[(ref, r_deg)] = _component_half_extents(
+                comp, float(r_deg), manifest, routing_margin_mm=routing_margin_mm
+            )
 
     state: dict[str, tuple[float, float, float]] = {}
     movable: list[str] = []
@@ -401,8 +437,11 @@ def place_board(
         usable_w = max(2.0, w_mm - 2 * (clearance + 2.0))
         usable_h = max(2.0, h_mm - 2 * (clearance + 2.0))
         for idx, ref in enumerate(sorted(movable)):
-            hx, hy = _component_half_extents(
-                snapshot.components[ref], state[ref][2], manifest, routing_margin_mm=routing_margin_mm
+            hx, hy = extents_cache.get(
+                (ref, round(state[ref][2]) % 360),
+                _component_half_extents(
+                    snapshot.components[ref], state[ref][2], manifest, routing_margin_mm=routing_margin_mm
+                ),
             )
             gx = (clearance + 2.0) + (idx % cols + 0.5) * (usable_w / cols)
             gy = (clearance + 2.0) + (idx // cols + 0.5) * (usable_h / rows)
@@ -412,7 +451,12 @@ def place_board(
 
     if not movable:
         _, hpwl, overlaps, oob = _evaluate(
-            state, snapshot, constraints, manifest, routing_margin_mm=routing_margin_mm
+            state,
+            snapshot,
+            constraints,
+            manifest,
+            routing_margin_mm=routing_margin_mm,
+            extents_cache=extents_cache,
         )
         return PlacementResult(
             placements=_format_placements(state, snapshot, constraints),
@@ -421,22 +465,34 @@ def place_board(
             out_of_bounds=oob,
         )
 
+    effective_iterations = (
+        max(iterations, len(movable) * 150) if auto_scale_iterations else iterations
+    )
+
     cur_cost, _, _, _ = _evaluate(
-        state, snapshot, constraints, manifest, routing_margin_mm=routing_margin_mm
+        state,
+        snapshot,
+        constraints,
+        manifest,
+        routing_margin_mm=routing_margin_mm,
+        extents_cache=extents_cache,
     )
     best_state = dict(state)
     best_cost = cur_cost
 
     t_start = 20.0
     t_end = 0.05
-    for step in range(iterations):
-        frac = step / max(1, iterations - 1)
+    for step in range(effective_iterations):
+        frac = step / max(1, effective_iterations - 1)
         temp = t_start * ((t_end / t_start) ** frac)
 
         ref = rng.choice(movable)
         old_x, old_y, old_rot = state[ref]
-        hx, hy = _component_half_extents(
-            snapshot.components[ref], old_rot, manifest, routing_margin_mm=routing_margin_mm
+        hx, hy = extents_cache.get(
+            (ref, round(old_rot) % 360),
+            _component_half_extents(
+                snapshot.components[ref], old_rot, manifest, routing_margin_mm=routing_margin_mm
+            ),
         )
 
         move_roll = rng.random()
@@ -462,7 +518,12 @@ def place_board(
 
         state[ref] = (round(new_x, 2), round(new_y, 2), new_rot)
         new_cost, _, _, _ = _evaluate(
-            state, snapshot, constraints, manifest, routing_margin_mm=routing_margin_mm
+            state,
+            snapshot,
+            constraints,
+            manifest,
+            routing_margin_mm=routing_margin_mm,
+            extents_cache=extents_cache,
         )
         delta = new_cost - cur_cost
 
@@ -475,7 +536,12 @@ def place_board(
             state[ref] = (old_x, old_y, old_rot)
 
     _, final_hpwl, overlaps, oob = _evaluate(
-        best_state, snapshot, constraints, manifest, routing_margin_mm=routing_margin_mm
+        best_state,
+        snapshot,
+        constraints,
+        manifest,
+        routing_margin_mm=routing_margin_mm,
+        extents_cache=extents_cache,
     )
     return PlacementResult(
         placements=_format_placements(best_state, snapshot, constraints),

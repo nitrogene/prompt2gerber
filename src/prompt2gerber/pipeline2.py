@@ -14,11 +14,13 @@ from prompt2gerber.engines.freerouting.router import FastRouteRunner, FreeRoutin
 from prompt2gerber.engines.placer import PlacementResult, place_board
 from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
 from prompt2gerber.engines.stitcher import compute_stitching_vias
+from prompt2gerber.fabricators import apply_fabricator_profile
 from prompt2gerber.kicad.pcb_adapter import (
     DrcReport,
     add_stitching_vias,
     apply_placement,
     build_pcb_from_netlist,
+    export_assembly_and_step,
     export_dsn,
     export_gerbers_and_previews,
     extract_board_geometry,
@@ -44,6 +46,9 @@ class Pipeline2Result:
     gerber_files: list[Path]
     drill_files: list[Path]
     svg_preview: Path
+    cpl_file: Path | None = None
+    bom_file: Path | None = None
+    step_file: Path | None = None
 
 
 def run_pipeline2(
@@ -52,6 +57,7 @@ def run_pipeline2(
     route_passes: int = 10,
     layout_retries: int = 2,
     router_backend: str = "fastroute",
+    fab: str | None = None,
     on_progress: Callable[[str], None] | None = None,
 ) -> Pipeline2Result:
     """Execute the deterministic PCB layout, autorouting, DRC, and Gerber export pipeline."""
@@ -72,6 +78,7 @@ def run_pipeline2(
     constraints = BoardConstraints.model_validate(
         json.loads(constraints_path.read_text(encoding="utf-8"))
     )
+    constraints = apply_fabricator_profile(constraints, fab)
     manifest = (
         PcbManifest.model_validate(json.loads(manifest_path.read_text(encoding="utf-8")))
         if manifest_path.is_file()
@@ -112,17 +119,24 @@ def run_pipeline2(
     best_ses_bytes: bytes | None = None
     best_attempt = -1
 
+    movable_count = sum(
+        1
+        for ref, comp in snapshot.components.items()
+        if ref not in constraints.anchors and not comp.locked
+    )
+    effective_iters = max(place_iterations, movable_count * 150)
+
     for attempt in range(attempts):
         routing_margin = 0.2 * attempt
         _emit(
             f"[2/5] Attempt {attempt + 1}/{attempts}: Placing components "
-            f"(iterations={place_iterations}, margin={routing_margin:.1f}mm)..."
+            f"(iterations={effective_iters}, margin={routing_margin:.1f}mm)..."
         )
         placement = place_board(
             snapshot=snapshot,
             constraints=constraints,
             manifest=manifest,
-            iterations=place_iterations,
+            iterations=effective_iters,
             seed=42 + attempt,
             routing_margin_mm=routing_margin,
         )
@@ -211,14 +225,19 @@ def run_pipeline2(
     vias = compute_stitching_vias(post_snapshot, constraints)
     stitching_vias_added = add_stitching_vias(pcb_file, [asdict(v) for v in vias])
 
-    # 5. Run DRC and export Gerbers / Excellon / SVG preview
-    _emit("[5/5] Running KiCad DRC and exporting Gerbers/SVG...")
+    # 5. Run DRC and export Gerbers / Excellon / SVG / PCBA assembly + STEP
+    _emit("[5/5] Running KiCad DRC and exporting Gerbers/SVG/PCBA/STEP...")
     drc = run_drc(pcb_file, reports_dir / "drc.json")
     gerber_files, drill_files, svg_preview = export_gerbers_and_previews(
         pcb_path=pcb_file,
         gerbers_dir=gerbers_dir,
         reports_dir=reports_dir,
         layers=constraints.board.layers,
+    )
+    cpl_file, bom_file, step_file = export_assembly_and_step(
+        pcb_path=pcb_file,
+        netlist=netlist,
+        fab_dir=ws / "fab",
     )
 
     return Pipeline2Result(
@@ -234,4 +253,7 @@ def run_pipeline2(
         gerber_files=gerber_files,
         drill_files=drill_files,
         svg_preview=svg_preview,
+        cpl_file=cpl_file,
+        bom_file=bom_file,
+        step_file=step_file,
     )

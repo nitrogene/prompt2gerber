@@ -6,7 +6,7 @@
 [![Router: Freerouting](https://img.shields.io/badge/Router-Freerouting%20CLI-0E7C7B?style=for-the-badge)](https://freerouting.org/)
 [![Validation: Pydantic](https://img.shields.io/badge/Schema-Pydantic-E92063?style=for-the-badge&logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
 [![AI Agents](https://img.shields.io/badge/Workflow-AI%20Agents-10A37F?style=for-the-badge)](./AGENTS.md)
-[![Status: Planning](https://img.shields.io/badge/Status-Planning-F59E0B?style=for-the-badge)](./ROADMAP.md)
+[![Status: Alpha](https://img.shields.io/badge/Status-Alpha-10B981?style=for-the-badge)](./CHANGELOG.md)
 [![License](https://img.shields.io/badge/License-Apache%202.0%20%2F%20CERN--OHL--P%20v2-blue?style=for-the-badge)](./LICENSE)
 
 `prompt2gerber` is a Python CLI tool and project scaffolder (distributed via `uv tool`) that turns natural-language hardware prompts into fabrication-ready PCB **Gerber** and **Excellon** drill files for multi-layer boards (including microcontrollers, full schematics, and autorouting).
@@ -96,7 +96,7 @@ See [docs/prompt-examples.md](docs/prompt-examples.md) for concise, intent-first
 
 ## Project Status
 
-Planning / Early setup. See [ROADMAP.md](ROADMAP.md) for the step-by-step implementation plan.
+Active Alpha release (all core Steps 1–6 completed). See [CHANGELOG.md](CHANGELOG.md) for release notes and [ROADMAP.md](ROADMAP.md) for the architecture milestones.
 
 ## License
 

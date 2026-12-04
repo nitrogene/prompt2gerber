@@ -7,6 +7,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from prompt2gerber.fabricators import apply_fabricator_profile, get_fabricator_profile
 from prompt2gerber.schemas import BoardConstraints, Netlist, PcbManifest
 
 
@@ -114,7 +115,7 @@ def _starter_netlist(project_name: str) -> dict[str, object]:
     return model.model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
-def _starter_constraints(project_name: str) -> dict[str, object]:
+def _starter_constraints(project_name: str, fab: str | None = None) -> dict[str, object]:
     model = BoardConstraints.model_validate(
         {
             "project": project_name,
@@ -133,6 +134,8 @@ def _starter_constraints(project_name: str) -> dict[str, object]:
             },
         }
     )
+    if fab is not None:
+        model = apply_fabricator_profile(model, fab)
     return model.model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
@@ -161,6 +164,7 @@ def scaffold_project(
     target_dir: Path,
     agent: str = "antigravity",
     force: bool = False,
+    fab: str | None = None,
 ) -> tuple[Path, Path]:
     """Scaffold a standalone PCB workspace and agent adapter at `target_dir`.
 
@@ -170,6 +174,8 @@ def scaffold_project(
     if agent_key not in AGENT_ADAPTERS:
         supported = ", ".join(sorted(AGENT_ADAPTERS))
         raise ValueError(f"Unsupported agent '{agent}'. Supported agents: {supported}")
+    if fab is not None:
+        get_fabricator_profile(fab)
 
     project_root = Path(target_dir).resolve()
     if project_root.exists() and any(project_root.iterdir()) and not force:
@@ -200,7 +206,7 @@ def scaffold_project(
         encoding="utf-8",
     )
     (project_root / "constraints.json").write_text(
-        json.dumps(_starter_constraints(project_name), indent=2) + "\n",
+        json.dumps(_starter_constraints(project_name, fab=fab), indent=2) + "\n",
         encoding="utf-8",
     )
     (project_root / "manifest.json").write_text(

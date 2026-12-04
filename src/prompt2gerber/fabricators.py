@@ -1,0 +1,94 @@
+"""Manufacturer design-rule profiles (JLCPCB, PCBWay, OSHPark)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from prompt2gerber.schemas.constraints import BoardConstraints
+
+
+@dataclass(frozen=True)
+class FabricatorProfile:
+    """Minimum manufacturing capabilities and default design rules for a PCB fab."""
+
+    name: str
+    display_name: str
+    min_track_width_mm: float
+    min_clearance_mm: float
+    min_via_drill_mm: float
+    min_via_diameter_mm: float
+    min_annular_ring_mm: float
+    min_edge_clearance_mm: float
+    default_track_width_mm: float = 0.25
+    default_clearance_mm: float = 0.20
+    default_edge_clearance_mm: float = 0.50
+
+
+FABRICATOR_PROFILES: dict[str, FabricatorProfile] = {
+    "jlcpcb": FabricatorProfile(
+        name="jlcpcb",
+        display_name="JLCPCB",
+        min_track_width_mm=0.127,
+        min_clearance_mm=0.127,
+        min_via_drill_mm=0.30,
+        min_via_diameter_mm=0.45,
+        min_annular_ring_mm=0.075,
+        min_edge_clearance_mm=0.30,
+    ),
+    "pcbway": FabricatorProfile(
+        name="pcbway",
+        display_name="PCBWay",
+        min_track_width_mm=0.15,
+        min_clearance_mm=0.15,
+        min_via_drill_mm=0.30,
+        min_via_diameter_mm=0.50,
+        min_annular_ring_mm=0.10,
+        min_edge_clearance_mm=0.30,
+    ),
+    "oshpark": FabricatorProfile(
+        name="oshpark",
+        display_name="OSHPark",
+        min_track_width_mm=0.152,
+        min_clearance_mm=0.152,
+        min_via_drill_mm=0.254,
+        min_via_diameter_mm=0.508,
+        min_annular_ring_mm=0.127,
+        min_edge_clearance_mm=0.381,
+    ),
+}
+
+
+def get_fabricator_profile(name: str) -> FabricatorProfile:
+    """Return the `FabricatorProfile` for `name` (case-insensitive) or raise `ValueError`."""
+    key = name.lower().strip()
+    if key not in FABRICATOR_PROFILES:
+        supported = ", ".join(sorted(FABRICATOR_PROFILES))
+        raise ValueError(f"Unknown fabricator '{name}'. Supported fabricators: {supported}")
+    return FABRICATOR_PROFILES[key]
+
+
+def apply_fabricator_profile(
+    constraints: BoardConstraints,
+    fab_name: str | None,
+) -> BoardConstraints:
+    """Return a copy of `constraints` with `fabricator_profile` and safe defaults applied."""
+    target_name = fab_name or constraints.fabricator_profile
+    if not target_name:
+        return constraints
+
+    profile = get_fabricator_profile(target_name)
+    updated = constraints.model_copy(deep=True)
+    updated.fabricator_profile = profile.name
+    if updated.board.edge_clearance_mm is None:
+        updated.board.edge_clearance_mm = max(
+            profile.default_edge_clearance_mm,
+            profile.min_edge_clearance_mm,
+        )
+    if not updated.net_classes:
+        updated.net_classes = {
+            "default": {
+                "track_width_mm": max(profile.default_track_width_mm, profile.min_track_width_mm),
+                "clearance_mm": max(profile.default_clearance_mm, profile.min_clearance_mm),
+            }
+        }
+    return updated

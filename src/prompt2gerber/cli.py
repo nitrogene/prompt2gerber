@@ -105,6 +105,13 @@ def main(
             help="Overwrite existing files when initializing a non-empty directory.",
         ),
     ] = False,
+    fab: Annotated[
+        str | None,
+        typer.Option(
+            "--fab",
+            help="Target PCB fabricator profile (jlcpcb, pcbway, oshpark).",
+        ),
+    ] = None,
 ) -> None:
     """prompt2gerber CLI root."""
     if ctx.invoked_subcommand is not None:
@@ -112,12 +119,14 @@ def main(
 
     if init is not None:
         try:
-            project_root, agent_file = scaffold_project(init, agent=agent, force=force)
+            project_root, agent_file = scaffold_project(init, agent=agent, force=force, fab=fab)
         except (ValueError, FileExistsError) as exc:
             typer.echo(f"Error: {exc}", err=True)
             raise typer.Exit(code=1) from exc
         typer.echo(f"Initialized PCB workspace: {project_root}")
         typer.echo(f"Agent adapter ({agent}): {agent_file}")
+        if fab:
+            typer.echo(f"Fabricator profile: {fab.lower().strip()}")
         raise typer.Exit()
 
     typer.echo(ctx.get_help())
@@ -375,6 +384,10 @@ def pcb_build(
         str,
         typer.Option("--router", help="Autorouter backend: `fastroute` (default, Rust) or `freerouting` (Java)."),
     ] = "fastroute",
+    fab: Annotated[
+        str | None,
+        typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
+    ] = None,
 ) -> None:
     """Run Pipeline 2 (netlist + constraints -> placement -> autorouter -> DRC -> Gerbers)."""
     t0 = time.monotonic()
@@ -385,6 +398,7 @@ def pcb_build(
             route_passes=passes,
             layout_retries=layout_retries,
             router_backend=router,
+            fab=fab,
             on_progress=typer.echo,
         )
     except Exception as exc:
@@ -440,6 +454,12 @@ def pcb_build(
         f"(violations={res.drc.violations_count}, unconnected={res.drc.unconnected_count})"
     )
     typer.echo(f"Gerbers   : {len(res.gerber_files)} files + {len(res.drill_files)} drill")
+    if res.bom_file is not None or res.cpl_file is not None or res.step_file is not None:
+        typer.echo(
+            f"Assembly  : BOM={res.bom_file.name if res.bom_file else 'N/A'}, "
+            f"CPL={res.cpl_file.name if res.cpl_file else 'N/A'}, "
+            f"STEP={res.step_file.name if res.step_file else 'N/A'}"
+        )
     typer.echo(f"Preview   : {res.svg_preview}")
 
     if not res.drc.ok:
@@ -574,6 +594,10 @@ def build(
         str,
         typer.Option("--router", help="Autorouter backend: `fastroute` (default, Rust) or `freerouting` (Java)."),
     ] = "fastroute",
+    fab: Annotated[
+        str | None,
+        typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
+    ] = None,
 ) -> None:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report."""
     t0 = time.monotonic()
@@ -583,6 +607,7 @@ def build(
             place_iterations=iterations,
             route_passes=passes,
             router_backend=router,
+            fab=fab,
         )
     except Exception as exc:
         append_build_history(
@@ -641,6 +666,10 @@ def generate(
         str,
         typer.Option("--router", help="Autorouter backend: `fastroute` (default, Rust) or `freerouting` (Java)."),
     ] = "fastroute",
+    fab: Annotated[
+        str | None,
+        typer.Option("--fab", help="Target PCB fabricator profile (jlcpcb, pcbway, oshpark)."),
+    ] = None,
 ) -> None:
     """End-to-end headless flow: Prompt -> netlist.json -> Pipeline 1 -> Pipeline 2 -> Gerbers."""
     t0 = time.monotonic()
@@ -653,6 +682,7 @@ def generate(
             place_iterations=iterations,
             route_passes=passes,
             router_backend=router,
+            fab=fab,
         )
     except Exception as exc:
         append_build_history(
