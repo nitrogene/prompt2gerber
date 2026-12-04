@@ -814,3 +814,48 @@ def test_find_fixed_constraint_conflicts_checks_anchor_pad_edge_clearance() -> N
         }
     )
     assert find_fixed_constraint_conflicts(snapshot, flush_ok) == []
+
+
+def test_evaluate_catches_long_polygon_edge_crossing_box() -> None:
+    """`_evaluate` flags `out_of_bounds` when a long polygon edge crosses a component box."""
+    from prompt2gerber.engines.placer.annealer import _evaluate
+
+    poly = [[0.0, 0.0], [50.0, 0.0], [50.0, 40.0], [0.0, 40.0]]
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-04T00:00:00Z",
+        components_count=1,
+        pads_count=0,
+        nets_count=0,
+        board_outline={"width_mm": 50.0, "height_mm": 40.0},
+        components={
+            "U2": ComponentGeometry(
+                designator="U2",
+                primitive_id="U2",
+                footprint="Package_SO:SOIC-8",
+                x_mm=25.0,
+                y_mm=0.2,
+                rotation=0.0,
+                layer=1,
+                locked=False,
+                courtyard_w_mm=6.0,
+                courtyard_h_mm=6.0,
+            )
+        },
+        nets={},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "PolyEdge",
+            "board": {
+                "width_mm": 50.0,
+                "height_mm": 40.0,
+                "layers": 2,
+                "edge_clearance_mm": 0.5,
+                "outline_polygon_mm": poly,
+            },
+        }
+    )
+    _, _, _, oob = _evaluate({"U2": (25.0, 0.2, 0.0)}, snapshot, constraints, manifest=None)
+    assert oob == 1
+    _, _, _, oob_ok = _evaluate({"U2": (25.0, 10.0, 0.0)}, snapshot, constraints, manifest=None)
+    assert oob_ok == 0

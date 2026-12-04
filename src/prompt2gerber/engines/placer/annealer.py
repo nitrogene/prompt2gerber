@@ -118,6 +118,39 @@ def _polygon_area(polygon: list[list[float]]) -> float:
     return abs(area) * 0.5
 
 
+def _segment_intersects_rect(
+    ax: float,
+    ay: float,
+    bx: float,
+    by: float,
+    rx0: float,
+    ry0: float,
+    rx1: float,
+    ry1: float,
+) -> bool:
+    """Return True if segment `(ax, ay)-(bx, by)` intersects axis-aligned rectangle."""
+    if max(ax, bx) < rx0 or min(ax, bx) > rx1 or max(ay, by) < ry0 or min(ay, by) > ry1:
+        return False
+    dx = bx - ax
+    dy = by - ay
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-dx, ax - rx0), (dx, rx1 - ax), (-dy, ay - ry0), (dy, ry1 - ay)):
+        if p == 0.0:
+            if q < 0.0:
+                return False
+        else:
+            r = q / p
+            if p < 0.0:
+                if r > t1:
+                    return False
+                t0 = max(t0, r)
+            else:
+                if r < t0:
+                    return False
+                t1 = min(t1, r)
+    return t0 <= t1
+
+
 def find_fixed_constraint_conflicts(
     snapshot: BoardGeometrySnapshot,
     constraints: BoardConstraints,
@@ -350,16 +383,26 @@ def _evaluate(
                     if edge_dist < clearance:
                         corner_penalty += clearance - edge_dist
 
-            # Catch re-entrant polygon vertices/notches intruding into the component box.
-            intruding = [
-                (vx, vy)
-                for vx, vy in outline_poly
-                if (x0 - clearance) < vx < (x1 + clearance)
-                and (y0 - clearance) < vy < (y1 + clearance)
-            ]
-            if corner_penalty > 0.0 or intruding:
+            # Catch polygon vertices or edges intruding into the clearance-expanded box.
+            rx0, ry0, rx1, ry1 = x0 - clearance, y0 - clearance, x1 + clearance, y1 + clearance
+            n_poly = len(outline_poly)
+            edge_crossings = sum(
+                1
+                for i in range(n_poly)
+                if _segment_intersects_rect(
+                    outline_poly[i][0],
+                    outline_poly[i][1],
+                    outline_poly[(i + 1) % n_poly][0],
+                    outline_poly[(i + 1) % n_poly][1],
+                    rx0,
+                    ry0,
+                    rx1,
+                    ry1,
+                )
+            )
+            if corner_penalty > 0.0 or edge_crossings > 0:
                 out_of_bounds += 1
-                oob_penalty += corner_penalty + len(intruding) * max(1.0, clearance * 2.0)
+                oob_penalty += corner_penalty + edge_crossings * max(1.0, clearance * 2.0)
         elif x0 < clearance or y0 < clearance or x1 > w_mm - clearance or y1 > h_mm - clearance:
             out_of_bounds += 1
             oob_penalty += (
