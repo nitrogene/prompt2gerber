@@ -134,6 +134,31 @@ def validate_component_groups(
                         )
                     )
 
+    # 5. Hardware bring-up test-point check on GND and declared power rails
+    tp_refs = {
+        ref
+        for ref, comp in netlist.components.items()
+        if comp.role.lower() in {"test_point", "testpoint", "tp"}
+        or "testpoint" in comp.symbol.lower()
+        or "testpoint" in comp.footprint.lower()
+        or ref.upper().startswith("TP")
+    }
+    for rail_name in sorted({"GND"} | set(netlist.power_rails.keys())):
+        rail_refs = refs_by_net.get(rail_name)
+        if not rail_refs:
+            continue
+        if not (rail_refs & tp_refs):
+            warnings.append(
+                GroupIssue(
+                    severity="warning",
+                    rule="missing_test_point",
+                    message=(
+                        f"Net '{rail_name}' has no test point (Connector:TestPoint) "
+                        "for hardware bring-up probing."
+                    ),
+                )
+            )
+
     return GroupValidationReport(
         ok=(len(errors) == 0),
         errors=errors,

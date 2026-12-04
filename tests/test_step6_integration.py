@@ -75,6 +75,11 @@ def test_run_full_build_and_reports(tmp_path: Path) -> None:
     assert report_data["stitching_vias_added"] == 8
     assert len(report_data["bom"]) == 2
     assert "# Build Report: FullDemo" in res.report_md.read_text(encoding="utf-8")
+    assert res.bringup_md is not None and res.bringup_md.is_file()
+    bringup_text = res.bringup_md.read_text(encoding="utf-8")
+    assert "# Hardware Bring-Up Checklist: FullDemo" in bringup_text
+    assert "`VCC_3V3`" in bringup_text
+    assert "3.13 V – 3.46 V" in bringup_text
 
 
 def test_run_generate_multilayer_mcu_flow(tmp_path: Path) -> None:

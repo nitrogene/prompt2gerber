@@ -6,12 +6,13 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from prompt2gerber.bringup import write_bringup_guide
 from prompt2gerber.llm import RepairResult, generate_and_repair_netlist
 from prompt2gerber.llm.client import LLMCallable
 from prompt2gerber.pipeline1 import Pipeline1Result, run_pipeline1
 from prompt2gerber.pipeline2 import Pipeline2Result, run_pipeline2
 from prompt2gerber.scaffolder import scaffold_project
-from prompt2gerber.schemas import Netlist
+from prompt2gerber.schemas import BoardConstraints, Netlist
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,7 @@ class FullBuildResult:
     pipeline2: Pipeline2Result
     report_json: Path
     report_md: Path
+    bringup_md: Path | None = None
     repair: RepairResult | None = None
 
 
@@ -101,6 +103,14 @@ def write_build_reports(
     )
     report_md = reports_dir / "build_report.md"
     report_md.write_text(md_text, encoding="utf-8")
+
+    constraints_path = workspace_dir / "constraints.json"
+    constraints = (
+        BoardConstraints.model_validate(json.loads(constraints_path.read_text(encoding="utf-8")))
+        if constraints_path.is_file()
+        else None
+    )
+    write_bringup_guide(workspace_dir, netlist, constraints)
     return report_json, report_md
 
 
@@ -139,6 +149,7 @@ def run_full_build(
         pipeline2=p2,
         report_json=report_json,
         report_md=report_md,
+        bringup_md=ws / "fab" / "reports" / "bringup.md",
     )
 
 
@@ -197,6 +208,7 @@ def run_generate(
         pipeline2=p2,
         report_json=report_json,
         report_md=report_md,
+        bringup_md=ws / "fab" / "reports" / "bringup.md",
         repair=repair,
     )
 

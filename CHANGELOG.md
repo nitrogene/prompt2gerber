@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Hardware Bring-Up Guide & Test-Point Rule:** Added `missing_test_point` warning in `group_rules.py`, test-point guidance in `agent_instructions.md.tmpl`, and deterministic `fab/reports/bringup.md` generation (`bringup.py`) with probe-point power-off continuity and current-limited power-on voltage tables.
+
 ### Fixed
 - **Polygon Edge-Crossing Detection:** Added Liang-Barsky segment-vs-rectangle intersection (`_segment_intersects_rect`) in `_evaluate()` so movable components cannot straddle long `outline_polygon_mm` edges.
 

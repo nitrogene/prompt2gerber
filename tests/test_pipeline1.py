@@ -80,3 +80,46 @@ def test_tps54331_buck_compensation() -> None:
     assert 15.0e3 <= fco <= 25.0e3
     assert pm >= 55.0
     assert gm > 5.0
+
+
+def test_group_rules_warns_on_missing_test_point_and_passes_when_present() -> None:
+    """Group rules warn when a power/GND rail lacks a test point and clear once `TP_*` is added."""
+    base = {
+        "project": "TPDemo",
+        "version": "0.1.0",
+        "power_rails": {"VCC_3V3": {"nominal_v": 3.3, "type": "input"}},
+        "components": {
+            "R1": {
+                "symbol": "Device:R",
+                "footprint": "Resistor_SMD:R_0603_1608Metric",
+                "block": "io",
+                "role": "resistor",
+            }
+        },
+        "nets": [
+            {"name": "VCC_3V3", "connections": [{"ref": "R1", "pin": "1"}]},
+            {"name": "GND", "connections": [{"ref": "R1", "pin": "2"}]},
+        ],
+    }
+    report_missing = validate_component_groups(Netlist.model_validate(base))
+    tp_msgs = [w.message for w in report_missing.warnings if w.rule == "missing_test_point"]
+    assert any("'VCC_3V3'" in m for m in tp_msgs)
+    assert any("'GND'" in m for m in tp_msgs)
+
+    base["components"]["TP_3V3"] = {
+        "symbol": "Connector:TestPoint",
+        "footprint": "TestPoint:TestPoint_Pad_D1.5mm",
+        "block": "io",
+        "role": "test_point",
+    }
+    base["components"]["TP_GND"] = {
+        "symbol": "Connector:TestPoint",
+        "footprint": "TestPoint:TestPoint_Pad_D1.5mm",
+        "block": "io",
+        "role": "test_point",
+    }
+    base["nets"][0]["connections"].append({"ref": "TP_3V3", "pin": "1"})
+    base["nets"][1]["connections"].append({"ref": "TP_GND", "pin": "1"})
+
+    report_ok = validate_component_groups(Netlist.model_validate(base))
+    assert not any(w.rule == "missing_test_point" for w in report_ok.warnings)

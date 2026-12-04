@@ -54,3 +54,5 @@ def print_full_build_summary(res: FullBuildResult) -> None:
         f"{len(res.pipeline2.drill_files)} drill"
     )
     typer.echo(f"Report    : {res.report_md}")
+    if res.bringup_md is not None:
+        typer.echo(f"Bring-Up  : {res.bringup_md}")

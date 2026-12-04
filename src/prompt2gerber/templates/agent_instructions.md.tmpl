@@ -26,6 +26,7 @@ This standalone KiCad PCB workspace was initialized by `prompt2gerber` for `{age
    - Only lock `anchors` in `constraints.json` for **mechanically constrained components** (connectors, buttons, antenna modules, indicators). Ensure every anchor references a valid `netlist.json` component, its full footprint courtyard does not overlap other anchors or `mounting_holes`, and (unless `edge_flush` is set on an edge connector) all of its pads stay at least `board.edge_clearance_mm` inside the board outline. Leave all other ICs and passives unanchored so the deterministic placer can optimize them.
    - Ensure `mounting_holes` lie inside the board outline without overlapping each other, `outline_polygon_mm` (if set) has $\ge 3$ non-degenerate vertices, `plane_nets` match nets in `netlist.json`, and `net_classes` keep `track_width_mm >= 0.20` / `clearance_mm >= 0.15` (unless a finer fab process is required).
    - Include `board_hints` in `netlist.json` (suggested dimensions, 2 vs 4 layers, corner `mounting_holes`, connector `edge_preferences`) or ask the user for mechanical constraints.
+   - **Hardware Bring-Up Test Points:** Add a `Connector:TestPoint` (e.g. `TestPoint:TestPoint_Pad_D1.5mm`, `role: "test_point"`, `ref: TP_GND`, `TP_3V3`, etc.) on `GND` and every power rail in `power_rails` so `fab/reports/bringup.md` can reference exact probe points.
 3. **Compile Schematic & Verify ERC (Pipeline 1):**
    - Run `prompt2gerber sch build .`
    - If ERC reports errors, fix `netlist.json` and re-run until `ERC: PASS`.
