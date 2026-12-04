@@ -123,3 +123,79 @@ def test_group_rules_warns_on_missing_test_point_and_passes_when_present() -> No
 
     report_ok = validate_component_groups(Netlist.model_validate(base))
     assert not any(w.rule == "missing_test_point" for w in report_ok.warnings)
+
+
+def test_write_hierarchical_schematic_creates_block_sheets_and_gnd_bus(tmp_path: Path) -> None:
+    """`write_hierarchical_schematic` emits root + per-block sub-sheets with top rail and bottom GND bus."""
+    from prompt2gerber.kicad.sch_layout import write_hierarchical_schematic
+
+    sym_dir = tmp_path / "symbols"
+    sym_dir.mkdir()
+    (sym_dir / "Device.kicad_sym").write_text(
+        '(kicad_symbol_lib\n'
+        '  (symbol "R"\n'
+        '    (symbol "R_1_1"\n'
+        '      (pin passive line (at 0 3.81 270) (length 1.27)\n'
+        '        (name "~" (effects (font (size 1.27 1.27))))\n'
+        '        (number "1" (effects (font (size 1.27 1.27))))\n'
+        '      )\n'
+        '      (pin passive line (at 0 -3.81 90) (length 1.27)\n'
+        '        (name "~" (effects (font (size 1.27 1.27))))\n'
+        '        (number "2" (effects (font (size 1.27 1.27))))\n'
+        '      )\n'
+        '    )\n'
+        '  )\n'
+        ')\n',
+        encoding="utf-8",
+    )
+    (sym_dir / "power.kicad_sym").write_text(
+        '(kicad_symbol_lib\n'
+        '  (symbol "PWR_FLAG"\n'
+        '    (symbol "PWR_FLAG_0_1"\n'
+        '      (pin power_out line (at 0 0 90) (length 0)\n'
+        '        (name "pwr" (effects (font (size 1.27 1.27))))\n'
+        '        (number "1" (effects (font (size 1.27 1.27))))\n'
+        '      )\n'
+        '    )\n'
+        '  )\n'
+        ')\n',
+        encoding="utf-8",
+    )
+
+    nl = Netlist.model_validate(
+        {
+            "project": "HierDemo",
+            "version": "0.1.0",
+            "power_rails": {"VCC_3V3": {"nominal_v": 3.3, "type": "input"}},
+            "functional_blocks": {
+                "pwr": {"title": "Power", "description": "Input rail", "components": ["R1"]},
+                "io": {"title": "IO", "description": "Output pullup", "components": ["R2", "R3"]},
+            },
+            "components": {
+                "R1": {"symbol": "Device:R", "footprint": "R_0603", "block": "pwr", "role": "input"},
+                "R2": {"symbol": "Device:R", "footprint": "R_0603", "block": "io", "role": "output"},
+                "R3": {"symbol": "Device:R", "footprint": "R_0603", "block": "io", "role": "output"},
+            },
+            "nets": [
+                {"name": "VCC_3V3", "connections": [{"ref": "R1", "pin": "1"}]},
+                {"name": "SIG_BUS", "connections": [{"ref": "R1", "pin": "2"}, {"ref": "R2", "pin": "1"}, {"ref": "R3", "pin": "1"}]},
+                {"name": "GND", "connections": [{"ref": "R2", "pin": "2"}, {"ref": "R3", "pin": "2"}]},
+            ],
+        }
+    )
+
+    root_sch = tmp_path / "HierDemo.kicad_sch"
+    files = write_hierarchical_schematic(nl, root_sch, sym_dir)
+    assert len(files) == 3
+    assert (tmp_path / "HierDemo_pwr.kicad_sch").is_file()
+    assert (tmp_path / "HierDemo_io.kicad_sch").is_file()
+
+    root_txt = root_sch.read_text(encoding="utf-8")
+    assert '(sheet (at ' in root_txt
+    assert 'HierDemo_pwr.kicad_sch' in root_txt
+    assert '(pin "SIG_BUS" bidirectional' in root_txt
+
+    io_txt = (tmp_path / "HierDemo_io.kicad_sch").read_text(encoding="utf-8")
+    assert '(hierarchical_label "SIG_BUS"' in io_txt
+    assert '(global_label "GND"' in io_txt
+    assert '(junction (at ' in io_txt

@@ -48,3 +48,4 @@
 - [x] Add cross-platform support for macOS and Linux (KiCad CLI/library discovery, portable JRE/router runtime downloads, and multi-OS CI verification).
 - [x] Auto-scale simulated annealing iterations in `place_board()` to component count (e.g., `max(iterations, len(movable) * 150)`) so dense 50+ part boards converge without requiring `--iterations 12000`.
 - [x] Support fabricator profiles from the start (`fabricator_profile` in `constraints.json` / `--fab jlcpcb|pcbway|oshpark` in `--init` & `pcb build`) to enforce manufacturer-specific DRC/router constraints (min track width, min clearance, via drill/annular ring, copper-to-edge clearance).
+- [ ] Optional 3D enclosure generation (`--enclosure` on `pcb build` / `build` or `prompt2gerber enclosure build .`) producing parametric OpenSCAD (`.scad`) + `.stl` shells under `fab/enclosure/` from `board.outline_polygon_mm` / dimensions, `mounting_holes` standoffs, and edge-mounted `anchors` cutouts.

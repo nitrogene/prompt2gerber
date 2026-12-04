@@ -16,6 +16,7 @@ from typing import Any
 
 from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries
 from prompt2gerber.kicad.indexer import _extract_symbol_block, _find_balanced_block
+from prompt2gerber.kicad.sch_layout import write_hierarchical_schematic
 from prompt2gerber.schemas import Netlist
 
 logger = logging.getLogger("prompt2gerber.kicad.sch_compiler")
@@ -397,7 +398,7 @@ def compile_netlist_to_schematic(
         generate_netlist(file_=str(net_file), track_abs_path=True)
 
     if libs.symbols_dir is not None:
-        _write_label_schematic_fallback(netlist, sch_file, libs.symbols_dir)
+        write_hierarchical_schematic(netlist, sch_file, libs.symbols_dir)
 
     erc_report = run_sch_erc(sch_file, reports_dir / "erc.json")
     export_sch_svg(sch_file, reports_dir)
