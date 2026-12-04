@@ -362,6 +362,33 @@ def components_approve(
     typer.echo(f"Approved {comp.mpn} -> {out_path}")
 
 
+def _resolve_build_preset(
+    *,
+    fast: bool,
+    thorough: bool,
+    iterations: int | None,
+    passes: int | None,
+    layout_retries: int | None = None,
+) -> tuple[int, int, int, bool]:
+    """Resolve `(iterations, passes, layout_retries, export_svg)` from `--fast`/`--thorough` presets."""
+    if fast and thorough:
+        typer.echo("Error: Cannot combine --fast and --thorough.", err=True)
+        raise typer.Exit(code=1)
+    if fast:
+        def_iters, def_passes, def_retries, export_svg = 400, 4, 1, False
+    elif thorough:
+        def_iters, def_passes, def_retries, export_svg = 4000, 20, 3, True
+    else:
+        def_iters, def_passes, def_retries, export_svg = 1500, 10, 2, True
+
+    return (
+        iterations if iterations is not None else def_iters,
+        passes if passes is not None else def_passes,
+        layout_retries if layout_retries is not None else def_retries,
+        export_svg,
+    )
+
+
 @pcb_app.command("build")
 def pcb_build(
     workspace: Annotated[
@@ -369,17 +396,17 @@ def pcb_build(
         typer.Argument(help="Path to the PCB workspace containing netlist.json and constraints.json."),
     ] = Path("."),
     iterations: Annotated[
-        int,
+        int | None,
         typer.Option("--iterations", help="Simulated annealing placement iterations."),
-    ] = 1500,
+    ] = None,
     passes: Annotated[
-        int,
-        typer.Option("--passes", help="Maximum FreeRouting autoroute passes."),
-    ] = 10,
+        int | None,
+        typer.Option("--passes", help="Maximum autoroute passes."),
+    ] = None,
     layout_retries: Annotated[
-        int,
+        int | None,
         typer.Option("--layout-retries", help="Closed-loop placement-routing attempts if unrouted > 0."),
-    ] = 2,
+    ] = None,
     router: Annotated[
         str,
         typer.Option("--router", help="Autorouter backend: `fastroute` (default, Rust) or `freerouting` (Java)."),
@@ -388,17 +415,33 @@ def pcb_build(
         str | None,
         typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
     ] = None,
+    fast: Annotated[
+        bool,
+        typer.Option("--fast", help="Fast iteration preset (400 iters, 4 passes, 1 retry, skip SVG)."),
+    ] = False,
+    thorough: Annotated[
+        bool,
+        typer.Option("--thorough", help="Thorough preset (4000 iters, 20 passes, 3 retries)."),
+    ] = False,
 ) -> None:
     """Run Pipeline 2 (netlist + constraints -> placement -> autorouter -> DRC -> Gerbers)."""
+    eff_iters, eff_passes, eff_retries, export_svg = _resolve_build_preset(
+        fast=fast,
+        thorough=thorough,
+        iterations=iterations,
+        passes=passes,
+        layout_retries=layout_retries,
+    )
     t0 = time.monotonic()
     try:
         res = run_pipeline2(
             workspace,
-            place_iterations=iterations,
-            route_passes=passes,
-            layout_retries=layout_retries,
+            place_iterations=eff_iters,
+            route_passes=eff_passes,
+            layout_retries=eff_retries,
             router_backend=router,
             fab=fab,
+            export_svg=export_svg,
             on_progress=typer.echo,
         )
     except Exception as exc:
@@ -407,7 +450,7 @@ def pcb_build(
             "pcb build",
             "error",
             time.monotonic() - t0,
-            details={"iterations": iterations, "passes": passes, "layout_retries": layout_retries},
+            details={"iterations": eff_iters, "passes": eff_passes, "layout_retries": eff_retries},
             error=str(exc),
         )
         typer.echo(f"Error running Pipeline 2: {exc}", err=True)
@@ -419,9 +462,9 @@ def pcb_build(
         "ok" if res.drc.ok else "drc_fail",
         time.monotonic() - t0,
         details={
-            "iterations": iterations,
-            "passes": passes,
-            "layout_retries": layout_retries,
+            "iterations": eff_iters,
+            "passes": eff_passes,
+            "layout_retries": eff_retries,
             "placement": {
                 "hpwl_mm": res.placement.hpwl_mm,
                 "overlaps": res.placement.overlaps,
@@ -460,7 +503,7 @@ def pcb_build(
             f"CPL={res.cpl_file.name if res.cpl_file else 'N/A'}, "
             f"STEP={res.step_file.name if res.step_file else 'N/A'}"
         )
-    typer.echo(f"Preview   : {res.svg_preview}")
+    typer.echo(f"Preview   : {res.svg_preview or 'skipped (--fast)'}")
 
     if not res.drc.ok:
         raise typer.Exit(code=1)
@@ -583,13 +626,13 @@ def build(
         typer.Argument(help="PCB workspace directory containing netlist.json and constraints.json."),
     ] = Path("."),
     iterations: Annotated[
-        int,
+        int | None,
         typer.Option("--iterations", help="Simulated annealing placement iterations."),
-    ] = 1500,
+    ] = None,
     passes: Annotated[
-        int,
+        int | None,
         typer.Option("--passes", help="Maximum autoroute passes."),
-    ] = 10,
+    ] = None,
     router: Annotated[
         str,
         typer.Option("--router", help="Autorouter backend: `fastroute` (default, Rust) or `freerouting` (Java)."),
@@ -598,16 +641,32 @@ def build(
         str | None,
         typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
     ] = None,
+    fast: Annotated[
+        bool,
+        typer.Option("--fast", help="Fast iteration preset (400 iters, 4 passes, 1 retry, skip SVG)."),
+    ] = False,
+    thorough: Annotated[
+        bool,
+        typer.Option("--thorough", help="Thorough preset (4000 iters, 20 passes, 3 retries)."),
+    ] = False,
 ) -> None:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report."""
+    eff_iters, eff_passes, eff_retries, export_svg = _resolve_build_preset(
+        fast=fast,
+        thorough=thorough,
+        iterations=iterations,
+        passes=passes,
+    )
     t0 = time.monotonic()
     try:
         res = run_full_build(
             workspace,
-            place_iterations=iterations,
-            route_passes=passes,
+            place_iterations=eff_iters,
+            route_passes=eff_passes,
             router_backend=router,
             fab=fab,
+            layout_retries=eff_retries,
+            export_svg=export_svg,
         )
     except Exception as exc:
         append_build_history(
@@ -615,7 +674,7 @@ def build(
             "build",
             "error",
             time.monotonic() - t0,
-            details={"iterations": iterations, "passes": passes},
+            details={"iterations": eff_iters, "passes": eff_passes},
             error=str(exc),
         )
         typer.echo(f"Error during build: {exc}", err=True)
@@ -655,13 +714,13 @@ def generate(
         typer.Option("--retries", "-r", help="Maximum LLM repair iterations."),
     ] = 3,
     iterations: Annotated[
-        int,
+        int | None,
         typer.Option("--iterations", help="Simulated annealing placement iterations."),
-    ] = 1500,
+    ] = None,
     passes: Annotated[
-        int,
+        int | None,
         typer.Option("--passes", help="Maximum autoroute passes."),
-    ] = 10,
+    ] = None,
     router: Annotated[
         str,
         typer.Option("--router", help="Autorouter backend: `fastroute` (default, Rust) or `freerouting` (Java)."),
@@ -670,8 +729,22 @@ def generate(
         str | None,
         typer.Option("--fab", help="Target PCB fabricator profile (jlcpcb, pcbway, oshpark)."),
     ] = None,
+    fast: Annotated[
+        bool,
+        typer.Option("--fast", help="Fast iteration preset (400 iters, 4 passes, 1 retry, skip SVG)."),
+    ] = False,
+    thorough: Annotated[
+        bool,
+        typer.Option("--thorough", help="Thorough preset (4000 iters, 20 passes, 3 retries)."),
+    ] = False,
 ) -> None:
     """End-to-end headless flow: Prompt -> netlist.json -> Pipeline 1 -> Pipeline 2 -> Gerbers."""
+    eff_iters, eff_passes, eff_retries, export_svg = _resolve_build_preset(
+        fast=fast,
+        thorough=thorough,
+        iterations=iterations,
+        passes=passes,
+    )
     t0 = time.monotonic()
     try:
         res = run_generate(
@@ -679,10 +752,12 @@ def generate(
             workspace_dir=output,
             agent=agent,
             max_retries=retries,
-            place_iterations=iterations,
-            route_passes=passes,
+            place_iterations=eff_iters,
+            route_passes=eff_passes,
             router_backend=router,
             fab=fab,
+            layout_retries=eff_retries,
+            export_svg=export_svg,
         )
     except Exception as exc:
         append_build_history(

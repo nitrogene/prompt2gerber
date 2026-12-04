@@ -690,8 +690,9 @@ def export_gerbers_and_previews(
     gerbers_dir: Path,
     reports_dir: Path,
     layers: int = 2,
-) -> tuple[list[Path], list[Path], Path]:
-    """Export Gerber RS-274X, Excellon drill files, and an SVG preview via `kicad-cli`."""
+    export_svg: bool = True,
+) -> tuple[list[Path], list[Path], Path | None]:
+    """Export Gerber RS-274X, Excellon drill files, and optional SVG preview via `kicad-cli`."""
     kicad_cli, _, _ = _require_kicad_tools()
     pcb_file = Path(pcb_path).resolve()
     g_dir = Path(gerbers_dir).resolve()
@@ -734,23 +735,25 @@ def export_gerbers_and_previews(
         text=True,
     )
 
-    svg_path = r_dir / "board_preview.svg"
-    subprocess.run(
-        [
-            str(kicad_cli),
-            "pcb",
-            "export",
-            "svg",
-            "--output",
-            str(svg_path),
-            "--layers",
-            "F.Cu,B.Cu,F.SilkS,Edge.Cuts",
-            str(pcb_file),
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+    svg_path: Path | None = None
+    if export_svg:
+        svg_path = r_dir / "board_preview.svg"
+        subprocess.run(
+            [
+                str(kicad_cli),
+                "pcb",
+                "export",
+                "svg",
+                "--output",
+                str(svg_path),
+                "--layers",
+                "F.Cu,B.Cu,F.SilkS,Edge.Cuts",
+                str(pcb_file),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
 
     return sorted(g_dir.glob("*.g*")), sorted(g_dir.glob("*.drl")), svg_path
 

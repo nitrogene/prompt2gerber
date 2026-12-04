@@ -72,7 +72,7 @@ def write_build_reports(
         "cpl_file": str(p2.cpl_file) if p2.cpl_file else None,
         "bom_file": str(p2.bom_file) if p2.bom_file else None,
         "step_file": str(p2.step_file) if p2.step_file else None,
-        "svg_preview": str(p2.svg_preview),
+        "svg_preview": str(p2.svg_preview) if p2.svg_preview else None,
         "bom": bom_rows,
     }
 
@@ -93,7 +93,7 @@ def write_build_reports(
         f"- **Routing:** {p2.routing_metrics.get('summary', 'N/A')}\n"
         f"- **Stitching:** {p2.stitching_vias_added} GND vias\n"
         f"- **Outputs:** {len(p2.gerber_files)} Gerber files, {len(p2.drill_files)} drill file(s)\n"
-        f"- **Preview:** `{p2.svg_preview.name}`\n\n"
+        f"- **Preview:** `{p2.svg_preview.name if p2.svg_preview else 'skipped'}`\n\n"
         "## Bill of Materials (BOM)\n\n"
         "| Ref | Value | MPN | Footprint | Role |\n"
         "| :--- | :--- | :--- | :--- | :--- |\n"
@@ -110,6 +110,8 @@ def run_full_build(
     route_passes: int = 10,
     router_backend: str = "fastroute",
     fab: str | None = None,
+    layout_retries: int = 2,
+    export_svg: bool = True,
 ) -> FullBuildResult:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report on `workspace_dir`."""
     ws = Path(workspace_dir).resolve()
@@ -121,8 +123,10 @@ def run_full_build(
         ws,
         place_iterations=place_iterations,
         route_passes=route_passes,
+        layout_retries=layout_retries,
         router_backend=router_backend,
         fab=fab,
+        export_svg=export_svg,
     )
     report_json, report_md = write_build_reports(ws, netlist, p1, p2)
     return FullBuildResult(
@@ -143,6 +147,8 @@ def run_generate(
     route_passes: int = 10,
     router_backend: str = "fastroute",
     fab: str | None = None,
+    layout_retries: int = 2,
+    export_svg: bool = True,
     llm_client: LLMCallable | None = None,
 ) -> FullBuildResult:
     """Scaffold workspace if needed, run LLM + ERC repair loop, then Pipeline 2 + reports."""
@@ -171,8 +177,10 @@ def run_generate(
         ws,
         place_iterations=place_iterations,
         route_passes=route_passes,
+        layout_retries=layout_retries,
         router_backend=router_backend,
         fab=fab,
+        export_svg=export_svg,
     )
     report_json, report_md = write_build_reports(ws, repair.netlist, p1, p2)
     return FullBuildResult(

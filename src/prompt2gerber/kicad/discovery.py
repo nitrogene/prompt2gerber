@@ -31,13 +31,17 @@ def _version_sort_key(path: Path) -> tuple[int, ...]:
     return tuple(parts)
 
 
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
 def find_kicad_cli() -> Path | None:
     """Locate the `kicad-cli` executable in PATH or standard Windows install locations."""
     in_path = shutil.which("kicad-cli")
     if in_path:
         return Path(in_path)
 
-    if os.name == "nt":
+    if _is_windows():
         roots: list[Path] = []
         local_app_data = os.environ.get("LOCALAPPDATA")
         if local_app_data:

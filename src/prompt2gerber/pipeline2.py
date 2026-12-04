@@ -45,7 +45,7 @@ class Pipeline2Result:
     drc: DrcReport
     gerber_files: list[Path]
     drill_files: list[Path]
-    svg_preview: Path
+    svg_preview: Path | None
     cpl_file: Path | None = None
     bom_file: Path | None = None
     step_file: Path | None = None
@@ -58,6 +58,7 @@ def run_pipeline2(
     layout_retries: int = 2,
     router_backend: str = "fastroute",
     fab: str | None = None,
+    export_svg: bool = True,
     on_progress: Callable[[str], None] | None = None,
 ) -> Pipeline2Result:
     """Execute the deterministic PCB layout, autorouting, DRC, and Gerber export pipeline."""
@@ -233,6 +234,7 @@ def run_pipeline2(
         gerbers_dir=gerbers_dir,
         reports_dir=reports_dir,
         layers=constraints.board.layers,
+        export_svg=export_svg,
     )
     cpl_file, bom_file, step_file = export_assembly_and_step(
         pcb_path=pcb_file,

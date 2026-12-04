@@ -44,6 +44,7 @@ class FreeRoutingRunner:
         updating_strategy: str = "hybrid",
         selection_strategy: str = "prioritized",
         timeout_sec: int = 600,
+        stagnation_patience: int = 3,
         runtime_dir: Path | None = None,
     ) -> None:
         self.dsn_path = Path(dsn_path).resolve()
@@ -53,6 +54,7 @@ class FreeRoutingRunner:
         self.updating_strategy = updating_strategy
         self.selection_strategy = selection_strategy
         self.timeout_sec = timeout_sec
+        self.stagnation_patience = stagnation_patience
         self.java_bin, self.jar_bin = ensure_environment(runtime_dir=runtime_dir)
 
     def build_command(self) -> list[str]:
@@ -100,10 +102,16 @@ class FreeRoutingRunner:
             "violations": None,
             "score": None,
             "passes_completed": 0,
+            "stagnated": False,
+            "stagnant_passes": 0,
             "output_ses_exists": False,
             "output_ses_size_bytes": 0,
             "summary": "",
         }
+
+        best_state: tuple[int, int, float] | None = None
+        stagnant_passes = 0
+        early_stopped = False
 
         proc = subprocess.Popen(
             cmd,
@@ -136,6 +144,32 @@ class FreeRoutingRunner:
                             f"      [Routing] Pass {p_num}/{self.max_passes}: "
                             f"unrouted={unrouted}, violations={viols}, score={score:.1f}"
                         )
+                    cur_state = (unrouted, viols, round(score, 3))
+                    if best_state is None or cur_state < best_state:
+                        best_state = cur_state
+                        stagnant_passes = 0
+                    else:
+                        stagnant_passes += 1
+                    metrics["stagnant_passes"] = stagnant_passes
+                    if (
+                        self.stagnation_patience > 0
+                        and stagnant_passes >= self.stagnation_patience
+                        and p_num < self.max_passes
+                    ):
+                        metrics["stagnated"] = True
+                        if self.ses_path.exists():
+                            logger.info(
+                                "FreeRouting stagnated for %d consecutive passes; stopping early.",
+                                stagnant_passes,
+                            )
+                            if on_progress is not None:
+                                on_progress(
+                                    f"      [Routing] Stagnated for {stagnant_passes} passes; "
+                                    "stopping early."
+                                )
+                            early_stopped = True
+                            proc.terminate()
+                            break
                     continue
 
                 if m_stage := _RE_STAGE.search(line_str):
@@ -157,9 +191,13 @@ class FreeRoutingRunner:
 
             proc.wait(timeout=self.timeout_sec)
         except subprocess.TimeoutExpired:
-            logger.error("FreeRouting timed out after %ds; terminating.", self.timeout_sec)
-            proc.kill()
-            proc.wait()
+            if early_stopped:
+                proc.kill()
+                proc.wait()
+            else:
+                logger.error("FreeRouting timed out after %ds; terminating.", self.timeout_sec)
+                proc.kill()
+                proc.wait()
 
         duration = round(time.time() - start_time, 2)
         metrics["duration_sec"] = duration

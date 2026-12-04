@@ -10,7 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Fabricator Profiles (`--fab jlcpcb|pcbway|oshpark`):** Added `fabricators.py` with built-in manufacturing minimums for JLCPCB, PCBWay, and OSHPark, `--fab` CLI option on `--init`, `pcb build`, `build`, and `generate`, KiCad `DesignSettings` injection in `pcb_adapter.py`, constraint validation in `find_fixed_constraint_conflicts()`, and mandatory fabricator selection guidance in `agent_instructions.md.tmpl`.
 - **PCBA Assembly & 3D Deliverables:** Added `export_assembly_and_step()` in `pcb_adapter.py` and `pipeline2.py` to export Pick-and-Place CPL CSV (`kicad-cli pcb export pos`), grouped JLCPCB-ready BOM CSV, and 3D STEP model (`kicad-cli pcb export step`) under `fab/` and `build_report.json`.
+- **FreeRouting Stagnation Detection (`[M5]`):** Added `stagnation_patience` to `FreeRoutingRunner` in `router.py` to terminate early when `unrouted`, `violations`, and `score` stop improving across consecutive passes (once `.ses` is present).
+- **CLI Speed Presets & Optional SVG (`[M6]`/`[M7]`):** Added `--fast` (`400` iters, `4` passes, `1` retry, skips `kicad-cli pcb export svg`) and `--thorough` (`4000` iters, `20` passes, `3` retries) presets to `pcb build`, `build`, and `generate`.
 - **Multi-OS CI Matrix:** Added `ubuntu-latest` to `.github/workflows/ci.yml` for lint and unit tests alongside `windows-latest`.
+
+### Fixed
+- **Linux `test_doctor` Compatibility:** Replaced global `os.name` monkeypatching in `test_doctor.py` with `discovery._is_windows()` so Python 3.13 `pathlib.Path` does not attempt to instantiate `WindowsPath` on `ubuntu-latest`.
 
 ### Changed
 - **Dense-Board Placer Convergence & Memoization:** Auto-scaled simulated annealing iterations in `run_pipeline2()` (`max(place_iterations, movable_count * 150)`) and memoized `_component_half_extents` per `(ref, rot)` inside `place_board()`.

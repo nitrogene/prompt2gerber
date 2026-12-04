@@ -39,9 +39,9 @@
 - [ ] **[M1]** Split `src/prompt2gerber/cli.py` into focused Typer sub-modules (`cli/`).
 - [x] **[M2]** Update `README.md` status badge/section from `Planning` to `Alpha` linking to `CHANGELOG.md`.
 - [x] **[M3]** Memoize `_component_half_extents` per `(ref, rot)` inside `place_board()` (`src/prompt2gerber/engines/placer/annealer.py`).
-- [ ] **[M5]** Detect FreeRouting convergence/stagnation (terminate early when `unrouted`/`violations`/`score` stop improving across consecutive passes in `src/prompt2gerber/engines/freerouting/router.py`).
-- [ ] **[M6]** Reduce `kicad-cli` invocations at the end of Pipeline 2 (make SVG export optional in fast mode and measure cost).
-- [ ] **[M7]** Add `--fast` / `--thorough` CLI presets for `pcb build`, `build`, and `generate`.
+- [x] **[M5]** Detect FreeRouting convergence/stagnation (terminate early when `unrouted`/`violations`/`score` stop improving across consecutive passes in `src/prompt2gerber/engines/freerouting/router.py`).
+- [x] **[M6]** Reduce `kicad-cli` invocations at the end of Pipeline 2 (make SVG export optional in fast mode and measure cost).
+- [x] **[M7]** Add `--fast` / `--thorough` CLI presets for `pcb build`, `build`, and `generate`.
 - [ ] Add `prompt2gerber do "<change>"` command for incremental edits to existing `netlist.json` / `constraints.json` before re-running `build` (preserving unchanged design intent, e.g. `prompt2gerber do "change fabricator"`).
 - [x] Export PCBA assembly deliverables in Pipeline 2: Pick-and-Place CPL (`kicad-cli pcb export pos`) + BOM CSV + 3D STEP model (`kicad-cli pcb export step`) under `fab/`.
 - [ ] Expose a local MCP server (`prompt2gerber mcp`) providing typed tools (`search`, `pins`, `sch_build`, `pcb_build`, `build`) for IDE agents.

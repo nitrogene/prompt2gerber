@@ -25,7 +25,7 @@ runner = CliRunner()
 def test_find_kicad_cli_from_program_files(tmp_path: Path, monkeypatch) -> None:
     """Locate the highest versioned `kicad-cli.exe` across Windows install locations."""
     monkeypatch.setattr("prompt2gerber.kicad.discovery.shutil.which", lambda _: None)
-    monkeypatch.setattr("prompt2gerber.kicad.discovery.os.name", "nt")
+    monkeypatch.setattr("prompt2gerber.kicad.discovery._is_windows", lambda: True)
     monkeypatch.delenv("LOCALAPPDATA", raising=False)
     monkeypatch.delenv("ProgramFiles(x86)", raising=False)
     monkeypatch.setenv("ProgramFiles", str(tmp_path))
@@ -43,7 +43,7 @@ def test_find_kicad_cli_from_program_files(tmp_path: Path, monkeypatch) -> None:
 def test_find_kicad_cli_from_localappdata(tmp_path: Path, monkeypatch) -> None:
     """Locate per-user `winget` KiCad install under `%LOCALAPPDATA%\\Programs\\KiCad`."""
     monkeypatch.setattr("prompt2gerber.kicad.discovery.shutil.which", lambda _: None)
-    monkeypatch.setattr("prompt2gerber.kicad.discovery.os.name", "nt")
+    monkeypatch.setattr("prompt2gerber.kicad.discovery._is_windows", lambda: True)
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     monkeypatch.setenv("ProgramFiles", str(tmp_path / "empty_pf"))
 

@@ -644,3 +644,78 @@ def test_export_assembly_and_step_writes_grouped_bom_and_calls_kicad_cli(tmp_pat
     assert "Comment,Designator,Footprint,MPN,LCSC Part #,Quantity" in bom_text
     assert '10k,"R1, R2",Resistor_SMD:R_0603_1608Metric,RC0603FR-0710KL,C25804,2' in bom_text
     assert mock_run.call_count == 2
+
+
+def test_export_gerbers_skips_svg_when_disabled(tmp_path: Path) -> None:
+    """`export_gerbers_and_previews(..., export_svg=False)` skips the SVG kicad-cli call."""
+    from prompt2gerber.kicad.pcb_adapter import export_gerbers_and_previews
+
+    pcb_file = tmp_path / "Demo.kicad_pcb"
+    pcb_file.write_text("(kicad_pcb)", encoding="utf-8")
+    g_dir = tmp_path / "gerbers"
+    r_dir = tmp_path / "reports"
+
+    with (
+        patch("prompt2gerber.kicad.pcb_adapter._require_kicad_tools", return_value=(Path("kicad-cli"), Path("py"), Path("fp"))),
+        patch("prompt2gerber.kicad.pcb_adapter.subprocess.run") as mock_run,
+    ):
+        _, _, svg_path = export_gerbers_and_previews(
+            pcb_path=pcb_file,
+            gerbers_dir=g_dir,
+            reports_dir=r_dir,
+            layers=2,
+            export_svg=False,
+        )
+
+    assert svg_path is None
+    assert mock_run.call_count == 2
+    subcmds = [call.args[0][3] for call in mock_run.call_args_list]
+    assert subcmds == ["gerbers", "drill"]
+
+
+def test_cli_fast_and_thorough_presets(tmp_path: Path) -> None:
+    """`pcb build` applies `--fast` / `--thorough` presets and rejects combining both."""
+    from typer.testing import CliRunner
+
+    from prompt2gerber.cli import app
+    from prompt2gerber.engines.placer.annealer import PlacementResult
+    from prompt2gerber.kicad.pcb_adapter import DrcReport
+    from prompt2gerber.pipeline2 import Pipeline2Result
+
+    runner = CliRunner()
+    ws = tmp_path / "ws"
+    ws.mkdir()
+
+    res_conflict = runner.invoke(app, ["pcb", "build", str(ws), "--fast", "--thorough"])
+    assert res_conflict.exit_code == 1
+    assert "Cannot combine --fast and --thorough" in res_conflict.output
+
+    dummy_result = Pipeline2Result(
+        workspace=ws,
+        pcb_file=ws / "ws.kicad_pcb",
+        dsn_file=ws / "routing" / "ws.dsn",
+        ses_file=ws / "routing" / "ws.ses",
+        placement=PlacementResult(placements={}, hpwl_mm=1.0, overlaps=0, out_of_bounds=0),
+        routing_metrics={"summary": "ok"},
+        ses_metrology=None,
+        stitching_vias_added=0,
+        drc=DrcReport(ok=True, violations_count=0, unconnected_count=0, raw_report_path=ws / "drc.json"),
+        gerber_files=[],
+        drill_files=[],
+        svg_preview=None,
+    )
+
+    with patch("prompt2gerber.cli.run_pipeline2", return_value=dummy_result) as mock_p2:
+        res_fast = runner.invoke(app, ["pcb", "build", str(ws), "--fast"])
+        assert res_fast.exit_code == 0, res_fast.output
+        assert mock_p2.call_args.kwargs["place_iterations"] == 400
+        assert mock_p2.call_args.kwargs["route_passes"] == 4
+        assert mock_p2.call_args.kwargs["layout_retries"] == 1
+        assert mock_p2.call_args.kwargs["export_svg"] is False
+
+        res_thorough = runner.invoke(app, ["pcb", "build", str(ws), "--thorough"])
+        assert res_thorough.exit_code == 0, res_thorough.output
+        assert mock_p2.call_args.kwargs["place_iterations"] == 4000
+        assert mock_p2.call_args.kwargs["route_passes"] == 20
+        assert mock_p2.call_args.kwargs["layout_retries"] == 3
+        assert mock_p2.call_args.kwargs["export_svg"] is True
