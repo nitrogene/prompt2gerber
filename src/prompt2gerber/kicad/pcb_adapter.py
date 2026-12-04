@@ -493,6 +493,34 @@ print(json.dumps({"added": added}))
 """
 
 
+def sync_kicad_pro_design_rules(pro_path: Path, constraints: BoardConstraints) -> bool:
+    """Sync fabricator design rules into `<project>.kicad_pro` so `kicad-cli pcb drc` honors them."""
+    if not constraints.fabricator_profile or not pro_path.is_file():
+        return False
+
+    profile = get_fabricator_profile(constraints.fabricator_profile)
+    data = json.loads(pro_path.read_text(encoding="utf-8"))
+    board_sec = data.setdefault("board", {})
+    design_settings = board_sec.setdefault("design_settings", {})
+    rules = design_settings.setdefault("rules", {})
+
+    edge_cl = max(
+        profile.min_edge_clearance_mm,
+        constraints.board.edge_clearance_mm
+        if constraints.board.edge_clearance_mm is not None
+        else profile.min_edge_clearance_mm,
+    )
+    rules["min_track_width"] = profile.min_track_width_mm
+    rules["min_clearance"] = profile.min_clearance_mm
+    rules["min_via_diameter"] = profile.min_via_diameter_mm
+    rules["min_via_annular_width"] = profile.min_annular_ring_mm
+    rules["min_through_hole_diameter"] = profile.min_via_drill_mm
+    rules["min_copper_edge_clearance"] = edge_cl
+
+    pro_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return True
+
+
 def build_pcb_from_netlist(
     netlist: Netlist,
     constraints: BoardConstraints,
@@ -507,6 +535,7 @@ def build_pcb_from_netlist(
 
     pcb_file = Path(pcb_path).resolve()
     pcb_file.parent.mkdir(parents=True, exist_ok=True)
+    sync_kicad_pro_design_rules(pcb_file.with_suffix(".kicad_pro"), constraints)
 
     design_rules: dict[str, float] = {}
     if constraints.fabricator_profile:

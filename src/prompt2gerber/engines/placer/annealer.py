@@ -233,6 +233,13 @@ def find_fixed_constraint_conflicts(
         r = hr + 0.5
         hx0, hy0, hx1, hy1 = fx - r, fy - r, fx + r, fy + r
         for ref in fixed_refs:
+            comp = snapshot.components[ref]
+            if "mountinghole" in comp.footprint.lower():
+                anchor = constraints.anchors.get(ref)
+                cx = anchor.x_mm if anchor is not None else comp.x_mm
+                cy = anchor.y_mm if anchor is not None else comp.y_mm
+                if math.hypot(cx - fx, cy - fy) <= 0.5:
+                    continue
             ax0, ay0, ax1, ay1 = boxes[ref]
             if min(ax1, hx1) > max(ax0, hx0) and min(ay1, hy1) > max(ay0, hy0):
                 conflicts.append(f"anchor '{ref}' overlaps mounting hole '{hole_label}'")

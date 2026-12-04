@@ -7,23 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-04
+
 ### Added
-- **Fabricator Profiles (`--fab jlcpcb|pcbway|oshpark`):** Added `fabricators.py` with built-in manufacturing minimums for JLCPCB, PCBWay, and OSHPark, `--fab` CLI option on `--init`, `pcb build`, `build`, and `generate`, KiCad `DesignSettings` injection in `pcb_adapter.py`, constraint validation in `find_fixed_constraint_conflicts()`, and mandatory fabricator selection guidance in `agent_instructions.md.tmpl`.
+- **Fabricator Profiles (`--fab jlcpcb|pcbway|oshpark`):** Added `fabricators.py` with built-in manufacturing minimums for JLCPCB, PCBWay, and OSHPark, `--fab` CLI option on `--init`, `pcb build`, `build`, and `generate`, KiCad `DesignSettings` and `.kicad_pro` rule synchronization in `pcb_adapter.py`, constraint validation in `find_fixed_constraint_conflicts()`, and mandatory fabricator selection guidance in `agent_instructions.md.tmpl`.
 - **PCBA Assembly & 3D Deliverables:** Added `export_assembly_and_step()` in `pcb_adapter.py` and `pipeline2.py` to export Pick-and-Place CPL CSV (`kicad-cli pcb export pos`), grouped JLCPCB-ready BOM CSV, and 3D STEP model (`kicad-cli pcb export step`) under `fab/` and `build_report.json`.
-### Removed
-- **Java FreeRouting Backend:** Removed `jre_manager.py`, `FreeRoutingRunner`, `--router`, and Java/FreeRouting checks from `doctor` in favor of the standalone native Rust `FastRoute` router.
 - **FastRoute Differential Pairs, Length Matching & Diagnostics:** Added `differential_pairs`, `length_matching_groups`, and `no_neckdown_classes` to `constraints.json`, `.pairs`/`.tune` generation, fabricator-derived `--router.min_trace_width_um` / `--router.copper_to_edge_clearance_um`, `--diagnose`, and `--multi-start` / `--max-time` / `--router.max_bend_angle` preset tuning.
 - **CLI Speed Presets & Optional SVG (`[M6]`/`[M7]`):** Added `--fast` (`400` iters, `4` passes, `1` retry, skips `kicad-cli pcb export svg`) and `--thorough` (`4000` iters, `20` passes, `3` retries) presets to `pcb build`, `build`, and `generate`.
 - **Multi-OS CI Matrix & Cross-Platform KiCad Discovery:** Added `ubuntu-latest` and `macos-latest` to `.github/workflows/ci.yml` and extended `discovery.py` (`find_kicad_cli`, `find_kicad_python`, `SharedSupport` on macOS, `/usr/bin` / `/usr/local/bin` / `/snap/bin` on Linux) + OS-specific `doctor` hints.
-
-### Fixed
-- **Linux `test_doctor` Compatibility:** Replaced global `os.name` monkeypatching in `test_doctor.py` with `discovery._is_windows()` so Python 3.13 `pathlib.Path` does not attempt to instantiate `WindowsPath` on `ubuntu-latest`.
 
 ### Changed
 - **Dense-Board Placer Convergence & Memoization:** Auto-scaled simulated annealing iterations in `run_pipeline2()` (`max(place_iterations, movable_count * 150)`) and memoized `_component_half_extents` per `(ref, rot)` inside `place_board()`.
 - **Strict CI Dependencies:** Enforced `uv sync --locked --dev` without fallback in `.github/workflows/ci.yml`.
 - **CLI Modularization (`[M1]`):** Split `src/prompt2gerber/cli.py` into focused Typer sub-modules under `src/prompt2gerber/cli/` (`__init__.py`, `common.py`, `cache.py`, `components.py`, `pcb.py`, `sch.py`, `analog.py`, `kicad_tools.py`).
 - **Project Status:** Updated `README.md` status badge and `Project Status` section from `Planning` to `Alpha`.
+
+### Fixed
+- **Colocated `MountingHole` Anchors:** Allowed anchored `MountingHole` components colocated (`<= 0.5 mm`) with `board.mounting_holes` in `find_fixed_constraint_conflicts()`.
+- **SKiDL ERC & Netlist Noise:** Marked unused non-`INPUT`/non-`PWRIN` pins as `NC` before `ERC()` and removed virtual `PWR_FLAG` parts before `generate_netlist()` in `sch_compiler.py`.
+- **Linux `test_doctor` Compatibility:** Replaced global `os.name` monkeypatching in `test_doctor.py` with `discovery._is_windows()` so Python 3.13 `pathlib.Path` does not attempt to instantiate `WindowsPath` on `ubuntu-latest`.
+
+### Removed
+- **Java FreeRouting Backend:** Removed `jre_manager.py`, `FreeRoutingRunner`, `--router`, and Java/FreeRouting checks from `doctor` in favor of the standalone native Rust `FastRoute` router.
 
 ## [0.1.5] - 2026-12-03
 

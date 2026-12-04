@@ -725,3 +725,45 @@ def test_cli_fast_and_thorough_presets(tmp_path: Path) -> None:
         assert mock_p2.call_args.kwargs["multi_start"] == 4
         assert mock_p2.call_args.kwargs["max_time_sec"] is None
         assert mock_p2.call_args.kwargs["max_bend_angle"] == 45
+
+
+def test_find_fixed_constraint_conflicts_allows_colocated_mounting_hole_anchor() -> None:
+    """A `MountingHole` component anchored at the same coordinate as `mounting_holes` is not a conflict."""
+    from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
+
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-04T00:00:00Z",
+        components_count=1,
+        pads_count=1,
+        nets_count=0,
+        board_outline={"width_mm": 50.0, "height_mm": 40.0},
+        components={
+            "H1": ComponentGeometry(
+                designator="H1",
+                primitive_id="H1",
+                footprint="MountingHole:MountingHole_3.2mm_M3",
+                x_mm=5.5,
+                y_mm=34.5,
+                rotation=0.0,
+                layer=1,
+                locked=True,
+                courtyard_w_mm=6.4,
+                courtyard_h_mm=6.4,
+            )
+        },
+        nets={},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "HoleDemo",
+            "board": {
+                "width_mm": 50.0,
+                "height_mm": 40.0,
+                "layers": 2,
+                "mounting_holes": [{"id": "MH1", "x_mm": 5.5, "y_mm": 34.5, "diameter_mm": 3.2}],
+            },
+            "anchors": {"H1": {"x_mm": 5.5, "y_mm": 34.5, "rot_deg": 0.0}},
+        }
+    )
+
+    assert find_fixed_constraint_conflicts(snapshot, constraints) == []

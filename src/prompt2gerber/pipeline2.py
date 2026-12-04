@@ -219,7 +219,7 @@ def run_pipeline2(
     if best_placement.overlaps > 0:
         raise RuntimeError(
             f"Placement failed with {best_placement.overlaps} overlap(s) after {attempts} "
-            "attempt(s); skipping FreeRouting. Increase --iterations or adjust "
+            "attempt(s); skipping FastRoute. Increase --iterations or adjust "
             "constraints.json/netlist.json."
         )
     placement = best_placement

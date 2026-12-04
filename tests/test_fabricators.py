@@ -106,3 +106,31 @@ def test_find_fixed_constraint_conflicts_enforces_fabricator_limits() -> None:
     )
     assert valid.fabricator_profile == "jlcpcb"
     assert find_fixed_constraint_conflicts(snapshot, valid) == []
+
+
+def test_sync_kicad_pro_design_rules(tmp_path: Path) -> None:
+    """`sync_kicad_pro_design_rules` updates `board.design_settings.rules` for the active fab."""
+    from prompt2gerber.kicad.pcb_adapter import sync_kicad_pro_design_rules
+
+    pro_path = tmp_path / "Demo.kicad_pro"
+    pro_path.write_text(
+        json.dumps({"board": {"design_settings": {"rules": {"min_track_width": 0.2}}}}),
+        encoding="utf-8",
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "Demo",
+            "fabricator_profile": "jlcpcb",
+            "board": {"width_mm": 40.0, "height_mm": 30.0, "layers": 2, "edge_clearance_mm": 0.5},
+        }
+    )
+
+    assert sync_kicad_pro_design_rules(pro_path, constraints) is True
+    updated = json.loads(pro_path.read_text(encoding="utf-8"))
+    rules = updated["board"]["design_settings"]["rules"]
+    assert rules["min_track_width"] == pytest.approx(0.127)
+    assert rules["min_clearance"] == pytest.approx(0.127)
+    assert rules["min_via_diameter"] == pytest.approx(0.45)
+    assert rules["min_via_annular_width"] == pytest.approx(0.075)
+    assert rules["min_through_hole_diameter"] == pytest.approx(0.3)
+    assert rules["min_copper_edge_clearance"] == pytest.approx(0.5)

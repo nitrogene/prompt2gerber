@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import contextlib
 import json
 import logging
@@ -358,6 +359,7 @@ def compile_netlist_to_schematic(
                 skidl_net += part[conn.pin]
 
         # Attach KiCad PWR_FLAG to power rails / GND if not already driven by a power_out pin.
+        pwr_flags: list[Any] = []
         for idx, p_name in enumerate(sorted(power_net_names), start=1):
             p_net = skidl_nets.get(p_name)
             if p_net is None or len(p_net.pins) == 0:
@@ -370,8 +372,28 @@ def compile_netlist_to_schematic(
             if not has_power_out:
                 flag = Part("power", "PWR_FLAG", tag=f"PWR_FLAG_{idx}")
                 p_net += flag[1]
+                pwr_flags.append(flag)
+
+        # Mark intentionally unused non-input / non-power-in pins as NC so SKiDL ERC
+        # stays clean while still flagging missing power or input connections.
+        nc_net = getattr(builtins, "NC", None)
+        if nc_net is not None:
+            for part in parts.values():
+                for pin in getattr(part, "pins", []):
+                    if pin.is_connected():
+                        continue
+                    func_str = str(getattr(pin, "func", "")).upper()
+                    if any(tok in func_str for tok in ("PWRIN", "POWER-IN", "PWR_IN", "INPUT", "NOCONNECT")):
+                        continue
+                    pin += nc_net
 
         ERC()
+        # PWR_FLAG is a virtual ERC-only symbol with no physical footprint; remove it
+        # before netlist export so SKiDL does not emit false `No footprint` errors.
+        for flag in pwr_flags:
+            circuit = getattr(flag, "circuit", None)
+            if circuit is not None and hasattr(circuit, "rmv_parts"):
+                circuit.rmv_parts(flag)
         generate_netlist(file_=str(net_file), track_abs_path=True)
 
     if libs.symbols_dir is not None:
