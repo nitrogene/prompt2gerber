@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Local MCP Server (`prompt2gerber mcp`):** Added zero-dependency JSON-RPC 2.0 stdio MCP server (`mcp_server.py`) exposing typed `search`, `pins`, `sch_build`, `pcb_build`, and `build` tools for IDE agents.
 - **Hardware Bring-Up Guide & Test-Point Rule:** Added `missing_test_point` warning in `group_rules.py`, test-point guidance in `agent_instructions.md.tmpl`, and deterministic `fab/reports/bringup.md` generation (`bringup.py`) with probe-point power-off continuity and current-limited power-on voltage tables.
 
 ### Fixed

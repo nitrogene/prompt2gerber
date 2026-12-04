@@ -306,6 +306,14 @@ def generate(
         raise typer.Exit(code=1)
 
 
+@app.command()
+def mcp() -> None:
+    """Start a local MCP JSON-RPC 2.0 stdio server exposing typed `prompt2gerber` tools."""
+    from prompt2gerber.mcp_server import serve_mcp_stdio
+
+    serve_mcp_stdio()
+
+
 __all__ = [
     "app",
     "clean_runtime_cache",

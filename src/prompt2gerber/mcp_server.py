@@ -1,0 +1,330 @@
+"""Local MCP (Model Context Protocol) JSON-RPC 2.0 stdio server for `prompt2gerber`."""
+
+from __future__ import annotations
+
+import json
+import sys
+from collections.abc import Callable
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any, TextIO
+
+from prompt2gerber import __version__
+from prompt2gerber.cli.common import resolve_build_preset
+from prompt2gerber.kicad.indexer import (
+    get_or_build_kicad_index,
+    get_symbol_pins,
+    search_kicad_index,
+)
+from prompt2gerber.orchestrator import run_full_build
+from prompt2gerber.pipeline1 import run_pipeline1
+from prompt2gerber.pipeline2 import run_pipeline2
+from prompt2gerber.schemas import load_component_db
+
+MCP_PROTOCOL_VERSION = "2024-11-05"
+
+
+def _tool_search(args: dict[str, Any]) -> dict[str, Any]:
+    query = str(args["query"])
+    kind = str(args.get("kind", "all"))
+    limit = int(args.get("limit", 15))
+    rebuild = bool(args.get("rebuild", False))
+
+    out: dict[str, Any] = {}
+    if kind in ("all", "db"):
+        db = load_component_db()
+        tokens = [tok.lower() for tok in query.split() if tok.strip()]
+        out["db"] = [
+            {
+                "mpn": comp.mpn,
+                "manufacturer": comp.manufacturer,
+                "role": comp.role,
+                "footprint": comp.footprint,
+                "symbol": comp.symbol,
+            }
+            for comp in db.values()
+            if all(
+                tok in f"{comp.mpn} {comp.manufacturer} {comp.role} {comp.package}".lower()
+                for tok in tokens
+            )
+        ][:limit]
+
+    if kind in ("all", "symbols", "footprints"):
+        index = get_or_build_kicad_index(force_rebuild=rebuild)
+        out.update(search_kicad_index(index, query=query, kind=kind, limit=limit))
+
+    return out
+
+
+def _tool_pins(args: dict[str, Any]) -> dict[str, Any]:
+    symbol = str(args["symbol"])
+    rebuild = bool(args.get("rebuild", False))
+    pin_list = get_symbol_pins(symbol, force_rebuild=rebuild)
+    return {
+        "symbol": symbol,
+        "pins": [{"number": p.number, "name": p.name, "type": p.pin_type} for p in pin_list],
+    }
+
+
+def _tool_sch_build(args: dict[str, Any]) -> dict[str, Any]:
+    workspace = Path(str(args.get("workspace", ".")))
+    res = run_pipeline1(workspace)
+    return {
+        "ok": res.erc.ok,
+        "net_file": str(res.net_file),
+        "sch_file": str(res.sch_file),
+        "erc": {
+            "ok": res.erc.ok,
+            "errors": res.erc.errors_count,
+            "warnings": res.erc.warnings_count,
+        },
+        "group_warnings": [
+            {"rule": w.rule, "message": w.message} for w in res.group_report.warnings
+        ],
+    }
+
+
+def _tool_pcb_build(args: dict[str, Any]) -> dict[str, Any]:
+    workspace = Path(str(args.get("workspace", ".")))
+    fab = args.get("fab")
+    fast = bool(args.get("fast", False))
+    thorough = bool(args.get("thorough", False))
+    iters, passes, retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
+        resolve_build_preset(
+            fast=fast,
+            thorough=thorough,
+            iterations=args.get("iterations"),
+            passes=args.get("passes"),
+            layout_retries=args.get("layout_retries"),
+        )
+    )
+    res = run_pipeline2(
+        workspace,
+        place_iterations=iters,
+        route_passes=passes,
+        layout_retries=retries,
+        fab=str(fab) if fab is not None else None,
+        export_svg=export_svg,
+        multi_start=multi_start,
+        max_time_sec=max_time_sec,
+        max_bend_angle=max_bend_angle,
+    )
+    return {
+        "ok": res.drc.ok,
+        "pcb_file": str(res.pcb_file),
+        "placement": asdict(res.placement),
+        "routing": res.routing_metrics,
+        "stitching_vias_added": res.stitching_vias_added,
+        "drc": {
+            "ok": res.drc.ok,
+            "violations": res.drc.violations_count,
+            "unconnected": res.drc.unconnected_count,
+            "raw_report_path": str(res.drc.raw_report_path),
+        },
+        "gerber_count": len(res.gerber_files),
+        "drill_count": len(res.drill_files),
+        "bom_file": str(res.bom_file) if res.bom_file else None,
+        "cpl_file": str(res.cpl_file) if res.cpl_file else None,
+        "step_file": str(res.step_file) if res.step_file else None,
+        "svg_preview": str(res.svg_preview) if res.svg_preview else None,
+    }
+
+
+def _tool_build(args: dict[str, Any]) -> dict[str, Any]:
+    workspace = Path(str(args.get("workspace", ".")))
+    fab = args.get("fab")
+    fast = bool(args.get("fast", False))
+    thorough = bool(args.get("thorough", False))
+    iters, passes, retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
+        resolve_build_preset(
+            fast=fast,
+            thorough=thorough,
+            iterations=args.get("iterations"),
+            passes=args.get("passes"),
+        )
+    )
+    res = run_full_build(
+        workspace,
+        place_iterations=iters,
+        route_passes=passes,
+        fab=str(fab) if fab is not None else None,
+        layout_retries=retries,
+        export_svg=export_svg,
+        multi_start=multi_start,
+        max_time_sec=max_time_sec,
+        max_bend_angle=max_bend_angle,
+    )
+    return {
+        "ok": res.pipeline1.erc.ok and res.pipeline2.drc.ok,
+        "erc": {
+            "ok": res.pipeline1.erc.ok,
+            "errors": res.pipeline1.erc.errors_count,
+            "warnings": res.pipeline1.erc.warnings_count,
+        },
+        "drc": {
+            "ok": res.pipeline2.drc.ok,
+            "violations": res.pipeline2.drc.violations_count,
+            "unconnected": res.pipeline2.drc.unconnected_count,
+        },
+        "report_json": str(res.report_json),
+        "report_md": str(res.report_md),
+        "bringup_md": str(res.bringup_md) if res.bringup_md else None,
+    }
+
+
+MCP_TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "search",
+        "description": "Search standard KiCad symbols/footprints and the complex component DB.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "kind": {"type": "string", "enum": ["all", "symbols", "footprints", "db"]},
+                "limit": {"type": "integer", "minimum": 1},
+                "rebuild": {"type": "boolean"},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "pins",
+        "description": "List exact pin numbers, names, and electrical types for a KiCad symbol.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "symbol": {"type": "string"},
+                "rebuild": {"type": "boolean"},
+            },
+            "required": ["symbol"],
+        },
+    },
+    {
+        "name": "sch_build",
+        "description": "Run Pipeline 1 (netlist.json -> group rules -> SKiDL schematic -> KiCad ERC).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"workspace": {"type": "string"}},
+        },
+    },
+    {
+        "name": "pcb_build",
+        "description": "Run Pipeline 2 (placement -> FastRoute -> stitching -> KiCad DRC -> Gerbers/PCBA/STEP).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workspace": {"type": "string"},
+                "fab": {"type": "string", "enum": ["jlcpcb", "pcbway", "oshpark"]},
+                "fast": {"type": "boolean"},
+                "thorough": {"type": "boolean"},
+            },
+        },
+    },
+    {
+        "name": "build",
+        "description": "Run full Pipeline 1 + Pipeline 2 + build_report.md + bringup.md.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workspace": {"type": "string"},
+                "fab": {"type": "string", "enum": ["jlcpcb", "pcbway", "oshpark"]},
+                "fast": {"type": "boolean"},
+                "thorough": {"type": "boolean"},
+            },
+        },
+    },
+]
+
+_TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
+    "search": _tool_search,
+    "pins": _tool_pins,
+    "sch_build": _tool_sch_build,
+    "pcb_build": _tool_pcb_build,
+    "build": _tool_build,
+}
+
+
+def handle_mcp_request(request: dict[str, Any]) -> dict[str, Any] | None:
+    """Process a single JSON-RPC 2.0 MCP message and return response dict (or `None` for notifications)."""
+    req_id = request.get("id")
+    method = request.get("method", "")
+    params = request.get("params") or {}
+
+    if req_id is None:
+        return None
+
+    if method == "initialize":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "protocolVersion": MCP_PROTOCOL_VERSION,
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "prompt2gerber", "version": __version__},
+            },
+        }
+    if method == "ping":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {}}
+    if method == "tools/list":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": MCP_TOOLS}}
+    if method == "tools/call":
+        tool_name = str(params.get("name", ""))
+        tool_args = params.get("arguments") or {}
+        handler = _TOOL_HANDLERS.get(tool_name)
+        if handler is None:
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32601, "message": f"Unknown tool: {tool_name}"},
+            }
+        try:
+            payload = handler(tool_args)
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": {
+                    "content": [{"type": "text", "text": json.dumps(payload, indent=2)}],
+                    "isError": False,
+                },
+            }
+        except Exception as exc:  # noqa: BLE001
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": {
+                    "content": [{"type": "text", "text": f"Error: {exc}"}],
+                    "isError": True,
+                },
+            }
+
+    return {
+        "jsonrpc": "2.0",
+        "id": req_id,
+        "error": {"code": -32601, "message": f"Method not found: {method}"},
+    }
+
+
+def serve_mcp_stdio(
+    stdin: TextIO | None = None,
+    stdout: TextIO | None = None,
+) -> None:
+    """Run the newline-delimited JSON-RPC 2.0 MCP server over stdio."""
+    in_stream = stdin if stdin is not None else sys.stdin
+    out_stream = stdout if stdout is not None else sys.stdout
+    for raw_line in in_stream:
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            req = json.loads(line)
+        except json.JSONDecodeError as exc:
+            resp: dict[str, Any] | None = {
+                "jsonrpc": "2.0",
+                "id": None,
+                "error": {"code": -32700, "message": f"Parse error: {exc}"},
+            }
+        else:
+            resp = handle_mcp_request(req)
+        if resp is not None:
+            out_stream.write(json.dumps(resp) + "\n")
+            out_stream.flush()
