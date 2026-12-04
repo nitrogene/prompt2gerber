@@ -1,0 +1,139 @@
+"""Pipeline 2 PCB commands (`prompt2gerber pcb ...`)."""
+
+from __future__ import annotations
+
+import time
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from prompt2gerber.cli.common import resolve_build_preset
+from prompt2gerber.history import append_build_history
+
+pcb_app = typer.Typer(
+    help="Pipeline 2 commands (netlist + constraints -> PCB -> FastRoute -> Gerber).",
+    no_args_is_help=True,
+)
+
+
+@pcb_app.command("build")
+def pcb_build(
+    workspace: Annotated[
+        Path,
+        typer.Argument(help="Path to the PCB workspace containing netlist.json and constraints.json."),
+    ] = Path("."),
+    iterations: Annotated[
+        int | None,
+        typer.Option("--iterations", help="Simulated annealing placement iterations."),
+    ] = None,
+    passes: Annotated[
+        int | None,
+        typer.Option("--passes", help="Maximum autoroute passes."),
+    ] = None,
+    layout_retries: Annotated[
+        int | None,
+        typer.Option("--layout-retries", help="Closed-loop placement-routing attempts if unrouted > 0."),
+    ] = None,
+    fab: Annotated[
+        str | None,
+        typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
+    ] = None,
+    fast: Annotated[
+        bool,
+        typer.Option("--fast", help="Fast iteration preset (400 iters, 4 passes, 1 retry, skip SVG)."),
+    ] = False,
+    thorough: Annotated[
+        bool,
+        typer.Option("--thorough", help="Thorough preset (4000 iters, 20 passes, 3 retries)."),
+    ] = False,
+) -> None:
+    """Run Pipeline 2 (netlist + constraints -> placement -> autorouter -> DRC -> Gerbers)."""
+    import prompt2gerber.cli as cli_pkg
+
+    eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
+        resolve_build_preset(
+            fast=fast,
+            thorough=thorough,
+            iterations=iterations,
+            passes=passes,
+            layout_retries=layout_retries,
+        )
+    )
+    t0 = time.monotonic()
+    try:
+        res = cli_pkg.run_pipeline2(
+            workspace,
+            place_iterations=eff_iters,
+            route_passes=eff_passes,
+            layout_retries=eff_retries,
+            fab=fab,
+            export_svg=export_svg,
+            multi_start=multi_start,
+            max_time_sec=max_time_sec,
+            max_bend_angle=max_bend_angle,
+            on_progress=typer.echo,
+        )
+    except Exception as exc:
+        append_build_history(
+            workspace,
+            "pcb build",
+            "error",
+            time.monotonic() - t0,
+            details={"iterations": eff_iters, "passes": eff_passes, "layout_retries": eff_retries},
+            error=str(exc),
+        )
+        typer.echo(f"Error running Pipeline 2: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    append_build_history(
+        workspace,
+        "pcb build",
+        "ok" if res.drc.ok else "drc_fail",
+        time.monotonic() - t0,
+        details={
+            "iterations": eff_iters,
+            "passes": eff_passes,
+            "layout_retries": eff_retries,
+            "placement": {
+                "hpwl_mm": res.placement.hpwl_mm,
+                "overlaps": res.placement.overlaps,
+                "out_of_bounds": res.placement.out_of_bounds,
+            },
+            "routing": res.routing_metrics,
+            "stitching_vias_added": res.stitching_vias_added,
+            "drc": {
+                "ok": res.drc.ok,
+                "violations": res.drc.violations_count,
+                "unconnected": res.drc.unconnected_count,
+            },
+        },
+    )
+
+    typer.echo(f"PCB       : {res.pcb_file}")
+    typer.echo(
+        f"Placement : HPWL={res.placement.hpwl_mm}mm, "
+        f"overlaps={res.placement.overlaps}, oob={res.placement.out_of_bounds}"
+    )
+    typer.echo(f"Routing   : {res.routing_metrics.get('summary')}")
+    if res.ses_metrology is not None:
+        typer.echo(
+            f"Metrology : length={res.ses_metrology.total_length_mm}mm, "
+            f"vias={res.ses_metrology.total_vias}, nets={res.ses_metrology.nets_routed}"
+        )
+    typer.echo(f"Stitching : {res.stitching_vias_added} GND vias added")
+    typer.echo(
+        f"DRC       : {'PASS' if res.drc.ok else 'FAIL'} "
+        f"(violations={res.drc.violations_count}, unconnected={res.drc.unconnected_count})"
+    )
+    typer.echo(f"Gerbers   : {len(res.gerber_files)} files + {len(res.drill_files)} drill")
+    if res.bom_file is not None or res.cpl_file is not None or res.step_file is not None:
+        typer.echo(
+            f"Assembly  : BOM={res.bom_file.name if res.bom_file else 'N/A'}, "
+            f"CPL={res.cpl_file.name if res.cpl_file else 'N/A'}, "
+            f"STEP={res.step_file.name if res.step_file else 'N/A'}"
+        )
+    typer.echo(f"Preview   : {res.svg_preview or 'skipped (--fast)'}")
+
+    if not res.drc.ok:
+        raise typer.Exit(code=1)

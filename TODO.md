@@ -36,7 +36,7 @@
 <!-- Add manual tasks and ideas below -->
 - [ ] Optional GitHub PR contribution workflow for approved components (`prompt2gerber components contribute <file.json>` / `approve --pr` via `gh` CLI).
 - [x] **[I2]** Enforce strict `uv sync --locked --dev` in `.github/workflows/ci.yml` and add an `ubuntu-latest` matrix job for lint and unit tests.
-- [ ] **[M1]** Split `src/prompt2gerber/cli.py` into focused Typer sub-modules (`cli/`).
+- [x] **[M1]** Split `src/prompt2gerber/cli.py` into focused Typer sub-modules (`cli/`).
 - [x] **[M2]** Update `README.md` status badge/section from `Planning` to `Alpha` linking to `CHANGELOG.md`.
 - [x] **[M3]** Memoize `_component_half_extents` per `(ref, rot)` inside `place_board()` (`src/prompt2gerber/engines/placer/annealer.py`).
 - [x] **[M5]** ~~Detect FreeRouting convergence/stagnation~~ (superseded by removing Java FreeRouting in favor of Rust `FastRoute`).

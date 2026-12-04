@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Dense-Board Placer Convergence & Memoization:** Auto-scaled simulated annealing iterations in `run_pipeline2()` (`max(place_iterations, movable_count * 150)`) and memoized `_component_half_extents` per `(ref, rot)` inside `place_board()`.
 - **Strict CI Dependencies:** Enforced `uv sync --locked --dev` without fallback in `.github/workflows/ci.yml`.
+- **CLI Modularization (`[M1]`):** Split `src/prompt2gerber/cli.py` into focused Typer sub-modules under `src/prompt2gerber/cli/` (`__init__.py`, `common.py`, `cache.py`, `components.py`, `pcb.py`, `sch.py`, `analog.py`, `kicad_tools.py`).
 - **Project Status:** Updated `README.md` status badge and `Project Status` section from `Planning` to `Alpha`.
 
 ## [0.1.5] - 2026-12-03

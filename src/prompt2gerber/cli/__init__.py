@@ -1,0 +1,316 @@
+"""Root CLI entrypoint (`prompt2gerber.cli:app`) and sub-app wiring."""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from prompt2gerber import __version__
+from prompt2gerber.cli.analog import analog_app
+from prompt2gerber.cli.cache import cache_app
+from prompt2gerber.cli.common import print_full_build_summary, resolve_build_preset
+from prompt2gerber.cli.components import components_app
+from prompt2gerber.cli.kicad_tools import register_kicad_commands
+from prompt2gerber.cli.pcb import pcb_app
+from prompt2gerber.cli.sch import sch_app
+from prompt2gerber.doctor import run_doctor
+from prompt2gerber.engines.freerouting.fastroute_manager import clean_runtime_cache
+from prompt2gerber.history import append_build_history
+from prompt2gerber.kicad.indexer import get_symbol_pins
+from prompt2gerber.llm import generate_and_repair_netlist
+from prompt2gerber.orchestrator import run_full_build, run_generate
+from prompt2gerber.pipeline2 import run_pipeline2
+from prompt2gerber.scaffolder import AGENT_ADAPTERS, scaffold_project
+
+app = typer.Typer(
+    name="prompt2gerber",
+    help="CLI-first toolchain and AI-agent scaffolder turning prompts into KiCad PCB Gerbers.",
+)
+app.add_typer(cache_app, name="cache")
+app.add_typer(components_app, name="components")
+app.add_typer(pcb_app, name="pcb")
+app.add_typer(sch_app, name="sch")
+app.add_typer(analog_app, name="analog")
+register_kicad_commands(app)
+
+
+def _version_callback(value: bool) -> None:
+    if value:
+        typer.echo(f"prompt2gerber {__version__}")
+        raise typer.Exit()
+
+
+@app.callback(invoke_without_command=True)
+def main(
+    ctx: typer.Context,
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            "-V",
+            callback=_version_callback,
+            is_eager=True,
+            help="Show version and exit.",
+        ),
+    ] = False,
+    init: Annotated[
+        Path | None,
+        typer.Option(
+            "--init",
+            help="Scaffold a new standalone KiCad PCB workspace at the given directory.",
+        ),
+    ] = None,
+    agent: Annotated[
+        str,
+        typer.Option(
+            "--agent",
+            help=f"Target AI agent adapter ({', '.join(sorted(AGENT_ADAPTERS))}).",
+        ),
+    ] = "antigravity",
+    force: Annotated[
+        bool,
+        typer.Option(
+            "--force",
+            help="Overwrite existing files when initializing a non-empty directory.",
+        ),
+    ] = False,
+    fab: Annotated[
+        str | None,
+        typer.Option(
+            "--fab",
+            help="Target PCB fabricator profile (jlcpcb, pcbway, oshpark).",
+        ),
+    ] = None,
+) -> None:
+    """prompt2gerber CLI root."""
+    if ctx.invoked_subcommand is not None:
+        return
+
+    if init is not None:
+        try:
+            project_root, agent_file = scaffold_project(init, agent=agent, force=force, fab=fab)
+        except (ValueError, FileExistsError) as exc:
+            typer.echo(f"Error: {exc}", err=True)
+            raise typer.Exit(code=1) from exc
+        typer.echo(f"Initialized PCB workspace: {project_root}")
+        typer.echo(f"Agent adapter ({agent}): {agent_file}")
+        if fab:
+            typer.echo(f"Fabricator profile: {fab.lower().strip()}")
+        raise typer.Exit()
+
+    typer.echo(ctx.get_help())
+
+
+@app.command()
+def doctor(
+    setup: bool = typer.Option(
+        False,
+        "--setup",
+        help="Download and cache missing portable FastRoute runtime.",
+    ),
+    json_output: bool = typer.Option(
+        False,
+        "--json",
+        help="Emit audit results as JSON.",
+    ),
+) -> None:
+    """Audit local dependencies (Python, skidl, kicad-cli, KiCad libraries, FastRoute)."""
+    results = run_doctor(setup_freerouting=setup)
+    all_ok = all(item.ok for item in results)
+
+    if json_output:
+        typer.echo(json.dumps({"ok": all_ok, "checks": [item.to_dict() for item in results]}, indent=2))
+    else:
+        for item in results:
+            status = "[OK]" if item.ok else "[MISSING]"
+            typer.echo(f"{status:<9} {item.name:<16} {item.detail}")
+            if item.hint:
+                typer.echo(f"          hint: {item.hint}")
+
+    if not all_ok:
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def build(
+    workspace: Annotated[
+        Path,
+        typer.Argument(help="PCB workspace directory containing netlist.json and constraints.json."),
+    ] = Path("."),
+    iterations: Annotated[
+        int | None,
+        typer.Option("--iterations", help="Simulated annealing placement iterations."),
+    ] = None,
+    passes: Annotated[
+        int | None,
+        typer.Option("--passes", help="Maximum autoroute passes."),
+    ] = None,
+    fab: Annotated[
+        str | None,
+        typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
+    ] = None,
+    fast: Annotated[
+        bool,
+        typer.Option("--fast", help="Fast iteration preset (400 iters, 4 passes, 1 retry, skip SVG)."),
+    ] = False,
+    thorough: Annotated[
+        bool,
+        typer.Option("--thorough", help="Thorough preset (4000 iters, 20 passes, 3 retries)."),
+    ] = False,
+) -> None:
+    """Run deterministic Pipeline 1 + Pipeline 2 + build summary report."""
+    eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
+        resolve_build_preset(
+            fast=fast,
+            thorough=thorough,
+            iterations=iterations,
+            passes=passes,
+        )
+    )
+    t0 = time.monotonic()
+    try:
+        res = run_full_build(
+            workspace,
+            place_iterations=eff_iters,
+            route_passes=eff_passes,
+            fab=fab,
+            layout_retries=eff_retries,
+            export_svg=export_svg,
+            multi_start=multi_start,
+            max_time_sec=max_time_sec,
+            max_bend_angle=max_bend_angle,
+        )
+    except Exception as exc:
+        append_build_history(
+            workspace,
+            "build",
+            "error",
+            time.monotonic() - t0,
+            details={"iterations": eff_iters, "passes": eff_passes},
+            error=str(exc),
+        )
+        typer.echo(f"Error during build: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    append_build_history(
+        workspace,
+        "build",
+        "ok" if (res.pipeline1.erc.ok and res.pipeline2.drc.ok) else "failed",
+        time.monotonic() - t0,
+        details={
+            "erc_ok": res.pipeline1.erc.ok,
+            "drc_ok": res.pipeline2.drc.ok,
+            "drc_violations": res.pipeline2.drc.violations_count,
+            "drc_unconnected": res.pipeline2.drc.unconnected_count,
+        },
+    )
+
+    print_full_build_summary(res)
+    if not (res.pipeline1.erc.ok and res.pipeline2.drc.ok):
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def generate(
+    prompt: Annotated[str, typer.Argument(help="Natural-language hardware specification.")],
+    output: Annotated[
+        Path,
+        typer.Option("--output", "-o", help="Target PCB workspace directory."),
+    ] = Path("generated_pcb"),
+    agent: Annotated[
+        str,
+        typer.Option("--agent", help="Agent adapter to scaffold if workspace is new."),
+    ] = "antigravity",
+    retries: Annotated[
+        int,
+        typer.Option("--retries", "-r", help="Maximum LLM repair iterations."),
+    ] = 3,
+    iterations: Annotated[
+        int | None,
+        typer.Option("--iterations", help="Simulated annealing placement iterations."),
+    ] = None,
+    passes: Annotated[
+        int | None,
+        typer.Option("--passes", help="Maximum autoroute passes."),
+    ] = None,
+    fab: Annotated[
+        str | None,
+        typer.Option("--fab", help="Target PCB fabricator profile (jlcpcb, pcbway, oshpark)."),
+    ] = None,
+    fast: Annotated[
+        bool,
+        typer.Option("--fast", help="Fast iteration preset (400 iters, 4 passes, 1 retry, skip SVG)."),
+    ] = False,
+    thorough: Annotated[
+        bool,
+        typer.Option("--thorough", help="Thorough preset (4000 iters, 20 passes, 3 retries)."),
+    ] = False,
+) -> None:
+    """End-to-end headless flow: Prompt -> netlist.json -> Pipeline 1 -> Pipeline 2 -> Gerbers."""
+    eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
+        resolve_build_preset(
+            fast=fast,
+            thorough=thorough,
+            iterations=iterations,
+            passes=passes,
+        )
+    )
+    t0 = time.monotonic()
+    try:
+        res = run_generate(
+            prompt=prompt,
+            workspace_dir=output,
+            agent=agent,
+            max_retries=retries,
+            place_iterations=eff_iters,
+            route_passes=eff_passes,
+            fab=fab,
+            layout_retries=eff_retries,
+            export_svg=export_svg,
+            multi_start=multi_start,
+            max_time_sec=max_time_sec,
+            max_bend_angle=max_bend_angle,
+        )
+    except Exception as exc:
+        append_build_history(
+            output,
+            "generate",
+            "error",
+            time.monotonic() - t0,
+            details={"agent": agent, "retries": retries},
+            error=str(exc),
+        )
+        typer.echo(f"Error during generate: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    append_build_history(
+        output,
+        "generate",
+        "ok" if (res.pipeline1.erc.ok and res.pipeline2.drc.ok) else "failed",
+        time.monotonic() - t0,
+        details={
+            "agent": agent,
+            "erc_ok": res.pipeline1.erc.ok,
+            "drc_ok": res.pipeline2.drc.ok,
+            "drc_violations": res.pipeline2.drc.violations_count,
+            "drc_unconnected": res.pipeline2.drc.unconnected_count,
+        },
+    )
+
+    print_full_build_summary(res)
+    if not (res.pipeline1.erc.ok and res.pipeline2.drc.ok):
+        raise typer.Exit(code=1)
+
+
+__all__ = [
+    "app",
+    "clean_runtime_cache",
+    "generate_and_repair_netlist",
+    "get_symbol_pins",
+    "run_doctor",
+    "run_pipeline2",
+]
