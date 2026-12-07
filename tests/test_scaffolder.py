@@ -44,6 +44,12 @@ def test_scaffold_project_all_agents(tmp_path: Path, agent: str, expected_rel_pa
     assert (project_root / "MyBoard.kicad_pro").is_file()
     skills_dir = AGENT_ADAPTERS[agent].skills_dir
     assert (project_root / skills_dir / "datasheet-extract" / "SKILL.md").is_file()
+    assert (project_root / skills_dir / "review" / "SKILL.md").is_file()
+    assert (project_root / skills_dir / "review" / "scripts" / "review_tool.py").is_file()
+    assert (project_root / skills_dir / "review" / "templates" / "guidelines_base.md").is_file()
+    assert (project_root / "docs" / "review" / "guidelines.md").is_file()
+    assert "MyBoard" in (project_root / "docs" / "review" / "guidelines.md").read_text(encoding="utf-8")
+    assert f"{skills_dir}/review/SKILL.md" in agent_file.read_text(encoding="utf-8")
 
     Netlist.model_validate(json.loads((project_root / "netlist.json").read_text(encoding="utf-8")))
     BoardConstraints.model_validate(
@@ -81,3 +87,56 @@ def test_cli_init_command(tmp_path: Path) -> None:
     agy_res = runner.invoke(app, ["--init", str(agy_target), "--agent", "antigravity"])
     assert agy_res.exit_code == 0
     assert "prompt2gerber mcp install --agent antigravity" in agy_res.output
+
+
+def test_scaffolded_review_tool_end_to_end(tmp_path: Path) -> None:
+    """Scaffolded `review_tool.py` supports init, generate, validate, and triage."""
+    import subprocess
+    import sys
+
+    project_root, _ = scaffold_project(tmp_path / "RevBoard", agent="antigravity")
+    tool = project_root / ".agents" / "skills" / "review" / "scripts" / "review_tool.py"
+
+    subprocess.run(
+        [sys.executable, str(tool), "init", "--project", "RevBoard"],
+        cwd=project_root,
+        check=True,
+    )
+    guidelines = project_root / "docs" / "review" / "guidelines.md"
+    assert guidelines.is_file()
+
+    subprocess.run([sys.executable, str(tool), "generate"], cwd=project_root, check=True)
+    review_file = project_root / "docs" / "review" / "review001.md"
+    assert review_file.is_file()
+
+    # Fill placeholders so validation passes
+    content = (
+        review_file.read_text(encoding="utf-8")
+        .replace("[Short title of your audit]", "Schematic Audit")
+        .replace("[Your name / AI model]", "Reviewer")
+        .replace("[Schematic & BOM / PCB Layout & Gerbers]", "Schematic & BOM")
+        .replace("[Git commit hash or version]", "0.1.0")
+        .replace("[🟢 Approved / 🟠 Approved with Reservations / 🔴 Rejected]", "🟠 Approved with Reservations")
+        .replace("[3 to 5 sentence summary on overall health, compliance, and key priorities.]", "Solid baseline with one decoupling fix.")
+        .replace("[Descriptive Title]", "Missing LDO output cap")
+    )
+    review_file.write_text(content, encoding="utf-8")
+
+    subprocess.run([sys.executable, str(tool), "validate", str(review_file)], cwd=project_root, check=True)
+    subprocess.run(
+        [
+            sys.executable,
+            str(tool),
+            "triage",
+            str(review_file),
+            "--todo-file",
+            "TODO.md",
+            "--apply",
+            "--delete-review",
+        ],
+        cwd=project_root,
+        check=True,
+    )
+    assert not review_file.exists()
+    todo_txt = (project_root / "TODO.md").read_text(encoding="utf-8")
+    assert "Missing LDO output cap" in todo_txt

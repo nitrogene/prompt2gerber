@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Domain-agnostic CLI tool for initializing, generating, validating, and triaging reviews."""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import re
+import sys
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8")
+
+_DEFAULT_REVIEW_DIR = Path("docs/review")
+_SEVERITY_MAP = {
+    "B": "Blocking",
+    "I": "Important",
+    "M": "Minor",
+}
+_REQUIRED_META = [
+    ("Reviewer / Agent Name", r"\*\*Reviewer\s*/\s*Agent Name:\*\*\s*(.+)"),
+    ("Date", r"\*\*Date:\*\*\s*(.+)"),
+    ("Audited Scope", r"\*\*Audited Scope:\*\*\s*(.+)"),
+    ("Examined Reference / Version", r"\*\*Examined Reference\s*/\s*Version:\*\*\s*(.+)"),
+    ("Overall Verdict", r"\*\*Overall Verdict:\*\*\s*(.+)"),
+]
+
+
+@dataclass
+class Observation:
+    ref: str
+    criticality: str
+    title: str
+    targets: str
+    body: str
+
+
+@dataclass
+class ReviewReport:
+    title: str
+    metadata: dict[str, str] = field(default_factory=dict)
+    has_executive_summary: bool = False
+    observations: list[Observation] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+
+def _skill_root() -> Path:
+    return Path(__file__).resolve().parent.parent
+
+
+def _extract_section5_template(guidelines_path: Path) -> str:
+    text = guidelines_path.read_text(encoding="utf-8")
+    m = re.search(r"##\s*5\.\s*Review Template.*?```markdown\s*\n(.*?)\n```", text, re.DOTALL)
+    if not m:
+        raise ValueError(f"Section 5 markdown template not found in '{guidelines_path}'.")
+    return m.group(1).strip() + "\n"
+
+
+def _parse_review(review_path: Path) -> ReviewReport:
+    text = review_path.read_text(encoding="utf-8")
+    title_m = re.search(r"^#\s+Technical Review:\s*(.+)$", text, re.MULTILINE)
+    report = ReviewReport(title=title_m.group(1).strip() if title_m else "")
+    if not report.title or report.title.startswith("["):
+        report.errors.append("Missing or placeholder '# Technical Review: ...' title.")
+
+    for label, pattern in _REQUIRED_META:
+        m = re.search(pattern, text)
+        val = m.group(1).strip() if m else ""
+        report.metadata[label] = val
+        if not val or val.startswith("["):
+            report.errors.append(f"Missing or placeholder metadata field: {label}.")
+
+    summary_m = re.search(
+        r"##\s+Executive Summary\s*\n+(.*?)(?:\n---|\n##\s+|\Z)", text, re.DOTALL
+    )
+    summary_txt = summary_m.group(1).strip() if summary_m else ""
+    report.has_executive_summary = bool(summary_txt) and not summary_txt.startswith("[")
+    if not report.has_executive_summary:
+        report.errors.append("Missing or placeholder '## Executive Summary' content.")
+
+    obs_pattern = re.compile(
+        r"^####\s+([BIM]\d+)\.\s+(.+?)\n(.*?)(?=^####\s+[BIM]\d+\.|^###\s+|^---\s*$|\Z)",
+        re.MULTILINE | re.DOTALL,
+    )
+    for m in obs_pattern.finditer(text):
+        ref = m.group(1)
+        obs_title = m.group(2).strip()
+        body = m.group(3).strip()
+        crit = _SEVERITY_MAP.get(ref[0], "Minor")
+        target_m = re.search(r"\*\*Affected Targets\s*/\s*Scope:\*\*\s*(.+)", body)
+        targets = target_m.group(1).strip() if target_m else ""
+        if obs_title.startswith("["):
+            report.warnings.append(f"Observation {ref} still uses a placeholder title.")
+        report.observations.append(
+            Observation(
+                ref=ref,
+                criticality=crit,
+                title=obs_title,
+                targets=targets,
+                body=body,
+            )
+        )
+
+    if not report.observations:
+        report.warnings.append("No detailed observations (B1/I1/M1...) found in report.")
+
+    return report
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    out_dir = Path(args.dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    guidelines_dst = out_dir / "guidelines.md"
+    if guidelines_dst.exists() and not args.force:
+        print(f"Guidelines already exist at {guidelines_dst} (use --force to overwrite).")
+        return 0
+    base_tmpl = _skill_root() / "templates" / "guidelines_base.md"
+    content = base_tmpl.read_text(encoding="utf-8").replace("[Project Name]", args.project)
+    guidelines_dst.write_text(content, encoding="utf-8")
+    print(f"Initialized review guidelines: {guidelines_dst}")
+    return 0
+
+
+def cmd_generate(args: argparse.Namespace) -> int:
+    guidelines = Path(args.guidelines)
+    if not guidelines.is_file():
+        print(f"Error: guidelines file not found: {guidelines}", file=sys.stderr)
+        return 1
+    skeleton = _extract_section5_template(guidelines)
+    today = datetime.date.today().isoformat()
+    skeleton = skeleton.replace("[YYYY-MM-DD]", today)
+
+    if args.output:
+        out_path = Path(args.output)
+    else:
+        out_dir = guidelines.parent
+        existing = sorted(out_dir.glob("review[0-9][0-9][0-9].md"))
+        next_idx = 1
+        if existing:
+            nums = [int(p.stem.replace("review", "")) for p in existing]
+            next_idx = max(nums) + 1
+        out_path = out_dir / f"review{next_idx:03d}.md"
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(skeleton, encoding="utf-8")
+    print(f"Generated review skeleton: {out_path}")
+    return 0
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    review_path = Path(args.review_file)
+    if not review_path.is_file():
+        print(f"Error: review file not found: {review_path}", file=sys.stderr)
+        return 1
+    report = _parse_review(review_path)
+    ok = len(report.errors) == 0
+    if args.json:
+        payload = asdict(report)
+        payload["ok"] = ok
+        print(json.dumps(payload, indent=2))
+    else:
+        status = "PASS" if ok else "FAIL"
+        print(f"Validation [{status}]: {review_path} ({len(report.observations)} observations)")
+        for err in report.errors:
+            print(f"  [ERROR] {err}")
+        for warn in report.warnings:
+            print(f"  [WARN]  {warn}")
+    return 0 if ok else 1
+
+
+def cmd_triage(args: argparse.Namespace) -> int:
+    review_path = Path(args.review_file)
+    todo_path = Path(args.todo_file)
+    if not review_path.is_file():
+        print(f"Error: review file not found: {review_path}", file=sys.stderr)
+        return 1
+
+    report = _parse_review(review_path)
+    if report.errors:
+        print("Error: review failed validation; fix errors before triaging:", file=sys.stderr)
+        for err in report.errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
+
+    existing_todo = todo_path.read_text(encoding="utf-8") if todo_path.is_file() else ""
+    existing_lower = existing_todo.lower()
+
+    badges = {"Blocking": "🔴", "Important": "🟠", "Minor": "🟢"}
+    new_lines: list[str] = []
+    for obs in report.observations:
+        badge = badges.get(obs.criticality, "🟢")
+        line = f"- [ ] {badge} **[{obs.ref} - {obs.criticality}]** {obs.title}"
+        if obs.targets:
+            line += f" (`{obs.targets.strip('`')}`)"
+        duplicate = obs.title.lower() in existing_lower
+        marker = " [DUPLICATE]" if duplicate else ""
+        print(f"{line}{marker}")
+        if not duplicate:
+            new_lines.append(line)
+
+    if args.apply and new_lines:
+        block = "\n".join(new_lines) + "\n"
+        if args.section and args.section in existing_todo:
+            updated = existing_todo.replace(args.section, f"{args.section}\n{block}", 1)
+        else:
+            prefix = existing_todo.rstrip() + "\n\n" if existing_todo.strip() else "# TODO\n\n"
+            header = f"{args.section}\n" if args.section else "## Review Action Items\n"
+            updated = f"{prefix}{header}{block}"
+        todo_path.write_text(updated, encoding="utf-8")
+        print(f"Injected {len(new_lines)} items into {todo_path}")
+        if args.delete_review:
+            review_path.unlink()
+            print(f"Deleted processed review: {review_path}")
+
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="prompt2gerber hardware review CLI tool")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_init = sub.add_parser("init", help="Initialize docs/review/guidelines.md")
+    p_init.add_argument("--project", required=True, help="Project name")
+    p_init.add_argument("--dir", default=str(_DEFAULT_REVIEW_DIR), help="Review directory")
+    p_init.add_argument("--force", action="store_true", help="Overwrite existing guidelines.md")
+    p_init.set_defaults(func=cmd_init)
+
+    p_gen = sub.add_parser("generate", help="Generate blank reviewXXX.md from guidelines.md")
+    p_gen.add_argument("-o", "--output", default=None, help="Output review file path")
+    p_gen.add_argument(
+        "--guidelines",
+        default=str(_DEFAULT_REVIEW_DIR / "guidelines.md"),
+        help="Path to guidelines.md",
+    )
+    p_gen.set_defaults(func=cmd_generate)
+
+    p_val = sub.add_parser("validate", help="Validate review report compliance")
+    p_val.add_argument("review_file", help="Path to review markdown file")
+    p_val.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_val.set_defaults(func=cmd_validate)
+
+    p_tri = sub.add_parser("triage", help="Triage review observations into TODO.md")
+    p_tri.add_argument("review_file", help="Path to review markdown file")
+    p_tri.add_argument("--todo-file", default="TODO.md", help="Target TODO markdown file")
+    p_tri.add_argument("--section", default=None, help="Target section heading in TODO.md")
+    p_tri.add_argument("--apply", action="store_true", help="Write items into TODO.md")
+    p_tri.add_argument(
+        "--delete-review",
+        action="store_true",
+        help="Delete review file after applying triage",
+    )
+    p_tri.set_defaults(func=cmd_triage)
+
+    return parser
+
+
+def main() -> int:
+    parser = build_parser()
+    args = parser.parse_args()
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

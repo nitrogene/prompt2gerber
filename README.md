@@ -39,7 +39,7 @@ prompt2gerber --init NewPCB --agent antigravity
 `prompt2gerber` separates the reusable CLI toolchain from the generated PCB workspaces:
 
 1. **Project Scaffolder (`--init <Project> --agent <Agent>`):**
-   Creates a clean, standalone KiCad-compatible PCB workspace (`libs/`, `docs/`, `routing/`, `fab/`, `.gitignore`, JSON contracts) along with agent-specific adapter files (e.g., `AGENTS.md` for Antigravity, `CLAUDE.md` for Claude, `.cursor/rules/` for Cursor).
+   Creates a clean, standalone KiCad-compatible PCB workspace (`libs/`, `docs/`, `routing/`, `fab/`, `.gitignore`, JSON contracts, `docs/review/guidelines.md`) along with agent-specific adapter files (e.g., `AGENTS.md` for Antigravity, `CLAUDE.md` for Claude, `.cursor/rules/` for Cursor), the `datasheet-extract` and `review` skills (`review_tool.py`), and local MCP config (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`) when supported.
 2. **Two Decoupled CLI Pipelines:**
 
 ```text
@@ -81,13 +81,25 @@ prompt2gerber/
 ├── README.md
 ├── ROADMAP.md
 ├── src/prompt2gerber/
-│   ├── cli.py                   # Typer CLI entry point (--init, pipeline commands)
+│   ├── cli/                     # Typer CLI entry point (--init, pipeline, mcp commands)
+│   ├── mcp_server.py            # Local JSON-RPC 2.0 stdio MCP server (`prompt2gerber mcp`)
 │   ├── schemas/                 # Pydantic models & JSON schemas (netlist, constraints, manifest)
 │   ├── engines/                 # Pure algorithmic engines ported from OBD2 (placer, emc, dsn, stitcher, dfm)
 │   ├── kicad/                   # Isolated KiCad CLI / file adapter (replaces EasyEDA bridge)
 │   └── templates/               # Packaged PCB workspace & agent templates (--init --agent)
 ├── data/components/             # Human-reviewed JSON database of complex components
 └── tests/                       # Unit and integration tests
+```
+
+## MCP Server Integration
+
+`prompt2gerber` ships a zero-dependency JSON-RPC 2.0 stdio MCP server (`prompt2gerber mcp`) exposing `search`, `pins`, `sch_build`, `pcb_build`, and `build`:
+
+* **Project-local agents (`claude`, `cursor`, `copilot`):** `--init` automatically creates `.mcp.json`, `.cursor/mcp.json`, or `.vscode/mcp.json`.
+* **Global-config agents (`antigravity`, `windsurf`, etc.):** Register the server once with:
+
+```bash
+prompt2gerber mcp install --agent antigravity
 ```
 
 ## Prompt Examples

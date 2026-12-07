@@ -1,0 +1,138 @@
+# Reviewer Guidelines — [Project Name]
+
+Welcome! This document defines audit instructions, hardware review axes, and reporting standards for any **reviewer** (AI agent or human engineer) auditing **[Project Name]**.
+
+---
+
+## 1. Format & Naming Conventions
+
+### File Naming
+Submit your review inside `docs/review/` using:
+`docs/review/reviewXXX.md` *(e.g., `review001.md`, `review_schematic_01.md`)*.
+
+> [!NOTE]
+> **Lifecycle:** Once your review is placed in `docs/review/`, the team arbitrates each finding, triages approved action items into `TODO.md`, and **deletes** the processed `reviewXXX.md` file.
+
+### Mandatory Metadata Header
+Every review **must begin** with this metadata block:
+
+```markdown
+# Technical Review: [Short and descriptive title]
+
+- **Reviewer / Agent Name:** [E.g. Claude, Gemini, Hardware Engineer]
+- **Date:** [YYYY-MM-DD]
+- **Audited Scope:** [E.g. Schematic & BOM / PCB Layout & Gerbers]
+- **Examined Reference / Version:** [Git commit hash, tag, or manifest version]
+- **Overall Verdict:** [🟢 Approved / 🟠 Approved with Reservations / 🔴 Rejected]
+```
+
+---
+
+## 2. Project Context, Audit Axes & Pitfalls to Avoid
+
+### 2.0 Universal Auditor Mindset: Tabula Rasa & Evidence-Based Scrutiny
+- Disregard prior conversational memory or unverified assumptions. Adopt the stance of an impartial third-party auditor discovering the workspace fresh.
+- Ground every observation strictly in workspace artifacts (`netlist.json`, `constraints.json`, `manifest.json`, `libs/components/`, `docs/`, `fab/reports/`).
+- Cross-check claims against manufacturer datasheets and KiCad pin definitions before raising an alert.
+
+### 2.1 Project Context & Known Constraints
+- **Target Environment & Fabricator:** Check `fabricator_profile` in `constraints.json`.
+- **Electrical & Mechanical Contracts:** `netlist.json`, `constraints.json`, `manifest.json`.
+- **Verification Reports:** `fab/reports/erc.json`, `fab/reports/drc.json`, `fab/reports/build_report.md`, `fab/reports/*.svg`.
+
+### 2.2 Hardware Audit Axes
+- **Axis 1 — Power Distribution & Electrical Survival:** Absolute max ratings, TVS clamping, reverse polarity, MOSFET `VGS`, fuse derating.
+- **Axis 2 — Regulation & Closed-Loop Stability:** Buck soft-start/compensation, LDO minimum `COUT` before ferrite beads.
+- **Axis 3 — Bus Transceivers & Logic Levels:** 5 V tolerance on 3.3 V pins, `DIR`/mode/enable strapping, internal pull-ups.
+- **Axis 4 — Microcontroller, Strapping & Reset:** `EN`/reset RC timing, boot strapping pull-ups, pinout conflicts.
+- **Axis 5 — Connector Boundaries, ESD & Bring-Up:** Connector ESD/TVS placement, pin-1 orientation, test points on `GND` and power rails.
+- **Axis 6 — PCB Layout, EMC, Thermal & DFM:** Switching loop area, ground return continuity, RF keepouts, edge clearances, silkscreen readability.
+
+### 2.3 Known Design Decisions (Do Not Flag)
+- *(Document intentional trade-offs here after user arbitration.)*
+
+---
+
+## 3. Mandatory Criticality Classification
+
+Observations must be strictly categorized into 3 severity levels:
+
+### 🔴 1. Blocking / Critical (*Blocking*)
+*Issues that prevent operation, violate absolute maximum ratings, break ERC/DRC invariants, or cause hardware damage.*
+
+### 🟠 2. Important (*Important*)
+*Issues that compromise reliability, EMC/thermal margin, edge-case behavior, or fabricator DFM compliance.*
+
+### 🟢 3. Minor / Suggestion (*Minor*)
+*Opportunities to improve schematic clarity, testability, silkscreen labeling, or BOM cost.*
+
+---
+
+## 4. Expectations for High-Quality Feedback
+
+Each observation must provide:
+1. **Pinpoint Precision:** Cite exact file paths, component references (`U1`, `R3`), nets (`VCC_3V3`), or coordinates.
+2. **Technical Demonstration (Why?):** Support analysis with calculations, datasheet limits, or ERC/DRC/SVG evidence.
+3. **Turnkey Actionable Solution (How to fix?):** Propose a concrete change to `netlist.json` or `constraints.json`.
+
+---
+
+## 5. Review Template (`reviewXXX.md`)
+
+Copy and complete the template below in your `docs/review/reviewXXX.md` file:
+
+```markdown
+# Technical Review: [Short title of your audit]
+
+- **Reviewer / Agent Name:** [Your name / AI model]
+- **Date:** [YYYY-MM-DD]
+- **Audited Scope:** [Schematic & BOM / PCB Layout & Gerbers]
+- **Examined Reference / Version:** [Git commit hash or version]
+- **Overall Verdict:** [🟢 Approved / 🟠 Approved with Reservations / 🔴 Rejected]
+
+---
+
+## Executive Summary
+[3 to 5 sentence summary on overall health, compliance, and key priorities.]
+
+---
+
+## Observations Summary
+
+| Ref | Severity | Target / Scope | Summary Description |
+| :--- | :--- | :--- | :--- |
+| **B1** | 🔴 Blocking | `...` | ... |
+| **I1** | 🟠 Important | `...` | ... |
+| **M1** | 🟢 Minor | `...` | ... |
+
+---
+
+## Detailed Observations & Recommendations
+
+### 🔴 Blocking Observations (Critical)
+
+#### B1. [Descriptive Title]
+- **Affected Targets / Scope:** `...`
+- **Technical Observation:** [Detailed problem description]
+- **Justification & Risk:** [Evidence, calculation, datasheet limit, or standard]
+- **Recommended Solution:** [Concrete actionable fix]
+
+---
+
+### 🟠 Important Observations (Robustness & Reliability)
+
+#### I1. [Recommendation Title]
+- **Affected Targets / Scope:** `...`
+- **Technical Observation:** [Description]
+- **Justification:** [Impact on reliability, EMC, or DFM]
+- **Recommended Solution:** [Recommended change]
+
+---
+
+### 🟢 Minor Observations (Optimization & Polish)
+
+#### M1. [Optimization Title]
+- **Affected Targets / Scope:** `...`
+- **Observation & Proposal:** [Concrete improvement suggestion]
+- **Expected Benefit:** [Clarity, testability, cost, or DFM gain]
+```

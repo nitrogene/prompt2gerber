@@ -1,0 +1,112 @@
+---
+name: review
+description: >-
+  Evidence-based hardware technical review, validation, and triage workflow for prompt2gerber PCB
+  workspaces. Enforces a Tabula Rasa audit posture, a 6-axis schematic and PCB audit matrix,
+  standardized report validation, and triage into TODO.md.
+compatibility: Python 3.11+, uv
+metadata:
+  author: prompt2gerber
+  version: "1.0.0"
+---
+
+# Skill: Review (Hardware Technical Audit & Review Processing)
+
+This skill provides a **structured, evidence-based audit methodology and CLI tool** for reviewing `{project_name}` schematics, BOMs, mechanical constraints, and routed PCB outputs.
+
+---
+
+## 0. Auditor Posture: Tabula Rasa & Exclusive Physical Evidence
+
+> [!IMPORTANT]
+> **Golden Rule of the Audit: Memory Erasure & Absolute Impartiality**
+> Throughout a technical review, the reviewer agent **must disregard all prior conversational memory or preconceived assumptions**. Adopt the impartial posture of an independent third-party engineer inspecting the board for the very first time.
+
+1. **No reliance on memories or assumptions:**
+   Any design decision not formalized in versioned workspace files is treated as unverified.
+2. **Analysis based exclusively on workspace artifacts (*Evidence-Based*):**
+   Ground every finding in directly observable files:
+   - **Electrical & mechanical contracts:** `netlist.json`, `constraints.json`, `manifest.json`
+   - **Component definitions & datasheets:** `libs/components/*.json`, `docs/`
+   - **Compiled KiCad & manufacturing outputs:** `fab/reports/erc.json`, `fab/reports/drc.json`, `fab/reports/*.svg`, `fab/reports/build_report.md`, `fab/reports/bringup.md`
+3. **Mandatory critical confrontation:**
+   Never take prior notes or `TODO.md` items at face value. Cross-check every claim against manufacturer datasheets, KiCad pin definitions (`prompt2gerber pins`), and fabricator limits.
+
+---
+
+## 1. Skill Directory Tree
+
+```text
+{skill_dir}/
+├── SKILL.md                          # Audit methodology and CLI guide (this file)
+├── scripts/
+│   └── review_tool.py                # CLI engine: init, generate, validate, triage
+└── templates/
+    └── guidelines_base.md            # Hardware review guidelines & report template
+```
+
+> [!NOTE]
+> **Single Source of Truth (SSOT):** The standardized review template is extracted dynamically by `review_tool.py generate` from Section 5 of `docs/review/guidelines.md`.
+
+---
+
+## 2. Methodical 6-Axis Hardware Audit Matrix
+
+Systematically inspect all 6 axes before signing off Schematic/BOM (Pipeline 1) or PCB/Gerbers (Pipeline 2):
+
+### Axis 1: Power Distribution & Electrical Survival
+- **Absolute Maximum Input Ratings (`VIN,abs`):** Compare peak input/transient or TVS clamping voltage against downstream regulator and IC maximum ratings.
+- **MOSFET Gate Protection (`VGS`):** Verify gates driven from variable or high-voltage rails have divider/Zener clamping within `±20 V` (or datasheet `VGS,max`).
+- **Reverse Polarity & Overcurrent Protection:** Check P-MOSFET body-diode orientation, Schottky polarity, and fuse/PPTC thermal derating at max ambient temperature.
+
+### Axis 2: Regulation & Closed-Loop Stability
+- **Switch-Mode Buck/Boost Converters:** Verify soft-start (`SS`) capacitor, bootstrap capacitor, feedback divider ratios, and Type II/III compensation (`prompt2gerber analog buck`).
+- **Linear LDO Regulators:** Verify minimum output capacitance (`COUT` >= datasheet threshold) placed directly at `VOUT` and upstream of any ferrite bead/PI filter.
+
+### Axis 3: Bus Transceivers & Logic Level Translation
+- **Biasing & Control Pins:** Verify mode/direction/enable pins (`DIR`, `EN`, `S`, `STB`) are driven to valid logic levels and never left floating.
+- **Logic Thresholds & 5V Tolerance:** Ensure 3.3 V MCUs (`VIO,max ~ 3.6 V`) never receive 5 V signals (including open-drain/internal pull-up outputs) without level shifting.
+
+### Axis 4: Microcontroller, Strapping & Reset
+- **Reset Pin Immunity (`EN` / `NRST`):** Verify external RC delay (typically `10 kOhm / 1 uF`, `tau >= 10 ms`) near the MCU pin to prevent brownout/RF-burst resets.
+- **Strapping / Boot Pins:** Verify external pull-ups/pull-downs (`10 kOhm`) on boot-mode pins and check for ADC/UART/SPI/I2C pinmux conflicts.
+
+### Axis 5: Connector Boundaries, ESD & Bring-Up
+- **External Interfaces:** Verify TVS/ESD protection arrays sit directly at external connector pins (`USB`, `CAN`, `UART`, `IO`) with series termination where required.
+- **Connector Pinout & Test Points:** Verify pin-1 orientation, keying, and `Connector:TestPoint` coverage on `GND` and every power rail in `power_rails`.
+
+### Axis 6: PCB Layout, EMC, Thermal & DFM
+- **Fabricator Rules:** Verify `constraints.json` (`fabricator_profile`, track/clearance, via drill/annular ring, edge clearance) and `fab/reports/drc.json` (`0` violations, `0` unconnected).
+- **Visual & Physical Inspection:** Inspect `fab/reports/*.svg` for switching-loop compactness, solid ground return paths, RF/antenna keepouts, thermal vias under power pads, and silkscreen legibility.
+
+---
+
+## 3. CLI Tool Usage (`scripts/review_tool.py`)
+
+### A. Initialize Project Review Guidelines
+Creates `docs/review/guidelines.md` from `templates/guidelines_base.md`:
+```bash
+uv run {skill_dir}/scripts/review_tool.py init --project "{project_name}"
+```
+
+### B. Generate a Blank Review Skeleton
+Extracts Section 5 from `docs/review/guidelines.md` into `docs/review/review001.md`:
+```bash
+uv run {skill_dir}/scripts/review_tool.py generate
+```
+
+### C. Validate Review Report Compliance
+Checks mandatory metadata, executive summary, and observation formatting (`--json` supported):
+```bash
+uv run {skill_dir}/scripts/review_tool.py validate docs/review/review001.md
+```
+
+### D. Triage Approved Findings into `TODO.md`
+Preview categorized items (`Blocking`, `Important`, `Minor`) and check for duplicates in `TODO.md`:
+```bash
+uv run {skill_dir}/scripts/review_tool.py triage docs/review/review001.md --todo-file TODO.md
+```
+After explicit user approval, inject tasks and remove the processed review file:
+```bash
+uv run {skill_dir}/scripts/review_tool.py triage docs/review/review001.md --todo-file TODO.md --apply --delete-review
+```

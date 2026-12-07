@@ -226,6 +226,8 @@ def scaffold_project(
 
     adapter = AGENT_ADAPTERS[agent_key]
     skill_rel_path = f"{adapter.skills_dir}/datasheet-extract/SKILL.md"
+    review_skill_dir = f"{adapter.skills_dir}/review"
+    review_skill_rel_path = f"{review_skill_dir}/SKILL.md"
 
     agent_file = project_root / adapter.relative_path
     agent_file.parent.mkdir(parents=True, exist_ok=True)
@@ -233,6 +235,7 @@ def scaffold_project(
         project_name=project_name,
         agent_name=adapter.name,
         skill_rel_path=skill_rel_path,
+        review_skill_rel_path=review_skill_rel_path,
     )
     agent_file.write_text(f"{adapter.frontmatter}{rendered}", encoding="utf-8")
 
@@ -240,6 +243,32 @@ def scaffold_project(
     skill_file.parent.mkdir(parents=True, exist_ok=True)
     skill_file.write_text(
         _load_template("datasheet_extract_skill.md.tmpl").format(project_name=project_name),
+        encoding="utf-8",
+    )
+
+    review_root = project_root / review_skill_dir
+    (review_root / "scripts").mkdir(parents=True, exist_ok=True)
+    (review_root / "templates").mkdir(parents=True, exist_ok=True)
+    (review_root / "SKILL.md").write_text(
+        _load_template("review_skill.md.tmpl").format(
+            project_name=project_name,
+            skill_dir=review_skill_dir,
+        ),
+        encoding="utf-8",
+    )
+    (review_root / "scripts" / "review_tool.py").write_text(
+        _load_template("review_tool.py.tmpl"),
+        encoding="utf-8",
+    )
+    guidelines_tmpl = _load_template("review_guidelines_base.md.tmpl")
+    (review_root / "templates" / "guidelines_base.md").write_text(
+        guidelines_tmpl,
+        encoding="utf-8",
+    )
+    docs_review_dir = project_root / "docs" / "review"
+    docs_review_dir.mkdir(parents=True, exist_ok=True)
+    (docs_review_dir / "guidelines.md").write_text(
+        guidelines_tmpl.replace("[Project Name]", project_name),
         encoding="utf-8",
     )
 

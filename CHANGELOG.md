@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-07
+
 ### Added
 - **Hierarchical Block-Per-Page Schematic (`sch_layout.py`):** Replaced flat grid schematic output with a hierarchical root sheet + one left-to-right sub-sheet per `functional_block` on KiCad's `2.54 mm` grid, with top power-rail buses, bottom `GND` bus, non-overlapping drop lanes, and `0` KiCad ERC errors/warnings.
-- **Local MCP Server (`prompt2gerber mcp`):** Added zero-dependency JSON-RPC 2.0 stdio MCP server (`mcp_server.py`) exposing typed `search`, `pins`, `sch_build`, `pcb_build`, and `build` tools for IDE agents.
+- **Local MCP Server (`prompt2gerber mcp` & `mcp install`):** Added zero-dependency JSON-RPC 2.0 stdio MCP server (`mcp_server.py`) exposing typed `search`, `pins`, `sch_build`, `pcb_build`, and `build` tools, automatic local MCP config generation during `--init` (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`), and `prompt2gerber mcp install --agent ...` for global-config clients.
+- **Hardware Review Skill (`review`):** Packaged a 6-axis hardware audit skill (`SKILL.md`, `review_tool.py`, `guidelines_base.md`) into `--init` templates, pre-initializing `docs/review/guidelines.md` and referencing Tabula Rasa review gates in `agent_instructions.md.tmpl`.
 - **Hardware Bring-Up Guide & Test-Point Rule:** Added `missing_test_point` warning in `group_rules.py`, test-point guidance in `agent_instructions.md.tmpl`, and deterministic `fab/reports/bringup.md` generation (`bringup.py`) with probe-point power-off continuity and current-limited power-on voltage tables.
 
 ### Fixed

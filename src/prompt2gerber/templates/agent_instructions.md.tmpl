@@ -27,11 +27,12 @@ This standalone KiCad PCB workspace was initialized by `prompt2gerber` for `{age
    - Ensure `mounting_holes` lie inside the board outline without overlapping each other, `outline_polygon_mm` (if set) has $\ge 3$ non-degenerate vertices, `plane_nets` match nets in `netlist.json`, and `net_classes` keep `track_width_mm >= 0.20` / `clearance_mm >= 0.15` (unless a finer fab process is required).
    - Include `board_hints` in `netlist.json` (suggested dimensions, 2 vs 4 layers, corner `mounting_holes`, connector `edge_preferences`) or ask the user for mechanical constraints.
    - **Hardware Bring-Up Test Points:** Add a `Connector:TestPoint` (e.g. `TestPoint:TestPoint_Pad_D1.5mm`, `role: "test_point"`, `ref: TP_GND`, `TP_3V3`, etc.) on `GND` and every power rail in `power_rails` so `fab/reports/bringup.md` can reference exact probe points.
+   - **Project Review Guidelines:** Update `docs/review/guidelines.md` (§2.1 Project Context & Known Constraints, and §2.3 Known Design Decisions for explicitly user-approved trade-offs) with the board's voltage rails, current limits, external interfaces, and fabricator constraints.
 3. **Compile Schematic & Verify ERC (Pipeline 1):**
    - Run `prompt2gerber sch build .`
    - If ERC reports errors, fix `netlist.json` and re-run until `ERC: PASS`.
-   - **Mandatory Human Review (Schematic & BOM):** Before running Pipeline 2, summarize the BOM, key power/signal connections, and mechanical placement (`constraints.json` dimensions, connector anchors, antenna keepout) and **wait for explicit user approval**.
+   - **Mandatory Human Review (Schematic & BOM):** Follow `{review_skill_rel_path}` (Tabula Rasa 6-axis hardware audit against `netlist.json`, `constraints.json`, datasheets, and `fab/reports/*.svg`), summarize the BOM, key power/signal connections, and mechanical placement, and **wait for explicit user approval** before running Pipeline 2.
 4. **Layout, Route & Export Gerbers (Pipeline 2):**
    - Only after schematic approval, run `prompt2gerber pcb build .` (or `prompt2gerber build .` to regenerate everything + `build_report.md`).
    - Verify `DRC: PASS` (`violations=0`, `unconnected=0`) and review `fab/reports/build_report.md`.
-   - **Mandatory Human Review (PCB & Gerbers):** Present `fab/reports/build_report.md` and the SVG layer preview (`fab/reports/*.svg`) to the user and **wait for explicit sign-off** before considering the Gerbers ready for fabrication.
+   - **Mandatory Human Review (PCB & Gerbers):** Follow `{review_skill_rel_path}` to audit `fab/reports/build_report.md` and the SVG layer previews (`fab/reports/*.svg`), present findings to the user, and **wait for explicit sign-off** before considering the Gerbers ready for fabrication.
