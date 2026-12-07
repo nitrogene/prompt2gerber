@@ -171,7 +171,7 @@ def run_generate(
     """Scaffold workspace if needed, run LLM + ERC repair loop, then Pipeline 2 + reports."""
     ws = Path(workspace_dir).resolve()
     if not (ws / "netlist.json").is_file():
-        scaffold_project(ws, agent=agent, force=True, fab=fab)
+        scaffold_project(ws, agent=agent, allow_non_empty=True, fab=fab)
 
     repair = generate_and_repair_netlist(
         prompt=prompt,

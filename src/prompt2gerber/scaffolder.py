@@ -170,61 +170,8 @@ def _starter_kicad_pro(project_name: str) -> dict[str, object]:
     }
 
 
-def scaffold_project(
-    target_dir: Path,
-    agent: str = "antigravity",
-    force: bool = False,
-    fab: str | None = None,
-) -> tuple[Path, Path]:
-    """Scaffold a standalone PCB workspace and agent adapter at `target_dir`.
-
-    Returns `(project_root, agent_file_path)`.
-    """
-    agent_key = agent.lower().strip()
-    if agent_key not in AGENT_ADAPTERS:
-        supported = ", ".join(sorted(AGENT_ADAPTERS))
-        raise ValueError(f"Unsupported agent '{agent}'. Supported agents: {supported}")
-    if fab is not None:
-        get_fabricator_profile(fab)
-
-    project_root = Path(target_dir).resolve()
-    if project_root.exists() and any(project_root.iterdir()) and not force:
-        raise FileExistsError(
-            f"Target directory '{project_root}' already exists and is not empty. "
-            "Use --force to overwrite."
-        )
-
-    project_name = project_root.name
-    for subdir in (
-        "libs/symbols",
-        "libs/footprints",
-        "libs/components",
-        "docs",
-        "routing",
-        "fab/gerbers",
-        "fab/reports",
-    ):
-        (project_root / subdir).mkdir(parents=True, exist_ok=True)
-
-    (project_root / ".gitignore").write_text(_PCB_GITIGNORE, encoding="utf-8")
-    (project_root / f"{project_name}.kicad_pro").write_text(
-        json.dumps(_starter_kicad_pro(project_name), indent=2) + "\n",
-        encoding="utf-8",
-    )
-    (project_root / "netlist.json").write_text(
-        json.dumps(_starter_netlist(project_name), indent=2) + "\n",
-        encoding="utf-8",
-    )
-    (project_root / "constraints.json").write_text(
-        json.dumps(_starter_constraints(project_name, fab=fab), indent=2) + "\n",
-        encoding="utf-8",
-    )
-    (project_root / "manifest.json").write_text(
-        json.dumps(_starter_manifest(project_name), indent=2) + "\n",
-        encoding="utf-8",
-    )
-
-    adapter = AGENT_ADAPTERS[agent_key]
+def _write_agent_tooling(project_root: Path, project_name: str, adapter: AgentAdapter) -> Path:
+    """Write or refresh agent instructions, skills, local MCP config, and missing guidelines."""
     skill_rel_path = f"{adapter.skills_dir}/datasheet-extract/SKILL.md"
     review_skill_dir = f"{adapter.skills_dir}/review"
     review_skill_rel_path = f"{review_skill_dir}/SKILL.md"
@@ -267,10 +214,12 @@ def scaffold_project(
     )
     docs_review_dir = project_root / "docs" / "review"
     docs_review_dir.mkdir(parents=True, exist_ok=True)
-    (docs_review_dir / "guidelines.md").write_text(
-        guidelines_tmpl.replace("[Project Name]", project_name),
-        encoding="utf-8",
-    )
+    guidelines_file = docs_review_dir / "guidelines.md"
+    if not guidelines_file.exists():
+        guidelines_file.write_text(
+            guidelines_tmpl.replace("[Project Name]", project_name),
+            encoding="utf-8",
+        )
 
     if adapter.mcp_config_path is not None:
         write_mcp_server_entry(
@@ -279,7 +228,117 @@ def scaffold_project(
             command="prompt2gerber",
         )
 
+    return agent_file
+
+
+def detect_agent(project_root: Path) -> str:
+    """Infer the configured agent adapter in an existing workspace (defaults to `antigravity`)."""
+    checks = [
+        (".cursor/rules/prompt2gerber.mdc", "cursor"),
+        ("CLAUDE.md", "claude"),
+        (".github/copilot-instructions.md", "copilot"),
+        (".windsurfrules", "windsurf"),
+    ]
+    for rel, name in checks:
+        if (project_root / rel).is_file():
+            return name
+    return "antigravity"
+
+
+def scaffold_project(
+    target_dir: Path,
+    agent: str = "antigravity",
+    allow_non_empty: bool = False,
+    fab: str | None = None,
+) -> tuple[Path, Path]:
+    """Scaffold a standalone PCB workspace and agent adapter at `target_dir`.
+
+    Returns `(project_root, agent_file_path)`.
+    """
+    agent_key = agent.lower().strip()
+    if agent_key not in AGENT_ADAPTERS:
+        supported = ", ".join(sorted(AGENT_ADAPTERS))
+        raise ValueError(f"Unsupported agent '{agent}'. Supported agents: {supported}")
+    if fab is not None:
+        get_fabricator_profile(fab)
+
+    project_root = Path(target_dir).resolve()
+    if project_root.exists() and any(project_root.iterdir()) and not allow_non_empty:
+        raise FileExistsError(
+            f"Target directory '{project_root}' already exists and is not empty. "
+            "Use --update to refresh agent tooling in an existing workspace."
+        )
+
+    project_name = project_root.name
+    for subdir in (
+        "libs/symbols",
+        "libs/footprints",
+        "libs/components",
+        "docs",
+        "routing",
+        "fab/gerbers",
+        "fab/reports",
+    ):
+        (project_root / subdir).mkdir(parents=True, exist_ok=True)
+
+    (project_root / ".gitignore").write_text(_PCB_GITIGNORE, encoding="utf-8")
+    (project_root / f"{project_name}.kicad_pro").write_text(
+        json.dumps(_starter_kicad_pro(project_name), indent=2) + "\n",
+        encoding="utf-8",
+    )
+    (project_root / "netlist.json").write_text(
+        json.dumps(_starter_netlist(project_name), indent=2) + "\n",
+        encoding="utf-8",
+    )
+    (project_root / "constraints.json").write_text(
+        json.dumps(_starter_constraints(project_name, fab=fab), indent=2) + "\n",
+        encoding="utf-8",
+    )
+    (project_root / "manifest.json").write_text(
+        json.dumps(_starter_manifest(project_name), indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    agent_file = _write_agent_tooling(project_root, project_name, AGENT_ADAPTERS[agent_key])
     return project_root, agent_file
+
+
+def update_project(
+    target_dir: Path,
+    agent: str | None = None,
+) -> tuple[Path, str, Path]:
+    """Update agent instructions, skills, and local MCP config without touching design files.
+
+    Returns `(project_root, resolved_agent_key, agent_file_path)`.
+    """
+    project_root = Path(target_dir).resolve()
+    if not project_root.is_dir():
+        raise FileNotFoundError(
+            f"Target workspace '{project_root}' does not exist. Use --init to create it."
+        )
+
+    agent_key = (agent if agent is not None else detect_agent(project_root)).lower().strip()
+    if agent_key not in AGENT_ADAPTERS:
+        supported = ", ".join(sorted(AGENT_ADAPTERS))
+        raise ValueError(f"Unsupported agent '{agent_key}'. Supported agents: {supported}")
+
+    for subdir in (
+        "libs/symbols",
+        "libs/footprints",
+        "libs/components",
+        "docs",
+        "routing",
+        "fab/gerbers",
+        "fab/reports",
+    ):
+        (project_root / subdir).mkdir(parents=True, exist_ok=True)
+
+    gitignore_file = project_root / ".gitignore"
+    if not gitignore_file.exists():
+        gitignore_file.write_text(_PCB_GITIGNORE, encoding="utf-8")
+
+    agent_file = _write_agent_tooling(project_root, project_root.name, AGENT_ADAPTERS[agent_key])
+    return project_root, agent_key, agent_file
 
 
 def write_mcp_server_entry(

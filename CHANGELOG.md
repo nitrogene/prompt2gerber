@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.7] - 2026-12-07
 
 ### Added
+- **Non-Destructive Workspace Updater (`--update`):** Added `prompt2gerber --update <dir> [--agent ...]` (with automatic agent detection) to refresh agent instructions, skills (`datasheet-extract`, `review`), and local MCP config without overwriting `netlist.json`, `constraints.json`, `manifest.json`, `*.kicad_pro`, or customized `docs/review/guidelines.md`.
 - **Hierarchical Block-Per-Page Schematic (`sch_layout.py`):** Replaced flat grid schematic output with a hierarchical root sheet + one left-to-right sub-sheet per `functional_block` on KiCad's `2.54 mm` grid, with top power-rail buses, bottom `GND` bus, non-overlapping drop lanes, and `0` KiCad ERC errors/warnings.
 - **Local MCP Server (`prompt2gerber mcp` & `mcp install`):** Added zero-dependency JSON-RPC 2.0 stdio MCP server (`mcp_server.py`) exposing typed `search`, `pins`, `sch_build`, `pcb_build`, and `build` tools, automatic local MCP config generation during `--init` (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`), and `prompt2gerber mcp install --agent ...` for global-config clients.
 - **Hardware Review Skill (`review`):** Packaged a 6-axis hardware audit skill (`SKILL.md`, `review_tool.py`, `guidelines_base.md`) into `--init` templates, pre-initializing `docs/review/guidelines.md` and referencing Tabula Rasa review gates in `agent_instructions.md.tmpl`.
@@ -23,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Courtyard Safety Margin:** `_evaluate()` in `annealer.py` applies a `0.15 mm` minimum courtyard margin to prevent touching-courtyard `courtyards_overlap` DRC violations.
+
+### Removed
+- **Removed `--force` CLI Flag from `--init`:** `--init` strictly requires a new or empty directory; existing workspaces are updated safely via `--update`.
 
 ## [0.1.6] - 2026-12-04
 

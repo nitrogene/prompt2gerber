@@ -38,8 +38,8 @@ prompt2gerber --init NewPCB --agent antigravity
 
 `prompt2gerber` separates the reusable CLI toolchain from the generated PCB workspaces:
 
-1. **Project Scaffolder (`--init <Project> --agent <Agent>`):**
-   Creates a clean, standalone KiCad-compatible PCB workspace (`libs/`, `docs/`, `routing/`, `fab/`, `.gitignore`, JSON contracts, `docs/review/guidelines.md`) along with agent-specific adapter files (e.g., `AGENTS.md` for Antigravity, `CLAUDE.md` for Claude, `.cursor/rules/` for Cursor), the `datasheet-extract` and `review` skills (`review_tool.py`), and local MCP config (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`) when supported.
+1. **Project Scaffolder (`--init <Project> --agent <Agent>` & `--update <Project>`):**
+   Creates a clean, standalone KiCad-compatible PCB workspace (`libs/`, `docs/`, `routing/`, `fab/`, `.gitignore`, JSON contracts, `docs/review/guidelines.md`) along with agent-specific adapter files (e.g., `AGENTS.md` for Antigravity, `CLAUDE.md` for Claude, `.cursor/rules/` for Cursor), the `datasheet-extract` and `review` skills (`review_tool.py`), and local MCP config (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`) when supported. Run `prompt2gerber --update <Project>` later to refresh agent instructions, skills, and local MCP config without touching `netlist.json`, `constraints.json`, `manifest.json`, or KiCad files.
 2. **Two Decoupled CLI Pipelines:**
 
 ```text

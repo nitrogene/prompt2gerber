@@ -24,7 +24,12 @@ from prompt2gerber.kicad.indexer import get_symbol_pins
 from prompt2gerber.llm import generate_and_repair_netlist
 from prompt2gerber.orchestrator import run_full_build, run_generate
 from prompt2gerber.pipeline2 import run_pipeline2
-from prompt2gerber.scaffolder import AGENT_ADAPTERS, install_global_mcp_config, scaffold_project
+from prompt2gerber.scaffolder import (
+    AGENT_ADAPTERS,
+    install_global_mcp_config,
+    scaffold_project,
+    update_project,
+)
 
 app = typer.Typer(
     name="prompt2gerber",
@@ -64,20 +69,20 @@ def main(
             help="Scaffold a new standalone KiCad PCB workspace at the given directory.",
         ),
     ] = None,
+    update: Annotated[
+        Path | None,
+        typer.Option(
+            "--update",
+            help="Update agent instructions, skills, and local MCP config in an existing PCB workspace.",
+        ),
+    ] = None,
     agent: Annotated[
-        str,
+        str | None,
         typer.Option(
             "--agent",
             help=f"Target AI agent adapter ({', '.join(sorted(AGENT_ADAPTERS))}).",
         ),
-    ] = "antigravity",
-    force: Annotated[
-        bool,
-        typer.Option(
-            "--force",
-            help="Overwrite existing files when initializing a non-empty directory.",
-        ),
-    ] = False,
+    ] = None,
     fab: Annotated[
         str | None,
         typer.Option(
@@ -90,15 +95,20 @@ def main(
     if ctx.invoked_subcommand is not None:
         return
 
+    if init is not None and update is not None:
+        typer.echo("Error: --init and --update cannot be used together.", err=True)
+        raise typer.Exit(code=1)
+
     if init is not None:
+        selected_agent = agent or "antigravity"
         try:
-            project_root, agent_file = scaffold_project(init, agent=agent, force=force, fab=fab)
+            project_root, agent_file = scaffold_project(init, agent=selected_agent, fab=fab)
         except (ValueError, FileExistsError) as exc:
             typer.echo(f"Error: {exc}", err=True)
             raise typer.Exit(code=1) from exc
         typer.echo(f"Initialized PCB workspace: {project_root}")
-        typer.echo(f"Agent adapter ({agent}): {agent_file}")
-        adapter = AGENT_ADAPTERS[agent.lower().strip()]
+        typer.echo(f"Agent adapter ({selected_agent}): {agent_file}")
+        adapter = AGENT_ADAPTERS[selected_agent.lower().strip()]
         if adapter.mcp_config_path is not None:
             typer.echo(f"MCP config (local): {project_root / adapter.mcp_config_path}")
         else:
@@ -108,6 +118,24 @@ def main(
             )
         if fab:
             typer.echo(f"Fabricator profile: {fab.lower().strip()}")
+        raise typer.Exit()
+
+    if update is not None:
+        try:
+            project_root, resolved_agent, agent_file = update_project(update, agent=agent)
+        except (ValueError, FileNotFoundError) as exc:
+            typer.echo(f"Error: {exc}", err=True)
+            raise typer.Exit(code=1) from exc
+        typer.echo(f"Updated PCB workspace tooling: {project_root}")
+        typer.echo(f"Agent adapter ({resolved_agent}): {agent_file}")
+        adapter = AGENT_ADAPTERS[resolved_agent]
+        if adapter.mcp_config_path is not None:
+            typer.echo(f"MCP config (local): {project_root / adapter.mcp_config_path}")
+        else:
+            typer.echo(
+                f"Tip: Run 'prompt2gerber mcp install --agent {adapter.name}' "
+                "to register the MCP server globally."
+            )
         raise typer.Exit()
 
     typer.echo(ctx.get_help())

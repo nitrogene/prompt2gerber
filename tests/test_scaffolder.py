@@ -61,7 +61,7 @@ def test_scaffold_project_all_agents(tmp_path: Path, agent: str, expected_rel_pa
 
 
 def test_scaffold_rejects_unknown_agent_and_non_empty_dir(tmp_path: Path) -> None:
-    """Reject unknown agents and non-empty directories unless `--force` is set."""
+    """Reject unknown agents and non-empty directories."""
     with pytest.raises(ValueError, match="Unsupported agent"):
         scaffold_project(tmp_path / "BoardA", agent="unknown-agent")
 
@@ -140,3 +140,29 @@ def test_scaffolded_review_tool_end_to_end(tmp_path: Path) -> None:
     assert not review_file.exists()
     todo_txt = (project_root / "TODO.md").read_text(encoding="utf-8")
     assert "Missing LDO output cap" in todo_txt
+
+
+def test_cli_update_preserves_design_files_and_custom_guidelines(tmp_path: Path) -> None:
+    """`prompt2gerber --update <dir>` refreshes agent/skills without touching design contracts."""
+    target = tmp_path / "ExistingBoard"
+    init_res = runner.invoke(app, ["--init", str(target), "--agent", "claude"])
+    assert init_res.exit_code == 0
+
+    (target / "netlist.json").write_text('{"custom": true}\n', encoding="utf-8")
+    (target / "constraints.json").write_text('{"custom": true}\n', encoding="utf-8")
+    guidelines = target / "docs" / "review" / "guidelines.md"
+    guidelines.write_text("# Custom guidelines\n", encoding="utf-8")
+    (target / "CLAUDE.md").write_text("stale\n", encoding="utf-8")
+
+    # Auto-detects `claude` from CLAUDE.md and preserves custom files
+    upd_res = runner.invoke(app, ["--update", str(target)])
+    assert upd_res.exit_code == 0
+    assert "Agent adapter (claude)" in upd_res.output
+    assert (target / "netlist.json").read_text(encoding="utf-8") == '{"custom": true}\n'
+    assert (target / "constraints.json").read_text(encoding="utf-8") == '{"custom": true}\n'
+    assert guidelines.read_text(encoding="utf-8") == "# Custom guidelines\n"
+    assert "ExistingBoard" in (target / "CLAUDE.md").read_text(encoding="utf-8")
+
+    # Rejects --force CLI flag
+    force_res = runner.invoke(app, ["--init", str(target), "--force"])
+    assert force_res.exit_code != 0
