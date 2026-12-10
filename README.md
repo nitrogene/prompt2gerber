@@ -3,7 +3,7 @@
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![uv](https://img.shields.io/badge/Packaging-uv%20tool-DE5FE9?style=for-the-badge&logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
 [![EDA: KiCad Headless](https://img.shields.io/badge/EDA-KiCad%20Headless-314CB0?style=for-the-badge&logo=kicad&logoColor=white)](https://www.kicad.org/)
-[![Router: Freerouting](https://img.shields.io/badge/Router-Freerouting%20CLI-0E7C7B?style=for-the-badge)](https://freerouting.org/)
+[![Router: FastRoute](https://img.shields.io/badge/Router-FastRoute%20CLI-0E7C7B?style=for-the-badge)](https://github.com/parisxmas/fastroute)
 [![Validation: Pydantic](https://img.shields.io/badge/Schema-Pydantic-E92063?style=for-the-badge&logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
 [![AI Agents](https://img.shields.io/badge/Workflow-AI%20Agents-10A37F?style=for-the-badge)](./AGENTS.md)
 [![Status: Alpha](https://img.shields.io/badge/Status-Alpha-10B981?style=for-the-badge)](./CHANGELOG.md)
@@ -11,7 +11,7 @@
 
 `prompt2gerber` is a Python CLI tool and project scaffolder (distributed via `uv tool`) that turns natural-language hardware prompts into fabrication-ready PCB **Gerber** and **Excellon** drill files for multi-layer boards (including microcontrollers, full schematics, and autorouting).
 
-## Installation & Usage (Planned)
+## Installation & Usage
 
 ```bash
 # Install globally as an isolated CLI tool
@@ -20,7 +20,7 @@ uv tool install prompt2gerber
 # Or in editable mode during development
 uv tool install --editable .
 
-# Verify local environment (kicad-cli, KiCad libraries, Freerouting/JRE)
+# Verify local environment (kicad-cli, KiCad libraries, FastRoute)
 prompt2gerber doctor
 
 # Scaffold a new standalone PCB project tailored for an AI agent
@@ -29,17 +29,29 @@ prompt2gerber --init NewPCB --agent antigravity
 
 ## Platform Support & Prerequisites
 
-* **Target Platforms:** **Windows, macOS, and Linux** — currently **only Windows is operational and verified**; macOS and Linux support (KiCad discovery, portable JRE/router paths, and CI validation) is planned.
-* **KiCad (`kicad-cli` + standard libraries):** Not bundled inside the Python wheel; install locally (on Windows: `winget install KiCad.KiCad`).
-* **Freerouting & JRE:** Managed automatically by `prompt2gerber` (cached portable runtime).
+* **Target Platforms:** **Windows, macOS, and Linux** (tested in multi-OS CI).
+* **KiCad (`kicad-cli` + standard libraries):** Not bundled inside the Python wheel; install locally (Windows: `winget install KiCad.KiCad`, macOS: `brew install --cask kicad`, Linux: package manager).
+* **FastRoute (Rust autorouter):** Managed automatically by `prompt2gerber` (cached portable native binary).
 * Run `prompt2gerber doctor` to validate that all external tools are detected.
+
+## Key Capabilities
+
+* **Multi-Agent Workspace Scaffolder (`--init`, `--update`):** Generates standalone KiCad PCB workspaces with agent adapters (`antigravity`, `claude`, `copilot`, `mistral`, `codex`, `cursor`, `windsurf`), `datasheet-extract` & `review` skills, and local MCP configs. `--update` refreshes agent tooling without touching design contracts.
+* **Component Discovery & Datasheet DB:** Lazy-cached KiCad library index (`search`), O(N) pinout extraction (`pins`), and human-reviewed complex component definitions (`data/components/`, `components sync/datasheet/validate/approve`).
+* **Pipeline 1 — Schematic & ERC (`sch build`, `sch generate`):** Component-group rules (`group_rules.py`), TPS54331 buck compensation sizing (`analog buck`), hierarchical block-per-page `.kicad_sch` layout (`SKiDL`), `kicad-cli sch erc`, and an LLM self-repair loop (`<= 3` retries) syncing `board_hints` to `constraints.json`.
+* **Pipeline 2 — Placement, Routing & Fabrication (`pcb build`, `build`, `generate`):**
+  * Fabricator profiles (`--fab jlcpcb|pcbway|oshpark`) enforcing manufacturer track/clearance/via/edge rules.
+  * Collision-free simulated annealing placer (`annealer.py`, `emc_physics.py`) supporting double-sided placement and custom `outline_polygon_mm` board shapes.
+  * Native `FastRoute` autorouting with differential pairs (`.pairs`), length matching (`.tune`), and `--fast` / `--thorough` presets.
+  * SES metrology, GND stitching vias, `kicad-cli pcb drc`, Gerber RS-274X + Excellon drills, Pick-and-Place CPL, BOM CSV, 3D STEP, SVG previews, `build_report.md`, and hardware `bringup.md` checklist.
+* **Local MCP Server (`prompt2gerber mcp`, `mcp install`):** Zero-dependency JSON-RPC 2.0 stdio server exposing `search`, `pins`, `sch_build`, `pcb_build`, and `build`.
 
 ## Architecture Overview
 
 `prompt2gerber` separates the reusable CLI toolchain from the generated PCB workspaces:
 
 1. **Project Scaffolder (`--init <Project> --agent <Agent>` & `--update <Project>`):**
-   Creates a clean, standalone KiCad-compatible PCB workspace (`libs/`, `docs/`, `routing/`, `fab/`, `.gitignore`, JSON contracts, `docs/review/guidelines.md`) along with agent-specific adapter files (e.g., `AGENTS.md` for Antigravity, `CLAUDE.md` for Claude, `.cursor/rules/` for Cursor), the `datasheet-extract` and `review` skills (`review_tool.py`), and local MCP config (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`) when supported. Run `prompt2gerber --update <Project>` later to refresh agent instructions, skills, and local MCP config without touching `netlist.json`, `constraints.json`, `manifest.json`, or KiCad files.
+   Creates a clean, standalone KiCad-compatible PCB workspace (`libs/`, `docs/`, `routing/`, `fab/`, `.gitignore`, JSON contracts, `docs/review/guidelines.md`) along with agent-specific adapter files (e.g., `AGENTS.md` for Antigravity, `CLAUDE.md` for Claude, `.cursor/rules/` for Cursor), the `datasheet-extract` and `review` skills (`review_tool.py`), and local MCP config (`.mcp.json`, `.cursor/mcp.json`, `.github/mcp.json`) when supported. Run `prompt2gerber --update <Project>` later to refresh agent instructions, skills, and local MCP config without touching `netlist.json`, `constraints.json`, `manifest.json`, or KiCad files.
 2. **Two Decoupled CLI Pipelines:**
 
 ```text
@@ -50,11 +62,11 @@ User Prompt
                │
                ▼
    Pipeline 1: netlist.json ──► KiCad Schematic (.kicad_sch) + ERC
-               │                 (skidl / ato validation + analog sizing helpers like buck-compensation)
+               │                 (SKiDL + component-group validation + analog sizing helpers like buck-compensation)
                ▼
    Pipeline 2: Schematic + constraints.json / manifest.json
                ──► KiCad PCB (.kicad_pcb)
-               ──► EMC Simulated Annealing Placer + Freerouting CLI + DSN Metrology + Stitching
+               ──► EMC Simulated Annealing Placer + FastRoute CLI + DSN Metrology + Stitching
                ──► Gerber / Excellon + DRC + SVG/PNG
 ```
 
@@ -65,7 +77,7 @@ User Prompt
   * `netlist.json` builds on `bom.schema.json` + `semantics.schema.json` (designators, MPN/LCSC, `power_rails`, `functional_blocks`) and adds explicit `nets` connectivity.
   * Pipeline 2 consumes `constraints.json` (`board`, `anchors`, `keepout_zones`, `net_classes`, `plane_nets`) and `manifest.json` (`packages`, `placement_constraints`, `rigid_groups`, `cem_target`), directly compatible with the placement/EMC/routing engines ported from `../OBD2`.
 * **Reusable Algorithmic Engines + KiCad CLI Adapter:**
-  * Core engines ported from `../OBD2` (`pcb-placer` simulated annealing & `emc_physics`, `freerouting` JRE/DSN patcher/CLI runner, `pcb-synthesizer` closed-loop & `dsn_metrics`, `pcb-stitcher`, `pcb-dfm`, `buck-compensation`, `ratio-solver`) remain pure, EDA-agnostic Python modules.
+  * Core engines ported from `../OBD2` (`pcb-placer` simulated annealing & `emc_physics`, `freerouting` FastRoute runner & DSN patcher, `pcb-synthesizer` closed-loop & `dsn_metrics`, `pcb-stitcher`, `buck-compensation`) remain pure, EDA-agnostic Python modules.
   * All KiCad interactions (`kicad-cli`, schematic/PCB generation, DSN/SES exchange, ERC/DRC, Gerber export) are isolated in a dedicated `kicad/` adapter module — replacing the legacy EasyEDA bridge.
 * **Component Library Strategy:**
   * Standard KiCad libraries for common/simple parts.
@@ -79,7 +91,7 @@ prompt2gerber/
 ├── pyproject.toml
 ├── AGENTS.md
 ├── README.md
-├── ROADMAP.md
+├── TODO.md
 ├── src/prompt2gerber/
 │   ├── cli/                     # Typer CLI entry point (--init, pipeline, mcp commands)
 │   ├── mcp_server.py            # Local JSON-RPC 2.0 stdio MCP server (`prompt2gerber mcp`)
@@ -95,7 +107,7 @@ prompt2gerber/
 
 `prompt2gerber` ships a zero-dependency JSON-RPC 2.0 stdio MCP server (`prompt2gerber mcp`) exposing `search`, `pins`, `sch_build`, `pcb_build`, and `build`:
 
-* **Project-local agents (`claude`, `cursor`, `copilot`):** `--init` automatically creates `.mcp.json`, `.cursor/mcp.json`, or `.vscode/mcp.json`.
+* **Project-local agents (`claude`, `cursor`, `copilot`):** `--init` automatically creates `.mcp.json`, `.cursor/mcp.json`, or `.github/mcp.json`.
 * **Global-config agents (`antigravity`, `windsurf`, etc.):** Register the server once with:
 
 ```bash
@@ -108,7 +120,7 @@ See [docs/prompt-examples.md](docs/prompt-examples.md) for concise, intent-first
 
 ## Project Status
 
-Active Alpha release (all core Steps 1–6 completed). See [CHANGELOG.md](CHANGELOG.md) for release notes and [ROADMAP.md](ROADMAP.md) for the architecture milestones.
+Active Alpha release (all core Steps 1–6 completed). See [CHANGELOG.md](CHANGELOG.md) for release notes and [TODO.md](TODO.md) for open backlog items.
 
 ## License
 

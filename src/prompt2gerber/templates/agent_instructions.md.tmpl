@@ -31,8 +31,12 @@ This standalone KiCad PCB workspace was initialized by `prompt2gerber` for `{age
 3. **Compile Schematic & Verify ERC (Pipeline 1):**
    - Run `prompt2gerber sch build .`
    - If ERC reports errors, fix `netlist.json` and re-run until `ERC: PASS`.
-   - **Mandatory Human Review (Schematic & BOM):** Follow `{review_skill_rel_path}` (Tabula Rasa 6-axis hardware audit against `netlist.json`, `constraints.json`, datasheets, and `fab/reports/*.svg`), summarize the BOM, key power/signal connections, and mechanical placement, and **wait for explicit user approval** before running Pipeline 2.
+   - **Mandatory Human Review (Schematic & BOM):** Summarize the BOM, key power/signal connections, and mechanical placement (alongside `fab/reports/*.svg`), and **wait for explicit user approval** before running Pipeline 2.
 4. **Layout, Route & Export Gerbers (Pipeline 2):**
    - Only after schematic approval, run `prompt2gerber pcb build .` (or `prompt2gerber build .` to regenerate everything + `build_report.md`).
    - Verify `DRC: PASS` (`violations=0`, `unconnected=0`) and review `fab/reports/build_report.md`.
-   - **Mandatory Human Review (PCB & Gerbers):** Follow `{review_skill_rel_path}` to audit `fab/reports/build_report.md` and the SVG layer previews (`fab/reports/*.svg`), present findings to the user, and **wait for explicit sign-off** before considering the Gerbers ready for fabrication.
+   - **Mandatory Human Review (PCB & Gerbers):** Summarize `fab/reports/build_report.md` and the SVG layer previews (`fab/reports/*.svg`), and **wait for explicit sign-off** before considering the Gerbers ready for fabrication.
+
+## On-Demand Technical Audit
+
+- For an independent hardware audit, PR review, or when the user explicitly requests a design review, follow `{review_skill_rel_path}`.

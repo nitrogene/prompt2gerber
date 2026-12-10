@@ -35,8 +35,8 @@ AGENT_ADAPTERS: dict[str, AgentAdapter] = {
     "copilot": AgentAdapter(
         name="copilot",
         relative_path=".github/copilot-instructions.md",
-        mcp_config_path=".vscode/mcp.json",
-        mcp_config_key="servers",
+        mcp_config_path=".github/mcp.json",
+        mcp_config_key="mcpServers",
     ),
     "mistral": AgentAdapter(name="mistral", relative_path="AGENTS.md"),
     "codex": AgentAdapter(name="codex", relative_path="AGENTS.md"),

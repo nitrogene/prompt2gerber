@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Copilot Local MCP Config:** Migrated `copilot` project-local MCP config in `scaffolder.py` from `.vscode/mcp.json` (`servers`) to `.github/mcp.json` (`mcpServers`).
+- **On-Demand Review Skill:** Moved the `review` skill reference in `agent_instructions.md.tmpl` out of the mandatory `sch build` / `pcb build` steps into an on-demand audit section.
+- **Documentation Cleanup:** Consolidated implemented features into `README.md`, pruned completed items from `TODO.md`, updated `pyproject.toml` metadata, and removed `ROADMAP.md`.
+
 ## [0.1.7] - 2026-12-07
 
 ### Added
