@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from prompt2gerber.engines.fanout import PreFanoutPlan, compute_pre_fanout, snapshot_with_placement
 from prompt2gerber.engines.freerouting.dsn_metrics import SesMetrologyReport, analyze_ses_file
 from prompt2gerber.engines.freerouting.dsn_patcher import patch_dsn_file
 from prompt2gerber.engines.freerouting.router import (
@@ -21,10 +22,12 @@ from prompt2gerber.engines.placer import PlacementResult, place_board
 from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
 from prompt2gerber.engines.stitcher import compute_stitching_vias
 from prompt2gerber.fabricators import apply_fabricator_profile, resolve_layer_heights_mm
+from prompt2gerber.migration_audit import audit_workspace_migration
 from prompt2gerber.kicad.pcb_adapter import (
     DrcReport,
     add_stitching_vias,
     apply_placement,
+    apply_pre_fanout,
     build_pcb_from_netlist,
     export_assembly_and_step,
     export_dsn,
@@ -60,12 +63,12 @@ class Pipeline2Result:
 
 def run_pipeline2(
     workspace_dir: Path,
-    place_iterations: int = 1500,
-    route_passes: int = 10,
+    place_iterations: int = 4000,
+    route_passes: int = 20,
     layout_retries: int = 3,
     fab: str | None = None,
     export_svg: bool = True,
-    multi_start: int | None = None,
+    multi_start: int | None = 4,
     max_time_sec: int | None = None,
     max_bend_angle: int | None = 45,
     allow_bottom_passives: bool = False,
@@ -97,6 +100,9 @@ def run_pipeline2(
     )
 
     project_name = netlist.project or ws.name
+    for item in audit_workspace_migration(ws):
+        if item.severity == "warn":
+            _emit(f"[Hint] ({item.code}) {item.message}")
     pcb_file = ws / f"{project_name}.kicad_pcb"
     dsn_file = ws / "routing" / f"{project_name}.dsn"
     ses_file = ws / "routing" / f"{project_name}.ses"
@@ -145,6 +151,8 @@ def run_pipeline2(
 
     routing_margin = 0.0
     extra_margins_mm: dict[str, float] = {}
+    has_pre_fanout = False
+    best_fanout_plan: PreFanoutPlan | None = None
 
     for attempt in range(attempts):
         _emit(
@@ -188,6 +196,22 @@ def run_pipeline2(
 
         apply_placement(pcb_file, placement.placements)
 
+        placed_snapshot = snapshot_with_placement(snapshot, placement.placements)
+        fanout_plan = compute_pre_fanout(placed_snapshot, constraints)
+        if fanout_plan.stubs or fanout_plan.vias or has_pre_fanout:
+            apply_pre_fanout(
+                pcb_file,
+                [asdict(s) for s in fanout_plan.stubs],
+                [asdict(v) for v in fanout_plan.vias],
+                clear_existing=has_pre_fanout,
+            )
+            has_pre_fanout = bool(fanout_plan.stubs or fanout_plan.vias)
+            if fanout_plan.vias:
+                _emit(
+                    f"      Pre-fanout: {len(fanout_plan.stubs)} stub(s), "
+                    f"{len(fanout_plan.vias)} locked via(s)"
+                )
+
         _emit(
             f"[3/5] Attempt {attempt + 1}/{attempts}: Routing with FastRoute "
             f"(max_passes={route_passes})..."
@@ -229,6 +253,7 @@ def run_pipeline2(
             best_rank = rank
             best_attempt = attempt
             best_ses_bytes = ses_file.read_bytes() if ses_file.is_file() else None
+            best_fanout_plan = fanout_plan
 
         if unrouted == 0 and placement.overlaps == 0:
             break
@@ -289,6 +314,15 @@ def run_pipeline2(
     routing_metrics = best_metrics
     if best_attempt != attempts - 1 and best_rank[0] != 0:
         apply_placement(pcb_file, placement.placements)
+        if best_fanout_plan is not None and (
+            best_fanout_plan.stubs or best_fanout_plan.vias or has_pre_fanout
+        ):
+            apply_pre_fanout(
+                pcb_file,
+                [asdict(s) for s in best_fanout_plan.stubs],
+                [asdict(v) for v in best_fanout_plan.vias],
+                clear_existing=has_pre_fanout,
+            )
         if best_ses_bytes is not None:
             ses_file.write_bytes(best_ses_bytes)
 

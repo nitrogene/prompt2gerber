@@ -673,8 +673,8 @@ def test_export_gerbers_skips_svg_when_disabled(tmp_path: Path) -> None:
     assert subcmds == ["gerbers", "drill"]
 
 
-def test_cli_fast_and_thorough_presets(tmp_path: Path) -> None:
-    """`pcb build` applies `--fast` / `--thorough` presets and rejects combining both."""
+def test_cli_default_build_preset(tmp_path: Path) -> None:
+    """`pcb build` uses thorough defaults and allows overriding iterations/passes."""
     from typer.testing import CliRunner
 
     from prompt2gerber.cli import app
@@ -685,10 +685,6 @@ def test_cli_fast_and_thorough_presets(tmp_path: Path) -> None:
     runner = CliRunner()
     ws = tmp_path / "ws"
     ws.mkdir()
-
-    res_conflict = runner.invoke(app, ["pcb", "build", str(ws), "--fast", "--thorough"])
-    assert res_conflict.exit_code == 1
-    assert "Cannot combine --fast and --thorough" in res_conflict.output
 
     dummy_result = Pipeline2Result(
         workspace=ws,
@@ -706,18 +702,8 @@ def test_cli_fast_and_thorough_presets(tmp_path: Path) -> None:
     )
 
     with patch("prompt2gerber.cli.run_pipeline2", return_value=dummy_result) as mock_p2:
-        res_fast = runner.invoke(app, ["pcb", "build", str(ws), "--fast"])
-        assert res_fast.exit_code == 0, res_fast.output
-        assert mock_p2.call_args.kwargs["place_iterations"] == 400
-        assert mock_p2.call_args.kwargs["route_passes"] == 4
-        assert mock_p2.call_args.kwargs["layout_retries"] == 1
-        assert mock_p2.call_args.kwargs["export_svg"] is False
-        assert mock_p2.call_args.kwargs["multi_start"] == 1
-        assert mock_p2.call_args.kwargs["max_time_sec"] == 30
-        assert mock_p2.call_args.kwargs["max_bend_angle"] is None
-
-        res_thorough = runner.invoke(app, ["pcb", "build", str(ws), "--thorough"])
-        assert res_thorough.exit_code == 0, res_thorough.output
+        res_default = runner.invoke(app, ["pcb", "build", str(ws)])
+        assert res_default.exit_code == 0, res_default.output
         assert mock_p2.call_args.kwargs["place_iterations"] == 4000
         assert mock_p2.call_args.kwargs["route_passes"] == 20
         assert mock_p2.call_args.kwargs["layout_retries"] == 3
@@ -725,6 +711,11 @@ def test_cli_fast_and_thorough_presets(tmp_path: Path) -> None:
         assert mock_p2.call_args.kwargs["multi_start"] == 4
         assert mock_p2.call_args.kwargs["max_time_sec"] is None
         assert mock_p2.call_args.kwargs["max_bend_angle"] == 45
+
+        res_custom = runner.invoke(app, ["pcb", "build", str(ws), "--iterations", "800", "--passes", "6"])
+        assert res_custom.exit_code == 0, res_custom.output
+        assert mock_p2.call_args.kwargs["place_iterations"] == 800
+        assert mock_p2.call_args.kwargs["route_passes"] == 6
 
 
 def test_find_fixed_constraint_conflicts_allows_colocated_mounting_hole_anchor() -> None:

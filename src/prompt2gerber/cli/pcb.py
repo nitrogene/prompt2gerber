@@ -45,14 +45,6 @@ def pcb_build(
         str | None,
         typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
     ] = None,
-    fast: Annotated[
-        bool,
-        typer.Option("--fast", help="Fast iteration preset (400 iters, 4 passes, 1 retry, skip SVG)."),
-    ] = False,
-    thorough: Annotated[
-        bool,
-        typer.Option("--thorough", help="Thorough preset (4000 iters, 20 passes, 3 retries)."),
-    ] = False,
     double_sided: Annotated[
         bool,
         typer.Option(
@@ -66,8 +58,6 @@ def pcb_build(
 
     eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
         resolve_build_preset(
-            fast=fast,
-            thorough=thorough,
             iterations=iterations,
             passes=passes,
             layout_retries=layout_retries,
@@ -173,7 +163,7 @@ def pcb_build(
             f"CPL={res.cpl_file.name if res.cpl_file else 'N/A'}, "
             f"STEP={res.step_file.name if res.step_file else 'N/A'}"
         )
-    typer.echo(f"Preview   : {res.svg_preview or 'skipped (--fast)'}")
+    typer.echo(f"Preview   : {res.svg_preview or 'none'}")
 
     if not res.drc.ok:
         raise typer.Exit(code=1)

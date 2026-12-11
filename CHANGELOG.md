@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-11
+
+### Added
+- **Deterministic Pre-Fanout (`fanout.py`):** Added `compute_pre_fanout()`, `snapshot_with_placement()`, and `apply_pre_fanout()` in `pcb_adapter.py` / `pipeline2.py` to inject short locked copper stubs and through-hole vias (plus via-in-pad on large thermal pads) for SMD `plane_nets` pads before Specctra DSN export.
+- **Richer Specctra DSN Rule Patching (`dsn_patcher.py`):** Added per-`net_class` via padstack injection (`via_diameter_mm`, `via_drill_mm` -> `(use_via ...)` + `(padstack ...)`) and layer restrictions (`layers` / `allowed_layers` -> `(use_layer ...)`).
+- **Workspace Version Marker, Changelog & Migration Audit (`--update`):** Added `.prompt2gerber-version` tracking in `--init` / `--update`, packaged `CHANGELOG.md`, and added `migration_audit.py` to print relevant changelog sections before an actionable workspace audit (`missing_fabricator_profile`, `missing_differential_pairs`, `missing_test_points`, 4+ layer `net_classes` hints) in `--update` and `[Hint]` diagnostics in `pcb build`.
+
+### Fixed
+- **KiCad 10 Track/Via Deletion & JSON Parsing:** Replaced `board.Remove()` with `board.Delete()` in `_PCBNEW_PRE_FANOUT_SCRIPT` and `_PCBNEW_REPAIR_DRC_SCRIPT` to avoid SWIG memory-leak stdout noise, and hardened `_run_kicad_python()` JSON line parsing.
+
+### Changed
+- **Removed `--thorough` / `--fast` CLI Flags; Thorough Settings Now Default:** Promoted `4000` placement iterations, `20` FastRoute passes, `3` retries, and `multi_start=4` to the default build configuration in `resolve_build_preset()` and `run_pipeline2()`, and removed `--thorough` and `--fast` from `pcb build`, `build`, and `generate`.
+
 ## [0.1.8] - 2026-12-11
 
 ### Added

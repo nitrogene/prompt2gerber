@@ -21,7 +21,14 @@ from prompt2gerber.doctor import run_doctor
 from prompt2gerber.engines.freerouting.fastroute_manager import clean_runtime_cache
 from prompt2gerber.history import append_build_history
 from prompt2gerber.kicad.indexer import get_symbol_pins
+from prompt2gerber import __version__
 from prompt2gerber.llm import generate_and_repair_netlist
+from prompt2gerber.migration_audit import (
+    audit_workspace_migration,
+    extract_relevant_changelog,
+    format_update_report,
+    read_workspace_tool_version,
+)
 from prompt2gerber.orchestrator import run_full_build, run_generate
 from prompt2gerber.pipeline2 import run_pipeline2
 from prompt2gerber.scaffolder import (
@@ -121,6 +128,7 @@ def main(
         raise typer.Exit()
 
     if update is not None:
+        previous_version = read_workspace_tool_version(update)
         try:
             project_root, resolved_agent, agent_file = update_project(update, agent=agent)
         except (ValueError, FileNotFoundError) as exc:
@@ -136,6 +144,10 @@ def main(
                 f"Tip: Run 'prompt2gerber mcp install --agent {adapter.name}' "
                 "to register the MCP server globally."
             )
+        changelog_excerpt = extract_relevant_changelog(previous_version, __version__)
+        audit_items = audit_workspace_migration(project_root)
+        typer.echo("")
+        typer.echo(format_update_report(previous_version, __version__, changelog_excerpt, audit_items))
         raise typer.Exit()
 
     typer.echo(ctx.get_help())
@@ -189,14 +201,6 @@ def build(
         str | None,
         typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
     ] = None,
-    fast: Annotated[
-        bool,
-        typer.Option("--fast", help="Fast iteration preset (400 iters, 4 passes, 1 retry, skip SVG)."),
-    ] = False,
-    thorough: Annotated[
-        bool,
-        typer.Option("--thorough", help="Thorough preset (4000 iters, 20 passes, 3 retries)."),
-    ] = False,
     double_sided: Annotated[
         bool,
         typer.Option(
@@ -208,8 +212,6 @@ def build(
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report."""
     eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
         resolve_build_preset(
-            fast=fast,
-            thorough=thorough,
             iterations=iterations,
             passes=passes,
         )
@@ -285,14 +287,6 @@ def generate(
         str | None,
         typer.Option("--fab", help="Target PCB fabricator profile (jlcpcb, pcbway, oshpark)."),
     ] = None,
-    fast: Annotated[
-        bool,
-        typer.Option("--fast", help="Fast iteration preset (400 iters, 4 passes, 1 retry, skip SVG)."),
-    ] = False,
-    thorough: Annotated[
-        bool,
-        typer.Option("--thorough", help="Thorough preset (4000 iters, 20 passes, 3 retries)."),
-    ] = False,
     double_sided: Annotated[
         bool,
         typer.Option(
@@ -304,8 +298,6 @@ def generate(
     """End-to-end headless flow: Prompt -> netlist.json -> Pipeline 1 -> Pipeline 2 -> Gerbers."""
     eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
         resolve_build_preset(
-            fast=fast,
-            thorough=thorough,
             iterations=iterations,
             passes=passes,
         )

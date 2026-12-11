@@ -1,0 +1,243 @@
+"""Unit tests for deterministic pre-fanout engine and Pipeline 2 integration."""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from unittest.mock import patch
+
+from prompt2gerber.engines.fanout import (
+    compute_pre_fanout,
+    snapshot_with_placement,
+)
+from prompt2gerber.engines.placer import (
+    BoardGeometrySnapshot,
+    ComponentGeometry,
+    PadGeometry,
+)
+from prompt2gerber.kicad.pcb_adapter import DrcReport, apply_pre_fanout
+from prompt2gerber.pipeline2 import run_pipeline2
+from prompt2gerber.scaffolder import scaffold_project
+from prompt2gerber.schemas import BoardConstraints
+
+
+def _base_constraints(layers: int = 2, plane_nets: list[str] | None = None) -> BoardConstraints:
+    return BoardConstraints.model_validate(
+        {
+            "project": "FanoutTest",
+            "version": "0.1.0",
+            "board": {"width_mm": 40.0, "height_mm": 30.0, "layers": layers},
+            "plane_nets": plane_nets if plane_nets is not None else ["GND"],
+        }
+    )
+
+
+def test_compute_pre_fanout_qfn_and_skips_tht() -> None:
+    """SMD GND pads get stubs+vias, EPAD gets via-in-pad, and THT pads are skipped."""
+    qfn_pads = [
+        PadGeometry("1", "SIG1", 17.0, 14.0, -3.0, -1.0, 0.35, 0.8),
+        PadGeometry("2", "GND", 17.0, 15.0, -3.0, 0.0, 0.35, 0.8),
+        PadGeometry("3", "SIG2", 17.0, 16.0, -3.0, 1.0, 0.35, 0.8),
+        PadGeometry("4", "GND", 23.0, 15.0, 3.0, 0.0, 0.35, 0.8),
+        # Large exposed thermal pad
+        PadGeometry("EP", "GND", 20.0, 15.0, 0.0, 0.0, 3.0, 3.0),
+    ]
+    tht_pads = [
+        PadGeometry("1", "GND", 5.0, 15.0, 0.0, 0.0, 1.7, 1.7, drill_mm=1.0),
+        PadGeometry("2", "VCC", 7.54, 15.0, 2.54, 0.0, 1.7, 1.7, drill_mm=1.0),
+    ]
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-11T00:00:00Z",
+        components_count=2,
+        pads_count=7,
+        nets_count=4,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "U1": ComponentGeometry("U1", "U1", "Package_DFN_QFN:QFN-16", 20.0, 15.0, 0.0, 1, False, pads=qfn_pads),
+            "J1": ComponentGeometry("J1", "J1", "Connector_PinHeader:PinHeader_1x02", 5.0, 15.0, 0.0, 1, True, pads=tht_pads),
+        },
+        nets={},
+    )
+
+    plan = compute_pre_fanout(snapshot, _base_constraints(layers=2))
+    # 2 perimeter GND pads get stubs+vias, 1 EPAD gets via-in-pad (no stub), THT J1 skipped
+    assert len(plan.vias) == 3
+    assert len(plan.stubs) == 2
+    assert plan.skipped_pads == 0
+    assert any(math.isclose(v.x_mm, 20.0, abs_tol=1e-3) and math.isclose(v.y_mm, 15.0, abs_tol=1e-3) for v in plan.vias)
+    # Perimeter left pad (17, 15) should fan out to the left (< 17)
+    left_stub = next(s for s in plan.stubs if math.isclose(s.x1_mm, 17.0, abs_tol=1e-3))
+    assert left_stub.x2_mm < 17.0
+    # Perimeter right pad (23, 15) should fan out to the right (> 23)
+    right_stub = next(s for s in plan.stubs if math.isclose(s.x1_mm, 23.0, abs_tol=1e-3))
+    assert right_stub.x2_mm > 23.0
+
+
+def test_compute_pre_fanout_4layer_multiple_planes() -> None:
+    """4-layer boards fan out all declared `plane_nets`; 2-layer boards only fan out primary plane."""
+    pads = [
+        PadGeometry("1", "GND", 19.0, 15.0, -1.0, 0.0, 0.8, 0.9),
+        PadGeometry("2", "3V3", 21.0, 15.0, 1.0, 0.0, 0.8, 0.9),
+    ]
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-11T00:00:00Z",
+        components_count=1,
+        pads_count=2,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "C1": ComponentGeometry("C1", "C1", "Capacitor_SMD:C_0603", 20.0, 15.0, 0.0, 1, False, pads=pads),
+        },
+        nets={},
+    )
+
+    plan_2l = compute_pre_fanout(snapshot, _base_constraints(layers=2, plane_nets=["3V3", "GND"]))
+    assert {v.net_name for v in plan_2l.vias} == {"3V3"}  # sorted(plane_nets)[0]
+
+    plan_4l = compute_pre_fanout(snapshot, _base_constraints(layers=4, plane_nets=["3V3", "GND"]))
+    assert {v.net_name for v in plan_4l.vias} == {"3V3", "GND"}
+
+
+def test_compute_pre_fanout_respects_keepouts_and_edges() -> None:
+    """Fanout avoids keepout zones and board edges."""
+    pads = [
+        PadGeometry("1", "GND", 1.0, 15.0, -1.0, 0.0, 0.8, 0.9),
+        PadGeometry("2", "SIG", 3.0, 15.0, 1.0, 0.0, 0.8, 0.9),
+    ]
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-11T00:00:00Z",
+        components_count=1,
+        pads_count=2,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "C1": ComponentGeometry("C1", "C1", "Capacitor_SMD:C_0603", 2.0, 15.0, 0.0, 1, False, pads=pads),
+        },
+        nets={},
+        keepout_rects=[(0.0, 10.0, 1.2, 20.0)],
+    )
+
+    plan = compute_pre_fanout(snapshot, _base_constraints(layers=2))
+    assert len(plan.vias) == 1
+    via = plan.vias[0]
+    # Must not fan out left into edge/keepout (x <= 1.2)
+    assert via.x_mm >= 0.8
+    assert not (0.0 <= via.x_mm <= 1.2 and 10.0 <= via.y_mm <= 20.0)
+
+
+def test_snapshot_with_placement_rotates_and_flips() -> None:
+    """`snapshot_with_placement` transforms pad positions for rotation and bottom-side flip."""
+    pad = PadGeometry("1", "GND", 1.0, 0.0, 1.0, 2.0, 0.8, 0.8)
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-11T00:00:00Z",
+        components_count=1,
+        pads_count=1,
+        nets_count=1,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={"C1": ComponentGeometry("C1", "C1", "C_0603", 0.0, 0.0, 0.0, 1, False, pads=[pad])},
+        nets={},
+    )
+    updated = snapshot_with_placement(
+        snapshot,
+        {"C1": {"x_mm": 10.0, "y_mm": 20.0, "rot_deg": 90.0, "side": "bottom"}},
+    )
+    comp = updated.components["C1"]
+    assert comp.layer == 2
+    assert math.isclose(comp.pads[0].x_mm, 12.0, abs_tol=1e-4)
+    assert math.isclose(comp.pads[0].y_mm, 21.0, abs_tol=1e-4)
+
+
+def test_apply_pre_fanout_calls_kicad_python(tmp_path: Path) -> None:
+    """`apply_pre_fanout` dispatches stubs and vias to `_run_kicad_python`."""
+    pcb = tmp_path / "board.kicad_pcb"
+    pcb.write_text("(kicad_pcb)", encoding="utf-8")
+
+    assert apply_pre_fanout(pcb, [], [], clear_existing=False) == (0, 0)
+
+    with (
+        patch("prompt2gerber.kicad.pcb_adapter._require_kicad_tools", return_value=(Path("cli"), Path("py"), Path("fp"))),
+        patch("prompt2gerber.kicad.pcb_adapter._run_kicad_python", return_value={"added_stubs": 1, "added_vias": 1}) as mock_run,
+    ):
+        res = apply_pre_fanout(
+            pcb,
+            [{"x1_mm": 10.0, "y1_mm": 10.0, "x2_mm": 10.8, "y2_mm": 10.0, "width_mm": 0.25, "layer": 1, "net_name": "GND"}],
+            [{"x_mm": 10.8, "y_mm": 10.0, "net_name": "GND", "drill_mm": 0.3, "diameter_mm": 0.6}],
+            clear_existing=True,
+        )
+    assert res == (1, 1)
+    payload = mock_run.call_args.args[2]
+    assert payload["clear_existing"] is True
+    assert len(payload["stubs"]) == 1
+    assert len(payload["vias"]) == 1
+
+
+def test_run_pipeline2_injects_pre_fanout_before_dsn(tmp_path: Path) -> None:
+    """`run_pipeline2` runs `apply_pre_fanout` before `export_dsn` when SMD GND pads exist."""
+    ws, _ = scaffold_project(tmp_path / "FanoutPCB", agent="claude")
+    pcb_file = ws / "FanoutPCB.kicad_pcb"
+    dsn_file = ws / "routing" / "FanoutPCB.dsn"
+
+    fake_snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-11T00:00:00Z",
+        components_count=2,
+        pads_count=4,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "R1": ComponentGeometry(
+                "R1", "R1", "R_0603", 10.0, 10.0, 0.0, 1, False,
+                pads=[
+                    PadGeometry("1", "SIG", 9.2, 10.0, -0.8, 0.0, 0.8, 0.9),
+                    PadGeometry("2", "GND", 10.8, 10.0, 0.8, 0.0, 0.8, 0.9),
+                ],
+            ),
+            "D1": ComponentGeometry(
+                "D1", "D1", "LED_0603", 20.0, 10.0, 0.0, 1, False,
+                pads=[
+                    PadGeometry("1", "SIG", 19.2, 10.0, -0.8, 0.0, 0.8, 0.9),
+                    PadGeometry("2", "GND", 20.8, 10.0, 0.8, 0.0, 0.8, 0.9),
+                ],
+            ),
+        },
+        nets={"SIG": [("R1", "1"), ("D1", "1")], "GND": [("R1", "2"), ("D1", "2")]},
+    )
+
+    call_order: list[str] = []
+
+    def _spy_fanout(*_args, **_kwargs):
+        call_order.append("apply_pre_fanout")
+        return (2, 2)
+
+    def _spy_dsn(*_args, **_kwargs):
+        call_order.append("export_dsn")
+        return dsn_file
+
+    class _FakeRunner:
+        def __init__(self, dsn_path: Path, ses_path: Path, **_kwargs) -> None:
+            self.ses_path = ses_path
+
+        def run(self) -> dict:
+            self.ses_path.parent.mkdir(parents=True, exist_ok=True)
+            self.ses_path.write_text("(session FanoutPCB)", encoding="utf-8")
+            return {"success": True, "unrouted_items": 0, "violations": 0, "summary": "100% routed"}
+
+    drc_report = DrcReport(ok=True, violations_count=0, unconnected_count=0, raw_report_path=ws / "fab" / "reports" / "drc.json")
+
+    with (
+        patch("prompt2gerber.pipeline2.build_pcb_from_netlist", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.extract_board_geometry", return_value=fake_snapshot),
+        patch("prompt2gerber.pipeline2.apply_placement", return_value=2),
+        patch("prompt2gerber.pipeline2.apply_pre_fanout", side_effect=_spy_fanout),
+        patch("prompt2gerber.pipeline2.export_dsn", side_effect=_spy_dsn),
+        patch("prompt2gerber.pipeline2.patch_dsn_file", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.FastRouteRunner", _FakeRunner),
+        patch("prompt2gerber.pipeline2.import_ses", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.add_stitching_vias", return_value=2),
+        patch("prompt2gerber.pipeline2.run_drc", return_value=drc_report),
+        patch("prompt2gerber.pipeline2.export_gerbers_and_previews", return_value=([], [], None)),
+        patch("prompt2gerber.pipeline2.export_assembly_and_step", return_value=(None, None, None)),
+    ):
+        res = run_pipeline2(ws, place_iterations=200, route_passes=2)
+
+    assert res.drc.ok is True
+    assert call_order == ["apply_pre_fanout", "export_dsn"]

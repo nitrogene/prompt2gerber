@@ -5,7 +5,7 @@ This standalone KiCad PCB workspace was initialized by `prompt2gerber` for `{age
 ## Workspace Layout
 
 - `netlist.json`: **LLM-owned electrical contract** (BOM, `power_rails`, `functional_blocks`, pin-to-pin `nets`, and optional `board_hints`).
-- `constraints.json`: Physical board geometry (`width_mm`, `height_mm`, `layers`, `mounting_holes`), locked `anchors`, `keepout_zones`, `plane_nets`, and `net_classes`.
+- `constraints.json`: Physical board geometry (`width_mm`, `height_mm`, `layers`, `mounting_holes`), locked `anchors`, `keepout_zones`, `plane_nets`, `net_classes`, `differential_pairs`, `length_matching_groups`, and `no_neckdown_classes`.
 - `manifest.json`: IPC-7351 package dimensions, `rigid_groups`, and EMC placement targets.
 - `libs/`: Project-local KiCad symbols (`libs/symbols/`), footprints (`libs/footprints/`), and complex component JSON overrides (`libs/components/`).
 - `docs/`: Datasheets, design notes, and review artifacts.
@@ -22,7 +22,8 @@ This standalone KiCad PCB workspace was initialized by `prompt2gerber` for `{age
    - For TPS54331 buck compensation sizing, run `prompt2gerber analog buck --vout ... --cout ... --iomax ...`.
 2. **Author `netlist.json` & Mechanical `constraints.json` (Strict Boundary):**
    - **Choose a PCB Fabricator (Mandatory):** Ensure `fabricator_profile` is set in `constraints.json` (`"jlcpcb"`, `"pcbway"`, or `"oshpark"`). If not already specified via `--fab`, ask the user which fabricator they target before running Pipeline 2 so manufacturer-specific track/clearance/via/edge rules are enforced.
-   - Only generate or edit `netlist.json` (and `constraints.json` for `fabricator_profile`, board dimensions, `outline_polygon_mm`, mounting holes, `net_classes`, `keepout_zones`, and mechanical edge `anchors`).
+   - Only generate or edit `netlist.json` (and `constraints.json` for `fabricator_profile`, board dimensions, `outline_polygon_mm`, mounting holes, `net_classes`, `differential_pairs`, `length_matching_groups`, `no_neckdown_classes`, `keepout_zones`, and mechanical edge `anchors`).
+   - **High-Speed, Differential Pairs & Special Net Classes:** Whenever the design includes differential buses (e.g., USB `D+`/`D-`, CAN `CANH`/`CANL`, Ethernet, LVDS), declare them in `differential_pairs` (with `p`, `n`, optional `gap_mm` / `skew_mm`) and add their net class to `no_neckdown_classes`. For length-matched parallel buses (e.g., SPI/QSPI/SDRAM), declare `length_matching_groups`. In `net_classes`, you may also specify per-class `via_diameter_mm` / `via_drill_mm` (e.g., larger vias for high-current `POWER`) and `layers` (e.g., `["F.Cu"]` to keep RF/high-speed nets adjacent to the reference plane).
    - Only lock `anchors` in `constraints.json` for **mechanically constrained components** (connectors, buttons, antenna modules, indicators). Ensure every anchor references a valid `netlist.json` component, its full footprint courtyard does not overlap other anchors or `mounting_holes`, and (unless `edge_flush` is set on an edge connector) all of its pads stay at least `board.edge_clearance_mm` inside the board outline. Leave all other ICs and passives unanchored so the deterministic placer can optimize them.
    - Ensure `mounting_holes` lie inside the board outline without overlapping each other, `outline_polygon_mm` (if set) has $\ge 3$ non-degenerate vertices, `plane_nets` match nets in `netlist.json`, and `net_classes` keep `track_width_mm >= 0.20` / `clearance_mm >= 0.15` (unless a finer fab process is required).
    - Include `board_hints` in `netlist.json` (suggested dimensions, 2 vs 4 layers, corner `mounting_holes`, connector `edge_preferences`) or ask the user for mechanical constraints.

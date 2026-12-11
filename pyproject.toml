@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "prompt2gerber"
-version = "0.1.8"
+version = "0.1.9"
 description = "CLI-first Python toolchain and AI-agent scaffolder turning prompts into KiCad PCB Gerbers"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -53,6 +53,7 @@ packages = ["src/prompt2gerber"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "data/components" = "prompt2gerber/data/components"
+"CHANGELOG.md" = "prompt2gerber/CHANGELOG.md"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

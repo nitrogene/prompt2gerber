@@ -87,12 +87,8 @@ def _tool_sch_build(args: dict[str, Any]) -> dict[str, Any]:
 def _tool_pcb_build(args: dict[str, Any]) -> dict[str, Any]:
     workspace = Path(str(args.get("workspace", ".")))
     fab = args.get("fab")
-    fast = bool(args.get("fast", False))
-    thorough = bool(args.get("thorough", False))
     iters, passes, retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
         resolve_build_preset(
-            fast=fast,
-            thorough=thorough,
             iterations=args.get("iterations"),
             passes=args.get("passes"),
             layout_retries=args.get("layout_retries"),
@@ -133,12 +129,8 @@ def _tool_pcb_build(args: dict[str, Any]) -> dict[str, Any]:
 def _tool_build(args: dict[str, Any]) -> dict[str, Any]:
     workspace = Path(str(args.get("workspace", ".")))
     fab = args.get("fab")
-    fast = bool(args.get("fast", False))
-    thorough = bool(args.get("thorough", False))
     iters, passes, retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
         resolve_build_preset(
-            fast=fast,
-            thorough=thorough,
             iterations=args.get("iterations"),
             passes=args.get("passes"),
         )
@@ -215,8 +207,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "workspace": {"type": "string"},
                 "fab": {"type": "string", "enum": ["jlcpcb", "pcbway", "oshpark"]},
-                "fast": {"type": "boolean"},
-                "thorough": {"type": "boolean"},
+                "iterations": {"type": "integer"},
+                "passes": {"type": "integer"},
             },
         },
     },
@@ -228,8 +220,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "workspace": {"type": "string"},
                 "fab": {"type": "string", "enum": ["jlcpcb", "pcbway", "oshpark"]},
-                "fast": {"type": "boolean"},
-                "thorough": {"type": "boolean"},
+                "iterations": {"type": "integer"},
+                "passes": {"type": "integer"},
             },
         },
     },

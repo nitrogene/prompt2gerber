@@ -69,6 +69,10 @@ def _run_kicad_python(kicad_python: Path, script: str, payload: dict[str, Any]) 
     stdout = proc.stdout.strip()
     if not stdout:
         return {}
+    for line in reversed(stdout.splitlines()):
+        stripped = line.strip()
+        if stripped.startswith("{") and stripped.endswith("}"):
+            return json.loads(stripped)
     return json.loads(stdout.splitlines()[-1])
 
 
@@ -493,6 +497,52 @@ print(json.dumps({"added": added}))
 """
 
 
+_PCBNEW_PRE_FANOUT_SCRIPT = """
+import json, sys
+import pcbnew
+
+cfg = json.load(sys.stdin)
+board = pcbnew.LoadBoard(cfg["pcb_path"])
+
+if cfg.get("clear_existing", True):
+    for item in list(board.GetTracks()):
+        board.Delete(item)
+
+added_stubs = 0
+for s in cfg.get("stubs", []):
+    net_item = board.FindNet(s["net_name"])
+    if net_item is None:
+        continue
+    track = pcbnew.PCB_TRACK(board)
+    track.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(float(s["x1_mm"])), pcbnew.FromMM(float(s["y1_mm"]))))
+    track.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(float(s["x2_mm"])), pcbnew.FromMM(float(s["y2_mm"]))))
+    track.SetWidth(pcbnew.FromMM(float(s["width_mm"])))
+    track.SetLayer(pcbnew.B_Cu if int(s.get("layer", 1)) == 2 else pcbnew.F_Cu)
+    track.SetNet(net_item)
+    track.SetLocked(True)
+    board.Add(track)
+    added_stubs += 1
+
+added_vias = 0
+for v in cfg.get("vias", []):
+    net_item = board.FindNet(v["net_name"])
+    if net_item is None:
+        continue
+    via = pcbnew.PCB_VIA(board)
+    via.SetViaType(pcbnew.VIATYPE_THROUGH)
+    via.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(float(v["x_mm"])), pcbnew.FromMM(float(v["y_mm"]))))
+    via.SetDrill(pcbnew.FromMM(float(v["drill_mm"])))
+    via.SetWidth(pcbnew.FromMM(float(v["diameter_mm"])))
+    via.SetNet(net_item)
+    via.SetLocked(True)
+    board.Add(via)
+    added_vias += 1
+
+pcbnew.SaveBoard(cfg["pcb_path"], board)
+print(json.dumps({"added_stubs": added_stubs, "added_vias": added_vias}))
+"""
+
+
 _PCBNEW_REPAIR_DRC_SCRIPT = """
 import json, sys
 import pcbnew
@@ -511,7 +561,7 @@ if remove_targets:
         pos = track.GetPosition()
         vx, vy = pcbnew.ToMM(pos.x), pcbnew.ToMM(pos.y)
         if any(abs(vx - tx) <= 0.05 and abs(vy - ty) <= 0.05 for tx, ty in remove_targets):
-            board.Remove(track)
+            board.Delete(track)
             removed_vias += 1
 
 fixed_thermals = 0
@@ -705,6 +755,29 @@ def import_ses(
     if not res.get("ok"):
         raise RuntimeError(f"Failed to import Specctra SES from {ses_path}")
     return pcb_file
+
+
+def apply_pre_fanout(
+    pcb_path: Path,
+    stubs: list[dict[str, Any]],
+    vias: list[dict[str, Any]],
+    clear_existing: bool = True,
+) -> tuple[int, int]:
+    """Inject locked pre-fanout copper stubs and vias into `.kicad_pcb` before DSN export."""
+    if not stubs and not vias and not clear_existing:
+        return (0, 0)
+    _, kicad_python, _ = _require_kicad_tools()
+    res = _run_kicad_python(
+        kicad_python,
+        _PCBNEW_PRE_FANOUT_SCRIPT,
+        {
+            "pcb_path": str(Path(pcb_path).resolve()),
+            "stubs": stubs,
+            "vias": vias,
+            "clear_existing": clear_existing,
+        },
+    )
+    return (int(res.get("added_stubs", 0)), int(res.get("added_vias", 0)))
 
 
 def add_stitching_vias(pcb_path: Path, vias: list[dict[str, Any]]) -> int:

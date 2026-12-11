@@ -9,34 +9,19 @@ from prompt2gerber.orchestrator import FullBuildResult
 
 def resolve_build_preset(
     *,
-    fast: bool,
-    thorough: bool,
     iterations: int | None,
     passes: int | None,
     layout_retries: int | None = None,
 ) -> tuple[int, int, int, bool, int | None, int | None, int | None]:
     """Resolve `(iterations, passes, retries, export_svg, multi_start, max_time_sec, max_bend_angle)`."""
-    if fast and thorough:
-        typer.echo("Error: Cannot combine --fast and --thorough.", err=True)
-        raise typer.Exit(code=1)
-    if fast:
-        def_iters, def_passes, def_retries, export_svg = 400, 4, 1, False
-        multi_start, max_time_sec, max_bend_angle = 1, 30, None
-    elif thorough:
-        def_iters, def_passes, def_retries, export_svg = 4000, 20, 3, True
-        multi_start, max_time_sec, max_bend_angle = 4, None, 45
-    else:
-        def_iters, def_passes, def_retries, export_svg = 1500, 10, 3, True
-        multi_start, max_time_sec, max_bend_angle = None, None, 45
-
     return (
-        iterations if iterations is not None else def_iters,
-        passes if passes is not None else def_passes,
-        layout_retries if layout_retries is not None else def_retries,
-        export_svg,
-        multi_start,
-        max_time_sec,
-        max_bend_angle,
+        iterations if iterations is not None else 4000,
+        passes if passes is not None else 20,
+        layout_retries if layout_retries is not None else 3,
+        True,
+        4,
+        None,
+        45,
     )
 
 

@@ -249,3 +249,68 @@ def test_compute_stitching_vias_avoids_routed_tracks_and_vias() -> None:
     for via in vias:
         assert abs(via.y_mm - 1.5) >= 0.75
         assert ((via.x_mm - 1.5) ** 2 + (via.y_mm - 11.5) ** 2) ** 0.5 >= 0.95
+
+
+def test_dsn_patcher_injects_per_class_via_and_layer_restrictions() -> None:
+    """`DsnPatcher` injects custom via padstacks and `(use_layer ...)` per net class."""
+    sample_dsn = (
+        "(pcb demo.dsn\n"
+        "  (resolution um 10)\n"
+        "  (structure\n"
+        "    (layer F.Cu (type signal))\n"
+        "    (layer In1.Cu (type signal))\n"
+        "    (layer In2.Cu (type signal))\n"
+        "    (layer B.Cu (type signal))\n"
+        '    (via "Via[0-3]_600:300_um")\n'
+        "  )\n"
+        "  (library\n"
+        '    (padstack "Via[0-3]_600:300_um"\n'
+        "      (shape (circle F.Cu 600))\n"
+        "      (attach off)\n"
+        "    )\n"
+        "  )\n"
+        "  (network\n"
+        "    (class kicad_default +12V RF_IN SIG1\n"
+        "      (circuit\n"
+        '        (use_via "Via[0-3]_600:300_um")\n'
+        "      )\n"
+        "      (rule (width 200) (clearance 200))\n"
+        "    )\n"
+        "  )\n"
+        ")\n"
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "RichDsn",
+            "version": "0.1.0",
+            "board": {"width_mm": 40.0, "height_mm": 30.0, "layers": 4},
+            "anchors": {},
+            "net_classes": {
+                "default": {"track_width_mm": 0.25, "clearance_mm": 0.2},
+                "POWER": {
+                    "nets": ["+12V"],
+                    "track_width_mm": 0.5,
+                    "clearance_mm": 0.25,
+                    "via_diameter_mm": 0.8,
+                    "via_drill_mm": 0.4,
+                },
+                "RF": {
+                    "nets": ["RF_IN"],
+                    "track_width_mm": 0.3,
+                    "clearance_mm": 0.2,
+                    "layers": ["F.Cu", "NON_EXISTENT_LAYER"],
+                },
+            },
+        }
+    )
+
+    patched = DsnPatcher(constraints).patch(sample_dsn)
+    assert '(via "Via[0-3]_800:400_um")' in patched
+    assert '(padstack "Via[0-3]_800:400_um"' in patched
+    assert "(shape (circle F.Cu 800))" in patched
+    assert "(shape (circle B.Cu 800))" in patched
+    assert '(use_via "Via[0-3]_800:400_um")' in patched
+    assert "(use_layer F.Cu)" in patched
+    assert "NON_EXISTENT_LAYER" not in patched
+    # Default net keeps original via
+    assert '(use_via "Via[0-3]_600:300_um")' in patched
