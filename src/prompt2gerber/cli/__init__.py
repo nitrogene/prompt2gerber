@@ -21,7 +21,6 @@ from prompt2gerber.doctor import run_doctor
 from prompt2gerber.engines.freerouting.fastroute_manager import clean_runtime_cache
 from prompt2gerber.history import append_build_history
 from prompt2gerber.kicad.indexer import get_symbol_pins
-from prompt2gerber import __version__
 from prompt2gerber.llm import generate_and_repair_netlist
 from prompt2gerber.migration_audit import (
     audit_workspace_migration,

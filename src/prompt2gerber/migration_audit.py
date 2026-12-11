@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,6 +11,7 @@ from typing import Any
 
 from prompt2gerber import __version__
 
+logger = logging.getLogger("prompt2gerber.migration_audit")
 VERSION_MARKER_FILE = ".prompt2gerber-version"
 
 
@@ -164,8 +166,8 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
             loaded = json.loads(netlist_path.read_text(encoding="utf-8"))
             if isinstance(loaded, dict):
                 netlist_data = loaded
-        except Exception:
-            pass
+        except (OSError, json.JSONDecodeError) as exc:
+            logger.debug("Ignoring unreadable netlist.json during migration audit: %s", exc)
 
     constraints_data: dict[str, Any] = {}
     if constraints_path.is_file():
@@ -173,8 +175,8 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
             loaded = json.loads(constraints_path.read_text(encoding="utf-8"))
             if isinstance(loaded, dict):
                 constraints_data = loaded
-        except Exception:
-            pass
+        except (OSError, json.JSONDecodeError) as exc:
+            logger.debug("Ignoring unreadable constraints.json during migration audit: %s", exc)
 
     if not constraints_data and not netlist_data:
         return items

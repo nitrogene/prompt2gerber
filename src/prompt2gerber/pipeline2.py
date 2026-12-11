@@ -22,7 +22,6 @@ from prompt2gerber.engines.placer import PlacementResult, place_board
 from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
 from prompt2gerber.engines.stitcher import compute_stitching_vias
 from prompt2gerber.fabricators import apply_fabricator_profile, resolve_layer_heights_mm
-from prompt2gerber.migration_audit import audit_workspace_migration
 from prompt2gerber.kicad.pcb_adapter import (
     DrcReport,
     add_stitching_vias,
@@ -37,6 +36,7 @@ from prompt2gerber.kicad.pcb_adapter import (
     repair_drc_violations,
     run_drc,
 )
+from prompt2gerber.migration_audit import audit_workspace_migration
 from prompt2gerber.schemas import BoardConstraints, Netlist, PcbManifest
 
 

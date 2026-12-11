@@ -8,9 +8,8 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from prompt2gerber.migration_audit import write_workspace_tool_version
-
 from prompt2gerber.fabricators import apply_fabricator_profile, get_fabricator_profile
+from prompt2gerber.migration_audit import write_workspace_tool_version
 from prompt2gerber.schemas import BoardConstraints, Netlist, PcbManifest
 
 

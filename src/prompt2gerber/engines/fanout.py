@@ -286,20 +286,21 @@ def compute_pre_fanout(
             px, py = pad.x_mm, pad.y_mm
 
             # 1. Via-in-pad for large exposed thermal pads
-            if min(pw, ph) >= diameter_mm + 0.2:
-                if _via_is_clear(px, py, comp.designator, pad.number):
-                    vx, vy = round(px, 4), round(py, 4)
-                    vias.append(
-                        FanoutVia(
-                            x_mm=vx,
-                            y_mm=vy,
-                            net_name=pad.net,
-                            drill_mm=drill_mm,
-                            diameter_mm=diameter_mm,
-                        )
+            if min(pw, ph) >= diameter_mm + 0.2 and _via_is_clear(
+                px, py, comp.designator, pad.number
+            ):
+                vx, vy = round(px, 4), round(py, 4)
+                vias.append(
+                    FanoutVia(
+                        x_mm=vx,
+                        y_mm=vy,
+                        net_name=pad.net,
+                        drill_mm=drill_mm,
+                        diameter_mm=diameter_mm,
                     )
-                    existing_vias.append((vx, vy, via_radius))
-                    continue
+                )
+                existing_vias.append((vx, vy, via_radius))
+                continue
 
             # 2. Outward short stub + locked via
             dx_c = px - cx
