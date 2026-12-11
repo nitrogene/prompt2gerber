@@ -8,6 +8,7 @@ import re
 import subprocess
 import time
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -74,6 +75,81 @@ def write_tune_file(constraints: BoardConstraints, out_path: Path) -> Path | Non
     return target
 
 
+@dataclass(frozen=True)
+class DiagnoseSummary:
+    """Structured summary of FastRoute `--diagnose` unrouted connection analysis."""
+
+    congestion_count: int = 0
+    blocked_count: int = 0
+    ignored_count: int = 0
+    congested_nets: list[str] = field(default_factory=list)
+    blocked_nets: list[str] = field(default_factory=list)
+    congested_components: set[str] = field(default_factory=set)
+    blocked_components: set[str] = field(default_factory=set)
+    blocked_reasons: list[str] = field(default_factory=list)
+
+
+def parse_fastroute_diagnosis(metrics: dict[str, Any]) -> DiagnoseSummary:
+    """Extract congestion vs geometry/rule-blocked details from `FastRouteRunner.run()` metrics."""
+    raw_diag = metrics.get("diagnosis") or {}
+    unrouted_items = metrics.get("unrouted_details") or []
+
+    congested_nets: list[str] = []
+    blocked_nets: list[str] = []
+    congested_components: set[str] = set()
+    blocked_components: set[str] = set()
+    blocked_reasons: list[str] = []
+
+    for item in unrouted_items:
+        if not isinstance(item, dict):
+            continue
+        net_name = str(item.get("net", "")).strip()
+        diag_block = item.get("diagnosis")
+        if not isinstance(diag_block, dict):
+            continue
+        diag_class = str(diag_block.get("class", "")).lower().strip()
+
+        endpoints: list[str] = []
+        for side_key in ("from", "to"):
+            side = item.get(side_key)
+            if isinstance(side, dict) and side.get("kind") == "pin":
+                comp = str(side.get("component", "")).strip()
+                if comp:
+                    endpoints.append(comp)
+
+        if diag_class == "congestion":
+            if net_name and net_name not in congested_nets:
+                congested_nets.append(net_name)
+            congested_components.update(endpoints)
+        elif diag_class == "blocked":
+            if net_name and net_name not in blocked_nets:
+                blocked_nets.append(net_name)
+            blocked_components.update(endpoints)
+            reason = ""
+            for side_key in ("from_alone", "to_alone"):
+                alone = diag_block.get(side_key)
+                if isinstance(alone, dict) and alone.get("state") == "Failed":
+                    reason = str(alone.get("details", "")).strip()
+                    break
+            target_desc = f"{net_name} ({', '.join(endpoints)})" if endpoints else net_name
+            blocked_reasons.append(f"{target_desc}: {reason}" if reason else target_desc)
+
+    congestion_count = int(raw_diag.get("congestion", len(congested_nets)) or 0)
+    blocked_count = int(raw_diag.get("blocked", len(blocked_nets)) or 0)
+    ignored_count = int(raw_diag.get("ignored", 0) or 0)
+
+    return DiagnoseSummary(
+        congestion_count=congestion_count,
+        blocked_count=blocked_count,
+        ignored_count=ignored_count,
+        congested_nets=congested_nets,
+        blocked_nets=blocked_nets,
+        congested_components=congested_components,
+        blocked_components=blocked_components,
+        blocked_reasons=blocked_reasons,
+    )
+
+
 class FastRouteRunner:
     """Execute FastRoute (Rust port of FreeRouting) and parse its JSON report."""
 
@@ -91,6 +167,9 @@ class FastRouteRunner:
         multi_start: int | None = None,
         max_time_sec: int | None = None,
         max_bend_angle: int | None = None,
+        fanout_enabled: bool = False,
+        optimizer_mode: str | None = None,
+        layer_heights_mm: list[float] | None = None,
         timeout_sec: int = 600,
         runtime_dir: Path | None = None,
     ) -> None:
@@ -107,6 +186,9 @@ class FastRouteRunner:
         self.multi_start = multi_start
         self.max_time_sec = max_time_sec
         self.max_bend_angle = max_bend_angle
+        self.fanout_enabled = fanout_enabled
+        self.optimizer_mode = optimizer_mode.strip() if optimizer_mode else None
+        self.layer_heights_mm = list(layer_heights_mm) if layer_heights_mm else None
         self.timeout_sec = timeout_sec
         self.exe_bin = ensure_fastroute_binary(runtime_dir=runtime_dir)
 
@@ -138,6 +220,13 @@ class FastRouteRunner:
             cmd.append(f"--max-time={self.max_time_sec}")
         if self.max_bend_angle is not None:
             cmd.append(f"--router.max_bend_angle={self.max_bend_angle}")
+        if self.fanout_enabled:
+            cmd.append("--router.fanout.enabled=true")
+        if self.optimizer_mode:
+            cmd.append(f"--optimizer-mode={self.optimizer_mode}")
+        if self.layer_heights_mm:
+            heights = ",".join(f"{h:g}" for h in self.layer_heights_mm)
+            cmd.append(f"--layer-heights={heights}")
         return cmd
 
     def run(self, on_progress: Callable[[str], None] | None = None) -> dict[str, Any]:
@@ -209,9 +298,9 @@ class FastRouteRunner:
                 metrics["violations"] = fixable_v
                 metrics["violations_unfixable"] = unfixable_v
                 metrics["score"] = stats.get("router_score", metrics["score"])
-                if "diagnose" in rep:
-                    metrics["diagnose"] = rep["diagnose"]
-                elif "unrouted" in rep and isinstance(rep["unrouted"], list):
+                if "diagnosis" in rep and isinstance(rep["diagnosis"], dict):
+                    metrics["diagnosis"] = rep["diagnosis"]
+                if "unrouted" in rep and isinstance(rep["unrouted"], list):
                     metrics["unrouted_details"] = rep["unrouted"]
             except (OSError, ValueError, TypeError):
                 pass

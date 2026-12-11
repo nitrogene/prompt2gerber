@@ -9,6 +9,7 @@ import pytest
 
 from prompt2gerber.engines.freerouting.router import (
     FastRouteRunner,
+    parse_fastroute_diagnosis,
     resolve_fastroute_limits,
     write_pairs_file,
     write_tune_file,
@@ -102,6 +103,9 @@ def test_fastroute_constraints_helpers_and_advanced_flags(tmp_path: Path) -> Non
             multi_start=4,
             max_time_sec=60,
             max_bend_angle=45,
+            fanout_enabled=True,
+            optimizer_mode="parallel",
+            layer_heights_mm=[0.0, 0.21, 1.39, 1.6],
         )
 
     cmd = runner.build_command()
@@ -114,3 +118,39 @@ def test_fastroute_constraints_helpers_and_advanced_flags(tmp_path: Path) -> Non
     assert "--multi-start=4" in cmd
     assert "--max-time=60" in cmd
     assert "--router.max_bend_angle=45" in cmd
+    assert "--router.fanout.enabled=true" in cmd
+    assert "--optimizer-mode=parallel" in cmd
+    assert "--layer-heights=0,0.21,1.39,1.6" in cmd
+
+
+def test_parse_fastroute_diagnosis_congestion_and_blocked() -> None:
+    """`parse_fastroute_diagnosis` classifies congested vs blocked nets and components."""
+    metrics = {
+        "diagnosis": {"congestion": 1, "blocked": 1, "ignored": 0},
+        "unrouted_details": [
+            {
+                "net": "SPI_CLK",
+                "from": {"kind": "pin", "component": "U1", "pin": "5"},
+                "to": {"kind": "pin", "component": "U2", "pin": "1"},
+                "diagnosis": {"class": "congestion"},
+            },
+            {
+                "net": "VIN",
+                "from": {"kind": "plane"},
+                "to": {"kind": "pin", "component": "J1", "pin": "1"},
+                "diagnosis": {
+                    "class": "blocked",
+                    "to_alone": {"state": "Failed", "details": "Clearance violation near edge"},
+                },
+            },
+        ],
+    }
+
+    summary = parse_fastroute_diagnosis(metrics)
+    assert summary.congestion_count == 1
+    assert summary.blocked_count == 1
+    assert summary.congested_nets == ["SPI_CLK"]
+    assert summary.congested_components == {"U1", "U2"}
+    assert summary.blocked_nets == ["VIN"]
+    assert summary.blocked_components == {"J1"}
+    assert summary.blocked_reasons == ["VIN (J1): Clearance violation near edge"]

@@ -493,6 +493,44 @@ print(json.dumps({"added": added}))
 """
 
 
+_PCBNEW_REPAIR_DRC_SCRIPT = """
+import json, sys
+import pcbnew
+
+cfg = json.load(sys.stdin)
+board = pcbnew.LoadBoard(cfg["pcb_path"])
+
+remove_targets = [(float(x), float(y)) for x, y in cfg.get("remove_vias", [])]
+thermal_layers = set(cfg.get("thermal_layers", []))
+
+removed_vias = 0
+if remove_targets:
+    for track in list(board.GetTracks()):
+        if not isinstance(track, pcbnew.PCB_VIA):
+            continue
+        pos = track.GetPosition()
+        vx, vy = pcbnew.ToMM(pos.x), pcbnew.ToMM(pos.y)
+        if any(abs(vx - tx) <= 0.05 and abs(vy - ty) <= 0.05 for tx, ty in remove_targets):
+            board.Remove(track)
+            removed_vias += 1
+
+fixed_thermals = 0
+if thermal_layers:
+    for zone in board.Zones():
+        layer_name = board.GetLayerName(zone.GetLayer())
+        if layer_name in thermal_layers and zone.GetPadConnection() != pcbnew.ZONE_CONNECTION_FULL:
+            zone.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+            fixed_thermals += 1
+
+if removed_vias > 0 or fixed_thermals > 0:
+    filler = pcbnew.ZONE_FILLER(board)
+    filler.Fill(board.Zones())
+    pcbnew.SaveBoard(cfg["pcb_path"], board)
+
+print(json.dumps({"removed_vias": removed_vias, "fixed_thermals": fixed_thermals}))
+"""
+
+
 def sync_kicad_pro_design_rules(pro_path: Path, constraints: BoardConstraints) -> bool:
     """Sync fabricator design rules into `<project>.kicad_pro` so `kicad-cli pcb drc` honors them."""
     if not constraints.fabricator_profile or not pro_path.is_file():
@@ -718,6 +756,79 @@ def run_drc(pcb_path: Path, report_path: Path) -> DrcReport:
     )
 
 
+def parse_drc_repair_targets(
+    drc_report_path: Path,
+    candidate_vias: list[dict[str, Any]],
+) -> tuple[list[tuple[float, float]], set[str]]:
+    """Identify conflicting stitching vias and starved internal thermal zones from `drc.json`."""
+    data = json.loads(Path(drc_report_path).read_text(encoding="utf-8"))
+    vias_to_remove: list[tuple[float, float]] = []
+    seen_vias: set[tuple[float, float]] = set()
+    thermal_layers: set[str] = set()
+
+    for viol in data.get("violations", []):
+        if not isinstance(viol, dict):
+            continue
+        vtype = str(viol.get("type", "")).lower()
+        items = viol.get("items") or []
+
+        if vtype == "starved_thermal":
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                desc = str(item.get("description", ""))
+                for layer_name in ("In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu"):
+                    if layer_name in desc:
+                        thermal_layers.add(layer_name)
+
+        if candidate_vias:
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                pos = item.get("pos")
+                if not isinstance(pos, dict):
+                    continue
+                try:
+                    ix = float(pos["x"])
+                    iy = float(pos["y"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                for v in candidate_vias:
+                    vx = float(v["x_mm"])
+                    vy = float(v["y_mm"])
+                    if abs(ix - vx) <= 0.05 and abs(iy - vy) <= 0.05:
+                        key = (vx, vy)
+                        if key not in seen_vias:
+                            seen_vias.add(key)
+                            vias_to_remove.append(key)
+
+    return vias_to_remove, thermal_layers
+
+
+def repair_drc_violations(
+    pcb_path: Path,
+    drc_report_path: Path,
+    candidate_vias: list[dict[str, Any]] | None = None,
+) -> tuple[int, int]:
+    """Remove conflicting stitching vias and switch starved internal zones to full connection."""
+    remove_vias, thermal_layers = parse_drc_repair_targets(
+        drc_report_path, candidate_vias or []
+    )
+    if not remove_vias and not thermal_layers:
+        return 0, 0
+    _, kicad_python, _ = _require_kicad_tools()
+    res = _run_kicad_python(
+        kicad_python,
+        _PCBNEW_REPAIR_DRC_SCRIPT,
+        {
+            "pcb_path": str(Path(pcb_path).resolve()),
+            "remove_vias": [[x, y] for x, y in remove_vias],
+            "thermal_layers": sorted(thermal_layers),
+        },
+    )
+    return int(res.get("removed_vias", 0)), int(res.get("fixed_thermals", 0))
+
+
 def export_gerbers_and_previews(
     pcb_path: Path,
     gerbers_dir: Path,
@@ -880,6 +991,8 @@ __all__ = [
     "export_gerbers_and_previews",
     "extract_board_geometry",
     "import_ses",
+    "parse_drc_repair_targets",
+    "repair_drc_violations",
     "rotate_vector",
     "run_drc",
     "write_bom_csv",

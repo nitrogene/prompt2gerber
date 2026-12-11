@@ -134,3 +134,35 @@ def test_sync_kicad_pro_design_rules(tmp_path: Path) -> None:
     assert rules["min_via_annular_width"] == pytest.approx(0.075)
     assert rules["min_through_hole_diameter"] == pytest.approx(0.3)
     assert rules["min_copper_edge_clearance"] == pytest.approx(0.5)
+
+
+def test_resolve_layer_heights_mm() -> None:
+    """`resolve_layer_heights_mm` returns stackup heights for 4+ layer boards and `None` for 2L."""
+    from prompt2gerber.fabricators import resolve_layer_heights_mm
+
+    c2 = BoardConstraints.model_validate(
+        {"project": "L2", "board": {"width_mm": 30.0, "height_mm": 20.0, "layers": 2}}
+    )
+    assert resolve_layer_heights_mm(c2) is None
+
+    c4 = BoardConstraints.model_validate(
+        {
+            "project": "L4",
+            "fabricator_profile": "jlcpcb",
+            "board": {"width_mm": 30.0, "height_mm": 20.0, "layers": 4},
+        }
+    )
+    assert resolve_layer_heights_mm(c4) == [0.0, 0.21, 1.39, 1.6]
+
+    c6 = BoardConstraints.model_validate(
+        {
+            "project": "L6",
+            "board": {
+                "width_mm": 30.0,
+                "height_mm": 20.0,
+                "layers": 6,
+                "stackup": {"layer_heights_mm": [0.0, 0.1, 0.5, 1.1, 1.5, 1.6]},
+            },
+        }
+    )
+    assert resolve_layer_heights_mm(c6) == [0.0, 0.1, 0.5, 1.1, 1.5, 1.6]

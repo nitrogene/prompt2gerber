@@ -859,3 +859,390 @@ def test_evaluate_catches_long_polygon_edge_crossing_box() -> None:
     assert oob == 1
     _, _, _, oob_ok = _evaluate({"U2": (25.0, 10.0, 0.0)}, snapshot, constraints, manifest=None)
     assert oob_ok == 0
+
+
+def test_run_pipeline2_diagnose_targets_congested_components_and_stops_on_blocked(
+    tmp_path: Path,
+) -> None:
+    """`run_pipeline2` expands margins only for congested parts and stops early when blocked."""
+    ws, _ = scaffold_project(tmp_path / "DiagPCB", agent="antigravity")
+    pcb_file = ws / "DiagPCB.kicad_pcb"
+    dsn_file = ws / "routing" / "DiagPCB.dsn"
+
+    fake_snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-10T00:00:00Z",
+        components_count=2,
+        pads_count=4,
+        nets_count=1,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "R1": ComponentGeometry("R1", "R1", "R_0603", 10.0, 10.0, 0.0, 1, False),
+            "D1": ComponentGeometry("D1", "D1", "LED_0603", 20.0, 10.0, 0.0, 1, False),
+        },
+        nets={"LED_ANODE": [("R1", "2"), ("D1", "2")]},
+    )
+
+    seen_calls: list[tuple[float, dict[str, float] | None]] = []
+    from prompt2gerber.engines.placer.annealer import place_board as real_place_board
+
+    def _spy_place_board(*args, **kwargs):
+        seen_calls.append(
+            (float(kwargs.get("routing_margin_mm", 0.0)), kwargs.get("extra_margins_mm"))
+        )
+        return real_place_board(*args, **kwargs)
+
+    drc_report = DrcReport(
+        ok=True,
+        violations_count=0,
+        unconnected_count=0,
+        raw_report_path=ws / "fab" / "reports" / "drc.json",
+    )
+
+    class _CongestedThenRoutedRunner:
+        calls = 0
+
+        def __init__(self, dsn_path: Path, ses_path: Path, **_kwargs) -> None:
+            self.ses_path = ses_path
+
+        def run(self, **_kwargs) -> dict:
+            type(self).calls += 1
+            self.ses_path.parent.mkdir(parents=True, exist_ok=True)
+            self.ses_path.write_text("(session DiagPCB)", encoding="utf-8")
+            if type(self).calls == 1:
+                return {
+                    "success": False,
+                    "unrouted_items": 1,
+                    "violations": 0,
+                    "summary": "Partial",
+                    "diagnosis": {"congestion": 1, "blocked": 0, "ignored": 0},
+                    "unrouted_details": [
+                        {
+                            "net": "LED_ANODE",
+                            "from": {"kind": "pin", "component": "R1", "pin": "2"},
+                            "to": {"kind": "pin", "component": "D1", "pin": "2"},
+                            "diagnosis": {"class": "congestion"},
+                        }
+                    ],
+                }
+            return {"success": True, "unrouted_items": 0, "violations": 0, "summary": "100% routed"}
+
+    with (
+        patch("prompt2gerber.pipeline2.build_pcb_from_netlist", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.extract_board_geometry", return_value=fake_snapshot),
+        patch("prompt2gerber.pipeline2.place_board", side_effect=_spy_place_board),
+        patch("prompt2gerber.pipeline2.apply_placement", return_value=2),
+        patch("prompt2gerber.pipeline2.export_dsn", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.patch_dsn_file", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.FastRouteRunner", _CongestedThenRoutedRunner),
+        patch("prompt2gerber.pipeline2.import_ses", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.add_stitching_vias", return_value=2),
+        patch("prompt2gerber.pipeline2.run_drc", return_value=drc_report),
+        patch(
+            "prompt2gerber.pipeline2.export_gerbers_and_previews",
+            return_value=([], [], ws / "fab" / "reports" / "board_preview.svg"),
+        ),
+        patch(
+            "prompt2gerber.pipeline2.export_assembly_and_step",
+            return_value=(None, ws / "fab" / "assembly" / "DiagPCB-bom.csv", None),
+        ),
+    ):
+        res = run_pipeline2(ws, place_iterations=100, route_passes=2, layout_retries=3)
+
+    assert res.routing_metrics["unrouted_items"] == 0
+    assert seen_calls == [(0.0, None), (0.0, {"D1": 0.3, "R1": 0.3})]
+
+    # Now verify early stop when all unrouted connections are blocked by geometry/rules.
+    class _BlockedRunner:
+        calls = 0
+
+        def __init__(self, dsn_path: Path, ses_path: Path, **_kwargs) -> None:
+            self.ses_path = ses_path
+
+        def run(self, **_kwargs) -> dict:
+            type(self).calls += 1
+            self.ses_path.parent.mkdir(parents=True, exist_ok=True)
+            self.ses_path.write_text("(session DiagPCB)", encoding="utf-8")
+            return {
+                "success": False,
+                "unrouted_items": 1,
+                "violations": 0,
+                "summary": "Partial",
+                "diagnosis": {"congestion": 0, "blocked": 1, "ignored": 0},
+                "unrouted_details": [
+                    {
+                        "net": "LED_ANODE",
+                        "from": {"kind": "pin", "component": "R1", "pin": "2"},
+                        "to": {"kind": "pin", "component": "D1", "pin": "2"},
+                        "diagnosis": {
+                            "class": "blocked",
+                            "from_alone": {"state": "Failed", "details": "Blocked by edge rule"},
+                        },
+                    }
+                ],
+            }
+
+    with (
+        patch("prompt2gerber.pipeline2.build_pcb_from_netlist", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.extract_board_geometry", return_value=fake_snapshot),
+        patch("prompt2gerber.pipeline2.place_board", side_effect=real_place_board),
+        patch("prompt2gerber.pipeline2.apply_placement", return_value=2),
+        patch("prompt2gerber.pipeline2.export_dsn", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.patch_dsn_file", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.FastRouteRunner", _BlockedRunner),
+        patch("prompt2gerber.pipeline2.import_ses", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.add_stitching_vias", return_value=2),
+        patch("prompt2gerber.pipeline2.run_drc", return_value=drc_report),
+        patch(
+            "prompt2gerber.pipeline2.export_gerbers_and_previews",
+            return_value=([], [], ws / "fab" / "reports" / "board_preview.svg"),
+        ),
+        patch(
+            "prompt2gerber.pipeline2.export_assembly_and_step",
+            return_value=(None, ws / "fab" / "assembly" / "DiagPCB-bom.csv", None),
+        ),
+    ):
+        run_pipeline2(ws, place_iterations=100, route_passes=2, layout_retries=3)
+
+    assert _BlockedRunner.calls == 1
+
+
+def test_find_fixed_constraint_conflicts_enforces_015mm_anchor_gap() -> None:
+    """`find_fixed_constraint_conflicts` flags anchors closer than the 0.15mm courtyard margin."""
+    from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
+
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-10T00:00:00Z",
+        components_count=2,
+        pads_count=0,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 50.0, "height_mm": 30.0},
+        components={
+            "U1": ComponentGeometry("U1", "U1", "SOIC-8", 10.0, 15.0, 0.0, 1, True, courtyard_w_mm=4.0, courtyard_h_mm=4.0),
+            "J1": ComponentGeometry("J1", "J1", "Conn", 14.08, 15.0, 0.0, 1, True, courtyard_w_mm=4.0, courtyard_h_mm=4.0),
+        },
+        nets={},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "GapTest",
+            "board": {"width_mm": 50.0, "height_mm": 30.0, "layers": 2},
+            "anchors": {
+                "U1": {"x_mm": 10.0, "y_mm": 15.0, "rot_deg": 0},
+                "J1": {"x_mm": 14.08, "y_mm": 15.0, "rot_deg": 0},
+            },
+        }
+    )
+    conflicts = find_fixed_constraint_conflicts(snapshot, constraints)
+    assert any("anchor 'U1' overlaps anchor 'J1'" in c for c in conflicts)
+
+
+def test_place_board_does_not_inflate_fixed_anchors_into_overlap() -> None:
+    """`place_board` with `routing_margin_mm > 0` must not inflate fixed anchors into each other."""
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-10T00:00:00Z",
+        components_count=2,
+        pads_count=0,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 50.0, "height_mm": 30.0},
+        components={
+            "U1": ComponentGeometry("U1", "U1", "SOIC-8", 10.0, 15.0, 0.0, 1, True, courtyard_w_mm=4.0, courtyard_h_mm=4.0),
+            "J1": ComponentGeometry("J1", "J1", "Conn", 14.25, 15.0, 0.0, 1, True, courtyard_w_mm=4.0, courtyard_h_mm=4.0),
+        },
+        nets={},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "AnchorMargin",
+            "board": {"width_mm": 50.0, "height_mm": 30.0, "layers": 2},
+            "anchors": {
+                "U1": {"x_mm": 10.0, "y_mm": 15.0, "rot_deg": 0},
+                "J1": {"x_mm": 14.25, "y_mm": 15.0, "rot_deg": 0},
+            },
+        }
+    )
+    res = place_board(snapshot, constraints, iterations=50, routing_margin_mm=0.5)
+    assert res.overlaps == 0
+
+
+def test_parse_drc_repair_targets_and_pipeline2_post_drc_repair(tmp_path: Path) -> None:
+    """`parse_drc_repair_targets` and `run_pipeline2` repair stitching-via & starved-thermal DRC errors."""
+    import json
+
+    from prompt2gerber.kicad.pcb_adapter import parse_drc_repair_targets
+
+    drc_json = tmp_path / "drc.json"
+    drc_json.write_text(
+        json.dumps(
+            {
+                "violations": [
+                    {
+                        "type": "starved_thermal",
+                        "items": [
+                            {"description": "Zone [GND] sur In1.Cu, priorité 0", "pos": {"x": 8.2, "y": 0.0}},
+                            {"description": "Pad 1 [GND] de J1", "pos": {"x": 45.55, "y": 18.2}},
+                        ],
+                    },
+                    {
+                        "type": "clearance",
+                        "items": [
+                            {"description": "Via [GND]", "pos": {"x": 12.5, "y": 20.0}},
+                            {"description": "Track", "pos": {"x": 12.7, "y": 20.0}},
+                        ],
+                    },
+                ],
+                "unconnected_items": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    remove_vias, thermal_layers = parse_drc_repair_targets(
+        drc_json,
+        [{"x_mm": 12.5, "y_mm": 20.0}, {"x_mm": 30.0, "y_mm": 10.0}],
+    )
+    assert remove_vias == [(12.5, 20.0)]
+    assert thermal_layers == {"In1.Cu"}
+
+    ws, _ = scaffold_project(tmp_path / "DrcRepairPCB", agent="antigravity")
+    pcb_file = ws / "DrcRepairPCB.kicad_pcb"
+    dsn_file = ws / "routing" / "DrcRepairPCB.dsn"
+    reports_drc = ws / "fab" / "reports" / "drc.json"
+    reports_drc.parent.mkdir(parents=True, exist_ok=True)
+    reports_drc.write_text("{}", encoding="utf-8")
+
+    fake_snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-10T00:00:00Z",
+        components_count=2,
+        pads_count=4,
+        nets_count=1,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "R1": ComponentGeometry("R1", "R1", "R_0603", 10.0, 10.0, 0.0, 1, False),
+            "D1": ComponentGeometry("D1", "D1", "LED_0603", 20.0, 10.0, 0.0, 1, False),
+        },
+        nets={"LED_ANODE": [("R1", "2"), ("D1", "2")]},
+    )
+
+    class _CleanRunner:
+        def __init__(self, dsn_path: Path, ses_path: Path, **_kwargs) -> None:
+            self.ses_path = ses_path
+
+        def run(self, **_kwargs) -> dict:
+            self.ses_path.parent.mkdir(parents=True, exist_ok=True)
+            self.ses_path.write_text("(session DrcRepairPCB)", encoding="utf-8")
+            return {"success": True, "unrouted_items": 0, "violations": 0, "summary": "100% routed"}
+
+    drc_calls = 0
+
+    def _mock_run_drc(_pcb: Path, _rep: Path) -> DrcReport:
+        nonlocal drc_calls
+        drc_calls += 1
+        if drc_calls == 1:
+            return DrcReport(ok=False, violations_count=2, unconnected_count=0, raw_report_path=reports_drc)
+        return DrcReport(ok=True, violations_count=0, unconnected_count=0, raw_report_path=reports_drc)
+
+    with (
+        patch("prompt2gerber.pipeline2.build_pcb_from_netlist", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.extract_board_geometry", return_value=fake_snapshot),
+        patch("prompt2gerber.pipeline2.apply_placement", return_value=2),
+        patch("prompt2gerber.pipeline2.export_dsn", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.patch_dsn_file", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.FastRouteRunner", _CleanRunner),
+        patch("prompt2gerber.pipeline2.import_ses", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.add_stitching_vias", return_value=5),
+        patch("prompt2gerber.pipeline2.run_drc", side_effect=_mock_run_drc),
+        patch("prompt2gerber.pipeline2.repair_drc_violations", return_value=(1, 1)) as mock_repair,
+        patch(
+            "prompt2gerber.pipeline2.export_gerbers_and_previews",
+            return_value=([], [], ws / "fab" / "reports" / "board_preview.svg"),
+        ),
+        patch(
+            "prompt2gerber.pipeline2.export_assembly_and_step",
+            return_value=(None, ws / "fab" / "assembly" / "DrcRepairPCB-bom.csv", None),
+        ),
+    ):
+        res = run_pipeline2(ws, place_iterations=100, route_passes=2, layout_retries=1)
+
+    mock_repair.assert_called_once()
+    assert drc_calls == 2
+    assert res.drc.ok is True
+    assert res.stitching_vias_added == 4
+
+
+def test_place_board_allow_bottom_passives_resolves_tight_board() -> None:
+    """`place_board(..., allow_bottom_passives=True)` flips a passive to `B.Cu` when `F.Cu` is full."""
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-10T00:00:00Z",
+        components_count=2,
+        pads_count=2,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 10.0, "height_mm": 10.0},
+        components={
+            "U1": ComponentGeometry(
+                "U1", "U1", "QFN-16", 5.0, 5.0, 0.0, 1, True, courtyard_w_mm=8.0, courtyard_h_mm=8.0
+            ),
+            "C1": ComponentGeometry(
+                "C1", "C1", "C_0603", 5.0, 5.0, 0.0, 1, False, courtyard_w_mm=3.0, courtyard_h_mm=2.0
+            ),
+        },
+        nets={},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "TightBottom",
+            "board": {"width_mm": 10.0, "height_mm": 10.0, "layers": 2},
+            "anchors": {"U1": {"x_mm": 5.0, "y_mm": 5.0, "rot_deg": 0}},
+        }
+    )
+
+    res_single = place_board(snapshot, constraints, iterations=200, seed=42, allow_bottom_passives=False)
+    assert res_single.overlaps == 1
+    assert "side" not in res_single.placements["C1"]
+
+    res_double = place_board(snapshot, constraints, iterations=400, seed=42, allow_bottom_passives=True)
+    assert res_double.overlaps == 0
+    assert res_double.placements["C1"].get("side") == "bottom"
+
+
+def test_pcb_cli_interactive_double_sided_confirmation(tmp_path: Path) -> None:
+    """`pcb build` prompts to retry with `--double-sided` when single-sided fails interactively."""
+    from typer.testing import CliRunner
+
+    from prompt2gerber.cli import app
+    from prompt2gerber.pipeline2 import Pipeline2Result
+
+    ws, _ = scaffold_project(tmp_path / "ConfirmDouble", agent="antigravity")
+    dummy_res = Pipeline2Result(
+        workspace=ws,
+        pcb_file=ws / "ConfirmDouble.kicad_pcb",
+        dsn_file=ws / "routing" / "ConfirmDouble.dsn",
+        ses_file=ws / "routing" / "ConfirmDouble.ses",
+        placement=PlacementResult(placements={}, hpwl_mm=10.0, overlaps=0, out_of_bounds=0),
+        routing_metrics={"summary": "100% routed"},
+        ses_metrology=None,
+        stitching_vias_added=0,
+        drc=DrcReport(ok=True, violations_count=0, unconnected_count=0, raw_report_path=ws / "drc.json"),
+        gerber_files=[],
+        drill_files=[],
+        svg_preview=None,
+    )
+
+    calls: list[bool] = []
+
+    def _mock_p2(*_args, **kwargs):
+        allow_bottom = bool(kwargs.get("allow_bottom_passives", False))
+        calls.append(allow_bottom)
+        if not allow_bottom:
+            raise RuntimeError("Placement failed. Re-run with --double-sided to allow placing passives on B.Cu.")
+        return dummy_res
+
+    cli_runner = CliRunner()
+    with (
+        patch("prompt2gerber.cli.run_pipeline2", side_effect=_mock_p2),
+        patch("prompt2gerber.cli.pcb._is_interactive_tty", return_value=True),
+        patch("prompt2gerber.cli.pcb.typer.confirm", return_value=True) as mock_confirm,
+    ):
+        res = cli_runner.invoke(app, ["pcb", "build", str(ws)])
+
+    assert res.exit_code == 0, res.output
+    mock_confirm.assert_called_once()
+    assert calls == [False, True]

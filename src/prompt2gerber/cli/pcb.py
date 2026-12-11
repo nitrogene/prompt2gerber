@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import time
 from pathlib import Path
 from typing import Annotated
@@ -15,6 +16,11 @@ pcb_app = typer.Typer(
     help="Pipeline 2 commands (netlist + constraints -> PCB -> FastRoute -> Gerber).",
     no_args_is_help=True,
 )
+
+
+def _is_interactive_tty() -> bool:
+    """Return True when stdin is attached to an interactive terminal."""
+    return bool(sys.stdin.isatty())
 
 
 @pcb_app.command("build")
@@ -47,6 +53,13 @@ def pcb_build(
         bool,
         typer.Option("--thorough", help="Thorough preset (4000 iters, 20 passes, 3 retries)."),
     ] = False,
+    double_sided: Annotated[
+        bool,
+        typer.Option(
+            "--double-sided",
+            help="Allow placing 2-pin SMD passives on B.Cu if needed (increases PCBA cost).",
+        ),
+    ] = False,
 ) -> None:
     """Run Pipeline 2 (netlist + constraints -> placement -> autorouter -> DRC -> Gerbers)."""
     import prompt2gerber.cli as cli_pkg
@@ -61,8 +74,8 @@ def pcb_build(
         )
     )
     t0 = time.monotonic()
-    try:
-        res = cli_pkg.run_pipeline2(
+    def _invoke(allow_bottom: bool):
+        return cli_pkg.run_pipeline2(
             workspace,
             place_iterations=eff_iters,
             route_passes=eff_passes,
@@ -72,19 +85,46 @@ def pcb_build(
             multi_start=multi_start,
             max_time_sec=max_time_sec,
             max_bend_angle=max_bend_angle,
+            allow_bottom_passives=allow_bottom,
             on_progress=typer.echo,
         )
-    except Exception as exc:
+
+    err_exc: Exception | None = None
+    try:
+        res = _invoke(double_sided)
+    except Exception as exc:  # noqa: BLE001
+        err_exc = exc
+        if (
+            not double_sided
+            and "--double-sided" in str(exc)
+            and _is_interactive_tty()
+            and typer.confirm(
+                "Single-sided (F.Cu) placement failed. Retry with double-sided passive "
+                "placement on B.Cu? (increases PCBA cost)",
+                default=False,
+            )
+        ):
+            try:
+                res = _invoke(True)
+                err_exc = None
+            except (RuntimeError, ValueError, FileNotFoundError, OSError) as retry_exc:
+                err_exc = retry_exc
+
+    if err_exc is not None:
         append_build_history(
             workspace,
             "pcb build",
             "error",
             time.monotonic() - t0,
-            details={"iterations": eff_iters, "passes": eff_passes, "layout_retries": eff_retries},
-            error=str(exc),
+            details={
+                "iterations": eff_iters,
+                "passes": eff_passes,
+                "layout_retries": eff_retries,
+            },
+            error=str(err_exc),
         )
-        typer.echo(f"Error running Pipeline 2: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        typer.echo(f"Error running Pipeline 2: {err_exc}", err=True)
+        raise typer.Exit(code=1) from err_exc
 
     append_build_history(
         workspace,

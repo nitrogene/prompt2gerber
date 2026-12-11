@@ -26,8 +26,8 @@ def resolve_build_preset(
         def_iters, def_passes, def_retries, export_svg = 4000, 20, 3, True
         multi_start, max_time_sec, max_bend_angle = 4, None, 45
     else:
-        def_iters, def_passes, def_retries, export_svg = 1500, 10, 2, True
-        multi_start, max_time_sec, max_bend_angle = None, None, None
+        def_iters, def_passes, def_retries, export_svg = 1500, 10, 3, True
+        multi_start, max_time_sec, max_bend_angle = None, None, 45
 
     return (
         iterations if iterations is not None else def_iters,

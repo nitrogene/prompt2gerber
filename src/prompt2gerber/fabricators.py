@@ -22,6 +22,7 @@ class FabricatorProfile:
     default_track_width_mm: float = 0.25
     default_clearance_mm: float = 0.20
     default_edge_clearance_mm: float = 0.50
+    stackup_heights_4l_mm: tuple[float, ...] = (0.0, 0.21, 1.39, 1.60)
 
 
 FABRICATOR_PROFILES: dict[str, FabricatorProfile] = {
@@ -92,3 +93,19 @@ def apply_fabricator_profile(
             }
         }
     return updated
+
+
+def resolve_layer_heights_mm(constraints: BoardConstraints) -> list[float] | None:
+    """Return stackup copper layer heights (mm from top) for 4+ layer boards, or `None`."""
+    layers = constraints.board.layers
+    if layers < 4:
+        return None
+    custom = constraints.board.stackup.get("layer_heights_mm")
+    if isinstance(custom, list) and len(custom) == layers:
+        return [float(v) for v in custom]
+    if layers == 4:
+        if constraints.fabricator_profile:
+            profile = get_fabricator_profile(constraints.fabricator_profile)
+            return list(profile.stackup_heights_4l_mm)
+        return [0.0, 0.21, 1.39, 1.60]
+    return None

@@ -12,6 +12,7 @@ from prompt2gerber.engines.freerouting.dsn_metrics import SesMetrologyReport, an
 from prompt2gerber.engines.freerouting.dsn_patcher import patch_dsn_file
 from prompt2gerber.engines.freerouting.router import (
     FastRouteRunner,
+    parse_fastroute_diagnosis,
     resolve_fastroute_limits,
     write_pairs_file,
     write_tune_file,
@@ -19,7 +20,7 @@ from prompt2gerber.engines.freerouting.router import (
 from prompt2gerber.engines.placer import PlacementResult, place_board
 from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
 from prompt2gerber.engines.stitcher import compute_stitching_vias
-from prompt2gerber.fabricators import apply_fabricator_profile
+from prompt2gerber.fabricators import apply_fabricator_profile, resolve_layer_heights_mm
 from prompt2gerber.kicad.pcb_adapter import (
     DrcReport,
     add_stitching_vias,
@@ -30,6 +31,7 @@ from prompt2gerber.kicad.pcb_adapter import (
     export_gerbers_and_previews,
     extract_board_geometry,
     import_ses,
+    repair_drc_violations,
     run_drc,
 )
 from prompt2gerber.schemas import BoardConstraints, Netlist, PcbManifest
@@ -60,12 +62,13 @@ def run_pipeline2(
     workspace_dir: Path,
     place_iterations: int = 1500,
     route_passes: int = 10,
-    layout_retries: int = 2,
+    layout_retries: int = 3,
     fab: str | None = None,
     export_svg: bool = True,
     multi_start: int | None = None,
     max_time_sec: int | None = None,
-    max_bend_angle: int | None = None,
+    max_bend_angle: int | None = 45,
+    allow_bottom_passives: bool = False,
     on_progress: Callable[[str], None] | None = None,
 ) -> Pipeline2Result:
     """Execute the deterministic PCB layout, autorouting, DRC, and Gerber export pipeline."""
@@ -137,13 +140,23 @@ def run_pipeline2(
     min_tw_um, edge_cl_um = resolve_fastroute_limits(constraints)
     pairs_file = write_pairs_file(constraints, ws / "routing" / f"{project_name}.pairs")
     tune_file = write_tune_file(constraints, ws / "routing" / f"{project_name}.tune")
+    layer_heights_mm = resolve_layer_heights_mm(constraints)
+    fanout_enabled = any(len(c.pads) >= 16 for c in snapshot.components.values())
+
+    routing_margin = 0.0
+    extra_margins_mm: dict[str, float] = {}
 
     for attempt in range(attempts):
-        routing_margin = 0.2 * attempt
         _emit(
             f"[2/5] Attempt {attempt + 1}/{attempts}: Placing components "
-            f"(iterations={effective_iters}, margin={routing_margin:.1f}mm)..."
+            f"(iterations={effective_iters}, margin={routing_margin:.1f}mm"
+            f"{f', targeted={len(extra_margins_mm)}' if extra_margins_mm else ''})..."
         )
+        place_kwargs: dict[str, Any] = {}
+        if extra_margins_mm:
+            place_kwargs["extra_margins_mm"] = dict(extra_margins_mm)
+        if allow_bottom_passives:
+            place_kwargs["allow_bottom_passives"] = True
         placement = place_board(
             snapshot=snapshot,
             constraints=constraints,
@@ -151,6 +164,7 @@ def run_pipeline2(
             iterations=effective_iters,
             seed=42 + attempt,
             routing_margin_mm=routing_margin,
+            **place_kwargs,
         )
         _emit(
             f"      Placement : HPWL={placement.hpwl_mm}mm, "
@@ -169,6 +183,7 @@ def run_pipeline2(
                 best_placement = placement
                 best_rank = (placement.overlaps + placement.out_of_bounds, 999999, 999999)
                 best_attempt = attempt
+            routing_margin = round(routing_margin + 0.2, 3)
             continue
 
         apply_placement(pcb_file, placement.placements)
@@ -192,6 +207,9 @@ def run_pipeline2(
             multi_start=multi_start,
             max_time_sec=max_time_sec,
             max_bend_angle=max_bend_angle,
+            fanout_enabled=fanout_enabled,
+            optimizer_mode="parallel",
+            layer_heights_mm=layer_heights_mm,
         )
         routing_metrics = (
             router.run(on_progress=on_progress) if on_progress is not None else router.run()
@@ -215,12 +233,57 @@ def run_pipeline2(
         if unrouted == 0 and placement.overlaps == 0:
             break
 
+        if unrouted is not None and unrouted > 0 and attempt + 1 < attempts:
+            diag = parse_fastroute_diagnosis(routing_metrics)
+            if diag.blocked_count > 0 or diag.congestion_count > 0:
+                _emit(
+                    f"      [Diagnose] congestion={diag.congestion_count}, "
+                    f"blocked={diag.blocked_count}, ignored={diag.ignored_count}"
+                )
+            if diag.blocked_count > 0 and diag.congestion_count == 0:
+                for reason in diag.blocked_reasons[:5]:
+                    _emit(f"      [Diagnose] Blocked: {reason}")
+                _emit(
+                    "      [Diagnose] All unrouted connections are blocked by geometry/rules; "
+                    "stopping retries without relaxing fabricator rules."
+                )
+                break
+            if diag.congestion_count > 0:
+                targets = set(diag.congested_components)
+                if not targets and diag.congested_nets:
+                    for net_name in diag.congested_nets:
+                        for ref, _ in snapshot.nets.get(net_name, []):
+                            targets.add(ref)
+                movable_targets = sorted(
+                    ref
+                    for ref in targets
+                    if ref in snapshot.components
+                    and ref not in constraints.anchors
+                    and not snapshot.components[ref].locked
+                )
+                if movable_targets:
+                    for ref in movable_targets:
+                        extra_margins_mm[ref] = round(extra_margins_mm.get(ref, 0.0) + 0.3, 3)
+                    _emit(
+                        "      [Diagnose] Expanding escape margin (+0.3mm) for congested "
+                        f"component(s): {', '.join(movable_targets)}"
+                    )
+                else:
+                    routing_margin = round(routing_margin + 0.2, 3)
+            else:
+                routing_margin = round(routing_margin + 0.2, 3)
+
     assert best_placement is not None
     if best_placement.overlaps > 0:
+        hint = (
+            " Re-run with --double-sided to allow placing passives on B.Cu (increases PCBA cost)."
+            if not allow_bottom_passives
+            else ""
+        )
         raise RuntimeError(
             f"Placement failed with {best_placement.overlaps} overlap(s) after {attempts} "
-            "attempt(s); skipping FastRoute. Increase --iterations or adjust "
-            "constraints.json/netlist.json."
+            f"attempt(s); skipping FastRoute. Increase --iterations or adjust "
+            f"constraints.json/netlist.json.{hint}"
         )
     placement = best_placement
     routing_metrics = best_metrics
@@ -243,6 +306,19 @@ def run_pipeline2(
     # 5. Run DRC and export Gerbers / Excellon / SVG / PCBA assembly + STEP
     _emit("[5/5] Running KiCad DRC and exporting Gerbers/SVG/PCBA/STEP...")
     drc = run_drc(pcb_file, reports_dir / "drc.json")
+    if drc.violations_count > 0 and drc.raw_report_path.is_file():
+        removed_vias, fixed_thermals = repair_drc_violations(
+            pcb_file,
+            drc.raw_report_path,
+            candidate_vias=[asdict(v) for v in vias],
+        )
+        if removed_vias > 0 or fixed_thermals > 0:
+            stitching_vias_added = max(0, stitching_vias_added - removed_vias)
+            _emit(
+                f"      [Post-DRC Repair] Removed {removed_vias} conflicting stitching via(s), "
+                f"fixed {fixed_thermals} starved thermal zone(s); re-running DRC..."
+            )
+            drc = run_drc(pcb_file, reports_dir / "drc.json")
     gerber_files, drill_files, svg_preview = export_gerbers_and_previews(
         pcb_path=pcb_file,
         gerbers_dir=gerbers_dir,

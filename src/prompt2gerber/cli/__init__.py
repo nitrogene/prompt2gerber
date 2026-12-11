@@ -197,6 +197,13 @@ def build(
         bool,
         typer.Option("--thorough", help="Thorough preset (4000 iters, 20 passes, 3 retries)."),
     ] = False,
+    double_sided: Annotated[
+        bool,
+        typer.Option(
+            "--double-sided",
+            help="Allow placing 2-pin SMD passives on B.Cu if needed (increases PCBA cost).",
+        ),
+    ] = False,
 ) -> None:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report."""
     eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
@@ -219,6 +226,7 @@ def build(
             multi_start=multi_start,
             max_time_sec=max_time_sec,
             max_bend_angle=max_bend_angle,
+            allow_bottom_passives=double_sided,
         )
     except Exception as exc:
         append_build_history(
@@ -285,6 +293,13 @@ def generate(
         bool,
         typer.Option("--thorough", help="Thorough preset (4000 iters, 20 passes, 3 retries)."),
     ] = False,
+    double_sided: Annotated[
+        bool,
+        typer.Option(
+            "--double-sided",
+            help="Allow placing 2-pin SMD passives on B.Cu if needed (increases PCBA cost).",
+        ),
+    ] = False,
 ) -> None:
     """End-to-end headless flow: Prompt -> netlist.json -> Pipeline 1 -> Pipeline 2 -> Gerbers."""
     eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
@@ -310,6 +325,7 @@ def generate(
             multi_start=multi_start,
             max_time_sec=max_time_sec,
             max_bend_angle=max_bend_angle,
+            allow_bottom_passives=double_sided,
         )
     except Exception as exc:
         append_build_history(

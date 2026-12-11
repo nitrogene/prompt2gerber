@@ -274,6 +274,7 @@ def find_fixed_constraint_conflicts(
                 )
                 break
 
+    courtyard_margin = 0.15
     for i in range(len(fixed_refs)):
         ri = fixed_refs[i]
         ax0, ay0, ax1, ay1 = boxes[ri]
@@ -282,8 +283,10 @@ def find_fixed_constraint_conflicts(
             if layers[ri] != layers[rj] and not (tht[ri] or tht[rj]):
                 continue
             bx0, by0, bx1, by1 = boxes[rj]
-            if min(ax1, bx1) > max(ax0, bx0) and min(ay1, by1) > max(ay0, by0):
-                conflicts.append(f"anchor '{ri}' overlaps anchor '{rj}'")
+            if min(ax1, bx1) > max(ax0, bx0) - courtyard_margin and min(ay1, by1) > max(ay0, by0) - courtyard_margin:
+                conflicts.append(
+                    f"anchor '{ri}' overlaps anchor '{rj}' (min {courtyard_margin:.2f}mm courtyard gap)"
+                )
 
     parsed_holes: list[tuple[str, float, float, float]] = []
     for idx, hole in enumerate(constraints.board.mounting_holes, start=1):
@@ -339,6 +342,17 @@ def find_fixed_constraint_conflicts(
     return conflicts
 
 
+def _is_bottom_eligible_passive(
+    ref: str,
+    comp: ComponentGeometry,
+    constraints: BoardConstraints,
+) -> bool:
+    """Return True if `comp` is a movable 2-pin SMD passive eligible for `B.Cu` placement."""
+    if ref in constraints.anchors or comp.locked or _is_through_hole(comp):
+        return False
+    return ref[:1].upper() in {"R", "C", "L"} or len(comp.pads) == 2
+
+
 def _evaluate(
     state: dict[str, tuple[float, float, float]],
     snapshot: BoardGeometrySnapshot,
@@ -346,6 +360,7 @@ def _evaluate(
     manifest: PcbManifest | None,
     routing_margin_mm: float = 0.0,
     extents_cache: dict[tuple[str, int], tuple[float, float]] | None = None,
+    layers_override: dict[str, int] | None = None,
 ) -> tuple[float, float, int, int]:
     """Evaluate `(cost, hpwl_mm, overlaps, out_of_bounds)` for a placement state."""
     w_mm = constraints.board.width_mm
@@ -415,7 +430,11 @@ def _evaluate(
     overlaps = 0
     overlap_area = 0.0
     refs = list(boxes.keys())
-    layers = {ref: _component_layer(snapshot.components[ref], constraints) for ref in refs}
+    layers = (
+        layers_override
+        if layers_override is not None
+        else {ref: _component_layer(snapshot.components[ref], constraints) for ref in refs}
+    )
     tht = {ref: _is_through_hole(snapshot.components[ref]) for ref in refs}
     for i in range(len(refs)):
         ri = refs[i]
@@ -468,12 +487,17 @@ def _evaluate(
         (cnt - cell_capacity) ** 2 for cnt in grid_counts.values() if cnt > cell_capacity
     )
 
+    bottom_penalty = 5.0 * sum(
+        1 for ref, lyr in layers.items() if lyr == 2 and ref not in constraints.anchors
+    )
+
     cost = (
         hpwl
         + 2000.0 * overlap_area
         + 200.0 * overlaps
         + 1000.0 * oob_penalty
         + 2.0 * congestion_penalty
+        + bottom_penalty
     )
     return cost, hpwl, overlaps, out_of_bounds
 
@@ -482,6 +506,7 @@ def _format_placements(
     state: dict[str, tuple[float, float, float]],
     snapshot: BoardGeometrySnapshot,
     constraints: BoardConstraints,
+    layers_override: dict[str, int] | None = None,
 ) -> dict[str, dict[str, float | str]]:
     out: dict[str, dict[str, float | str]] = {}
     for ref, v in state.items():
@@ -490,7 +515,12 @@ def _format_placements(
             "y_mm": round(v[1], 3),
             "rot_deg": v[2],
         }
-        if _component_layer(snapshot.components[ref], constraints) == 2:
+        lyr = (
+            layers_override[ref]
+            if layers_override is not None and ref in layers_override
+            else _component_layer(snapshot.components[ref], constraints)
+        )
+        if lyr == 2:
             entry["side"] = "bottom"
         out[ref] = entry
     return out
@@ -503,7 +533,9 @@ def place_board(
     iterations: int = 1500,
     seed: int = 42,
     routing_margin_mm: float = 0.0,
+    extra_margins_mm: dict[str, float] | None = None,
     auto_scale_iterations: bool = True,
+    allow_bottom_passives: bool = False,
 ) -> PlacementResult:
     """Optimize non-locked component coordinates using simulated annealing."""
     rng = random.Random(seed)
@@ -513,9 +545,15 @@ def place_board(
 
     extents_cache: dict[tuple[str, int], tuple[float, float]] = {}
     for ref, comp in snapshot.components.items():
+        is_fixed = ref in constraints.anchors or comp.locked
+        comp_margin = (
+            0.0
+            if is_fixed
+            else routing_margin_mm + (extra_margins_mm.get(ref, 0.0) if extra_margins_mm else 0.0)
+        )
         for r_deg in (0, 90, 180, 270):
             extents_cache[(ref, r_deg)] = _component_half_extents(
-                comp, float(r_deg), manifest, routing_margin_mm=routing_margin_mm
+                comp, float(r_deg), manifest, routing_margin_mm=comp_margin
             )
 
     state: dict[str, tuple[float, float, float]] = {}
@@ -538,10 +576,13 @@ def place_board(
         usable_w = max(2.0, w_mm - 2 * (clearance + 2.0))
         usable_h = max(2.0, h_mm - 2 * (clearance + 2.0))
         for idx, ref in enumerate(sorted(movable)):
+            comp_margin = routing_margin_mm + (
+                extra_margins_mm.get(ref, 0.0) if extra_margins_mm else 0.0
+            )
             hx, hy = extents_cache.get(
                 (ref, round(state[ref][2]) % 360),
                 _component_half_extents(
-                    snapshot.components[ref], state[ref][2], manifest, routing_margin_mm=routing_margin_mm
+                    snapshot.components[ref], state[ref][2], manifest, routing_margin_mm=comp_margin
                 ),
             )
             gx = (clearance + 2.0) + (idx % cols + 0.5) * (usable_w / cols)
@@ -549,6 +590,15 @@ def place_board(
             gx = max(clearance + hx, min(w_mm - clearance - hx, gx))
             gy = max(clearance + hy, min(h_mm - clearance - hy, gy))
             state[ref] = (round(gx, 2), round(gy, 2), state[ref][2])
+
+    layers_state = {
+        ref: _component_layer(comp, constraints) for ref, comp in snapshot.components.items()
+    }
+    bottom_eligible = {
+        ref
+        for ref, comp in snapshot.components.items()
+        if allow_bottom_passives and _is_bottom_eligible_passive(ref, comp, constraints)
+    }
 
     if not movable:
         _, hpwl, overlaps, oob = _evaluate(
@@ -558,9 +608,10 @@ def place_board(
             manifest,
             routing_margin_mm=routing_margin_mm,
             extents_cache=extents_cache,
+            layers_override=layers_state,
         )
         return PlacementResult(
-            placements=_format_placements(state, snapshot, constraints),
+            placements=_format_placements(state, snapshot, constraints, layers_override=layers_state),
             hpwl_mm=round(hpwl, 3),
             overlaps=overlaps,
             out_of_bounds=oob,
@@ -577,8 +628,10 @@ def place_board(
         manifest,
         routing_margin_mm=routing_margin_mm,
         extents_cache=extents_cache,
+        layers_override=layers_state,
     )
     best_state = dict(state)
+    best_layers = dict(layers_state)
     best_cost = cur_cost
 
     t_start = 20.0
@@ -589,6 +642,7 @@ def place_board(
 
         ref = rng.choice(movable)
         old_x, old_y, old_rot = state[ref]
+        old_layer = layers_state[ref]
         hx, hy = extents_cache.get(
             (ref, round(old_rot) % 360),
             _component_half_extents(
@@ -597,10 +651,13 @@ def place_board(
         )
 
         move_roll = rng.random()
-        if move_roll < 0.2:
+        if ref in bottom_eligible and move_roll < 0.12:
+            new_x, new_y, new_rot = old_x, old_y, old_rot
+            layers_state[ref] = 2 if old_layer == 1 else 1
+        elif move_roll < 0.25:
             new_rot = rng.choice([0.0, 90.0, 180.0, 270.0])
             new_x, new_y = old_x, old_y
-        elif move_roll < 0.35:
+        elif move_roll < 0.40:
             # Global jump to escape flat overlap plateaus inside large footprints.
             new_x = rng.uniform(clearance + hx, max(clearance + hx, w_mm - clearance - hx))
             new_y = rng.uniform(clearance + hy, max(clearance + hy, h_mm - clearance - hy))
@@ -625,6 +682,7 @@ def place_board(
             manifest,
             routing_margin_mm=routing_margin_mm,
             extents_cache=extents_cache,
+            layers_override=layers_state,
         )
         delta = new_cost - cur_cost
 
@@ -633,8 +691,10 @@ def place_board(
             if cur_cost < best_cost:
                 best_cost = cur_cost
                 best_state = dict(state)
+                best_layers = dict(layers_state)
         else:
             state[ref] = (old_x, old_y, old_rot)
+            layers_state[ref] = old_layer
 
     _, final_hpwl, overlaps, oob = _evaluate(
         best_state,
@@ -643,9 +703,12 @@ def place_board(
         manifest,
         routing_margin_mm=routing_margin_mm,
         extents_cache=extents_cache,
+        layers_override=best_layers,
     )
     return PlacementResult(
-        placements=_format_placements(best_state, snapshot, constraints),
+        placements=_format_placements(
+            best_state, snapshot, constraints, layers_override=best_layers
+        ),
         hpwl_mm=round(final_hpwl, 3),
         overlaps=overlaps,
         out_of_bounds=oob,

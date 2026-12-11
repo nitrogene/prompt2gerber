@@ -7,7 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-11
+
+### Added
+- **Double-Sided Passive Fallback (`--double-sided`):** Added `allow_bottom_passives` in `annealer.py` and `pipeline2.py` (preferring `F.Cu` by default with a `B.Cu` cost penalty), `--double-sided` CLI option on `pcb build`, `build`, and `generate`, and an interactive `typer.confirm()` fallback prompt when single-sided placement fails.
+- **Automatic Post-DRC Repair Loop:** Added `parse_drc_repair_targets()` and `repair_drc_violations()` in `pcb_adapter.py` (integrated into `pipeline2.py`) to remove conflicting stitching vias and switch starved internal plane zones (`In1.Cu`/`In2.Cu`) to `ZONE_CONNECTION_FULL`, then re-run KiCad DRC automatically.
+- **FastRoute Fanout, Stackup Layer Heights & Parallel Optimizer:** Added `fanout_enabled` (`--router.fanout.enabled=true` when components with $\ge 16$ pads are present), `optimizer_mode="parallel"` (`--optimizer-mode=parallel`), and `resolve_layer_heights_mm()` (`--layer-heights` on 4+ layer boards) in `fabricators.py`, `router.py`, and `pipeline2.py`.
+- **FastRoute `--diagnose` Feedback Loop:** Added `DiagnoseSummary` and `parse_fastroute_diagnosis()` in `router.py` (reading FastRoute's `"diagnosis"` and `"unrouted"` report fields), targeted `extra_margins_mm` per component in `annealer.py`, and congestion-targeted retries / early stop on geometry-blocked connections in `pipeline2.py`.
+
+### Fixed
+- **Fixed Anchor Courtyard Gap & Margin Inflation:** Aligned `find_fixed_constraint_conflicts()` in `annealer.py` with the `0.15 mm` minimum courtyard gap enforced by `_evaluate()`, and prevented `place_board()` from inflating fixed anchors with `routing_margin_mm`.
+
 ### Changed
+- **Default 45° Trace Chamfering & 3 Layout Retries:** Enabled `max_bend_angle=45` (`--router.max_bend_angle=45`) and `layout_retries=3` by default in `cli/common.py`, `pipeline2.py`, and `orchestrator.py` (keeping `--fast` unchamfered for speed).
 - **Copilot Local MCP Config:** Migrated `copilot` project-local MCP config in `scaffolder.py` from `.vscode/mcp.json` (`servers`) to `.github/mcp.json` (`mcpServers`).
 - **On-Demand Review Skill:** Moved the `review` skill reference in `agent_instructions.md.tmpl` out of the mandatory `sch build` / `pcb build` steps into an on-demand audit section.
 - **Documentation Cleanup:** Consolidated implemented features into `README.md`, pruned completed items from `TODO.md`, updated `pyproject.toml` metadata, and removed `ROADMAP.md`.
