@@ -1,4 +1,7 @@
-"""Multi-layer ground plane stitching via planner (inspired by OBD2 pcb-stitcher)."""
+"""Multi-layer ground plane stitching via planner (inspired by OBD2 pcb-stitcher).
+
+KB references: `si-006` (stitching grid & clearances), `dfm-004` (mounting-hole/keepout clearance).
+"""
 
 from __future__ import annotations
 
@@ -10,7 +13,19 @@ from prompt2gerber.engines.placer.geometry import (
     min_distance_to_polygon_edges,
     point_in_polygon,
 )
+from prompt2gerber.kb import get_rule_thresholds
 from prompt2gerber.schemas import BoardConstraints
+
+_SI_006 = get_rule_thresholds(
+    "si-006",
+    {
+        "default_grid_step_mm": 10.0,
+        "default_drill_mm": 0.30,
+        "default_diameter_mm": 0.60,
+        "pad_clearance_mm": 0.70,
+        "trace_clearance_mm": 0.35,
+    },
+)
 
 
 @dataclass(frozen=True)
@@ -27,10 +42,10 @@ class StitchingVia:
 def compute_stitching_vias(
     snapshot: BoardGeometrySnapshot,
     constraints: BoardConstraints,
-    grid_step_mm: float = 10.0,
-    drill_mm: float = 0.3,
-    diameter_mm: float = 0.6,
-    pad_clearance_mm: float = 0.7,
+    grid_step_mm: float = float(_SI_006.get("default_grid_step_mm", 10.0)),
+    drill_mm: float = float(_SI_006.get("default_drill_mm", 0.3)),
+    diameter_mm: float = float(_SI_006.get("default_diameter_mm", 0.6)),
+    pad_clearance_mm: float = float(_SI_006.get("pad_clearance_mm", 0.7)),
 ) -> list[StitchingVia]:
     """Compute collision-free stitching vias for the primary plane net (e.g. GND)."""
     if not constraints.plane_nets:
@@ -67,7 +82,7 @@ def compute_stitching_vias(
 
     outline_poly = constraints.board.outline_polygon_mm
     use_poly = bool(outline_poly and len(outline_poly) >= 3)
-    trace_clearance_mm = 0.35
+    trace_clearance_mm = float(_SI_006.get("trace_clearance_mm", 0.35))
 
     for vx, vy, vdiam, _vnet in snapshot.routed_vias:
         pad_obstacles.append((vx, vy, vdiam / 2.0 + via_radius + trace_clearance_mm))

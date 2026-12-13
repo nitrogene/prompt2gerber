@@ -1,4 +1,7 @@
-"""Collision-free simulated annealing PCB placer (inspired by OBD2 pcb-placer)."""
+"""Collision-free simulated annealing PCB placer (inspired by OBD2 pcb-placer).
+
+KB references: `dfm-001` (edge clearance), `dfm-002` (courtyard margin), `dfm-004` (mounting holes/keepouts), `dfm-005` (single- vs. double-sided reflow), `if-006` (RF keepouts).
+"""
 
 from __future__ import annotations
 
@@ -14,7 +17,14 @@ from prompt2gerber.engines.placer.geometry import (
     rotate_vector,
 )
 from prompt2gerber.fabricators import FabricatorProfile, get_fabricator_profile
+from prompt2gerber.kb import get_rule_thresholds
 from prompt2gerber.schemas import BoardConstraints, PcbManifest
+
+_DFM_002 = get_rule_thresholds(
+    "dfm-002",
+    {"default_courtyard_margin_mm": 0.25, "min_courtyard_gap_mm": 0.15},
+)
+_DFM_005 = get_rule_thresholds("dfm-005", {"bottom_passive_penalty": 5.0})
 
 
 @dataclass(frozen=True)
@@ -43,7 +53,9 @@ def _component_half_extents(
         pkg_name = manifest.components[comp.designator].package
         if pkg_name in manifest.packages:
             pkg = manifest.packages[pkg_name]
-            margin = pkg.courtyard_margin_mm or 0.25
+            margin = pkg.courtyard_margin_mm or float(
+                _DFM_002.get("default_courtyard_margin_mm", 0.25)
+            )
             w = max(pkg.width_mm + 2 * margin, comp.courtyard_w_mm) + 2 * escape
             h = max(pkg.length_mm + 2 * margin, comp.courtyard_h_mm) + 2 * escape
             if round(rot_deg) % 180 == 90:
@@ -274,7 +286,7 @@ def find_fixed_constraint_conflicts(
                 )
                 break
 
-    courtyard_margin = 0.15
+    courtyard_margin = float(_DFM_002.get("min_courtyard_gap_mm", 0.15))
     for i in range(len(fixed_refs)):
         ri = fixed_refs[i]
         ax0, ay0, ax1, ay1 = boxes[ri]
@@ -487,7 +499,7 @@ def _evaluate(
         (cnt - cell_capacity) ** 2 for cnt in grid_counts.values() if cnt > cell_capacity
     )
 
-    bottom_penalty = 5.0 * sum(
+    bottom_penalty = float(_DFM_005.get("bottom_passive_penalty", 5.0)) * sum(
         1 for ref, lyr in layers.items() if lyr == 2 and ref not in constraints.anchors
     )
 

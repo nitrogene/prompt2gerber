@@ -14,6 +14,7 @@ from prompt2gerber.cli.analog import analog_app
 from prompt2gerber.cli.cache import cache_app
 from prompt2gerber.cli.common import print_full_build_summary, resolve_build_preset
 from prompt2gerber.cli.components import components_app
+from prompt2gerber.cli.kb import kb_app
 from prompt2gerber.cli.kicad_tools import register_kicad_commands
 from prompt2gerber.cli.pcb import pcb_app
 from prompt2gerber.cli.sch import sch_app
@@ -46,6 +47,7 @@ app.add_typer(components_app, name="components")
 app.add_typer(pcb_app, name="pcb")
 app.add_typer(sch_app, name="sch")
 app.add_typer(analog_app, name="analog")
+app.add_typer(kb_app, name="kb")
 register_kicad_commands(app)
 
 
@@ -200,6 +202,10 @@ def build(
         str | None,
         typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
     ] = None,
+    max_time: Annotated[
+        int | None,
+        typer.Option("--max-time", help="Max FastRoute seconds per attempt (default: auto 300-900s, 0=unlimited)."),
+    ] = None,
     double_sided: Annotated[
         bool,
         typer.Option(
@@ -213,6 +219,7 @@ def build(
         resolve_build_preset(
             iterations=iterations,
             passes=passes,
+            max_time_sec=max_time,
         )
     )
     t0 = time.monotonic()
@@ -286,6 +293,10 @@ def generate(
         str | None,
         typer.Option("--fab", help="Target PCB fabricator profile (jlcpcb, pcbway, oshpark)."),
     ] = None,
+    max_time: Annotated[
+        int | None,
+        typer.Option("--max-time", help="Max FastRoute seconds per attempt (default: auto 300-900s, 0=unlimited)."),
+    ] = None,
     double_sided: Annotated[
         bool,
         typer.Option(
@@ -299,6 +310,7 @@ def generate(
         resolve_build_preset(
             iterations=iterations,
             passes=passes,
+            max_time_sec=max_time,
         )
     )
     t0 = time.monotonic()

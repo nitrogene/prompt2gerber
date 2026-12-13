@@ -1,0 +1,183 @@
+{
+  "mpn": "AS6C4008-55TIN",
+  "manufacturer": "Alliance Memory",
+  "role": "512Kx8 (4Mbit) 55ns Asynchronous CMOS SRAM",
+  "package": "TSOP-I-32",
+  "footprint": "Package_SO:TSOP-I-32_18.4x8mm_P0.5mm",
+  "symbol": "Memory_RAM:AS6C4008-55PCN",
+  "datasheet_url": "https://www.alliancememory.com/wp-content/uploads/pdf/sram/fa/as6c4008.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vdd_min_v": 2.7,
+    "vdd_max_v": 5.5,
+    "access_time_ns": 55
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "A18",
+      "type": "input"
+    },
+    {
+      "number": "2",
+      "name": "A16",
+      "type": "input"
+    },
+    {
+      "number": "3",
+      "name": "A14",
+      "type": "input"
+    },
+    {
+      "number": "4",
+      "name": "A12",
+      "type": "input"
+    },
+    {
+      "number": "5",
+      "name": "A7",
+      "type": "input"
+    },
+    {
+      "number": "6",
+      "name": "A6",
+      "type": "input"
+    },
+    {
+      "number": "7",
+      "name": "A5",
+      "type": "input"
+    },
+    {
+      "number": "8",
+      "name": "A4",
+      "type": "input"
+    },
+    {
+      "number": "9",
+      "name": "A3",
+      "type": "input"
+    },
+    {
+      "number": "10",
+      "name": "A2",
+      "type": "input"
+    },
+    {
+      "number": "11",
+      "name": "A1",
+      "type": "input"
+    },
+    {
+      "number": "12",
+      "name": "A0",
+      "type": "input"
+    },
+    {
+      "number": "13",
+      "name": "DQ0",
+      "type": "tri_state"
+    },
+    {
+      "number": "14",
+      "name": "DQ1",
+      "type": "tri_state"
+    },
+    {
+      "number": "15",
+      "name": "DQ2",
+      "type": "tri_state"
+    },
+    {
+      "number": "16",
+      "name": "VSS",
+      "type": "power_in"
+    },
+    {
+      "number": "17",
+      "name": "DQ3",
+      "type": "tri_state"
+    },
+    {
+      "number": "18",
+      "name": "DQ4",
+      "type": "tri_state"
+    },
+    {
+      "number": "19",
+      "name": "DQ5",
+      "type": "tri_state"
+    },
+    {
+      "number": "20",
+      "name": "DQ6",
+      "type": "tri_state"
+    },
+    {
+      "number": "21",
+      "name": "DQ7",
+      "type": "tri_state"
+    },
+    {
+      "number": "22",
+      "name": "CE#",
+      "type": "input"
+    },
+    {
+      "number": "23",
+      "name": "A10",
+      "type": "input"
+    },
+    {
+      "number": "24",
+      "name": "OE#",
+      "type": "input"
+    },
+    {
+      "number": "25",
+      "name": "A11",
+      "type": "input"
+    },
+    {
+      "number": "26",
+      "name": "A9",
+      "type": "input"
+    },
+    {
+      "number": "27",
+      "name": "A8",
+      "type": "input"
+    },
+    {
+      "number": "28",
+      "name": "A13",
+      "type": "input"
+    },
+    {
+      "number": "29",
+      "name": "WE#",
+      "type": "input"
+    },
+    {
+      "number": "30",
+      "name": "A17",
+      "type": "input"
+    },
+    {
+      "number": "31",
+      "name": "A15",
+      "type": "input"
+    },
+    {
+      "number": "32",
+      "name": "VCC",
+      "type": "power_in"
+    }
+  ],
+  "schematic_guidelines": [
+    "Add 10k pull-up on CE# and 100nF decoupling capacitor close to VCC/VSS."
+  ],
+  "pcb_guidelines": [
+    "Place close to CPU/FPGA to keep 19 address and 8 data lines short."
+  ]
+}

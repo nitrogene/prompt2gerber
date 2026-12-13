@@ -42,9 +42,11 @@ prompt2gerber --init NewPCB --agent antigravity
 * **Pipeline 2 — Placement, Routing & Fabrication (`pcb build`, `build`, `generate`):**
   * Fabricator profiles (`--fab jlcpcb|pcbway|oshpark`) enforcing manufacturer track/clearance/via/edge rules.
   * Collision-free simulated annealing placer (`annealer.py`, `emc_physics.py`) supporting double-sided placement and custom `outline_polygon_mm` board shapes.
-  * Native `FastRoute` autorouting with differential pairs (`.pairs`), length matching (`.tune`), and `--fast` / `--thorough` presets.
+  * Native `FastRoute` autorouting with differential pairs (`.pairs`), length matching (`.tune`), adaptive `--max-time`, and per-stage `stage_timings_sec` profiling.
+  * Interactive macro PCB layout UI (`pcb ui`) to visually adjust board dimensions, mounting holes, and edge-connector orientation before routing, plus minimalist `.wrl` 3D fallback models when footprints lack `.step`/`.wrl` files.
   * SES metrology, GND stitching vias, `kicad-cli pcb drc`, Gerber RS-274X + Excellon drills, Pick-and-Place CPL, BOM CSV, 3D STEP, SVG previews, `build_report.md`, and hardware `bringup.md` checklist.
-* **Local MCP Server (`prompt2gerber mcp`, `mcp install`):** Zero-dependency JSON-RPC 2.0 stdio server exposing `search`, `pins`, `sch_build`, `pcb_build`, and `build`.
+* **Curated PCB Knowledge Base (`prompt2gerber kb`, `data/knowledge/`):** Packaged, source-traceable PCB design rules (`rules`, `stackup`, `bga-fanout`, `power`, `si-emc`, `dfm-assembly`, `interfaces-esd`, `calibration`) and machine-readable `design-rules.json` wired into EDA engines, `kb list/show/search`, and MCP.
+* **Local MCP Server (`prompt2gerber mcp`, `mcp install`):** Zero-dependency JSON-RPC 2.0 stdio server exposing `search`, `pins`, `sch_build`, `pcb_build`, `build`, `kb_search`, and `kb_show`.
 
 ## Architecture Overview
 
@@ -93,19 +95,23 @@ prompt2gerber/
 ├── README.md
 ├── TODO.md
 ├── src/prompt2gerber/
-│   ├── cli/                     # Typer CLI entry point (--init, pipeline, mcp commands)
+│   ├── cli/                     # Typer CLI entry point (--init, pipeline, kb, pcb ui, mcp commands)
+│   ├── kb.py                    # Curated PCB knowledge base loader & search
 │   ├── mcp_server.py            # Local JSON-RPC 2.0 stdio MCP server (`prompt2gerber mcp`)
+│   ├── pcb_ui.py                # Local interactive macro PCB layout web/SVG UI (`pcb ui`)
 │   ├── schemas/                 # Pydantic models & JSON schemas (netlist, constraints, manifest)
 │   ├── engines/                 # Pure algorithmic engines ported from OBD2 (placer, emc, dsn, stitcher, dfm)
 │   ├── kicad/                   # Isolated KiCad CLI / file adapter (replaces EasyEDA bridge)
 │   └── templates/               # Packaged PCB workspace & agent templates (--init --agent)
-├── data/components/             # Human-reviewed JSON database of complex components
+├── data/
+│   ├── components/              # Human-reviewed JSON database of complex components
+│   └── knowledge/               # Curated PCB design rules, design-rules.json, and sources.md
 └── tests/                       # Unit and integration tests
 ```
 
 ## MCP Server Integration
 
-`prompt2gerber` ships a zero-dependency JSON-RPC 2.0 stdio MCP server (`prompt2gerber mcp`) exposing `search`, `pins`, `sch_build`, `pcb_build`, and `build`:
+`prompt2gerber` ships a zero-dependency JSON-RPC 2.0 stdio MCP server (`prompt2gerber mcp`) exposing `search`, `pins`, `sch_build`, `pcb_build`, `build`, `kb_search`, and `kb_show`:
 
 * **Project-local agents (`claude`, `cursor`, `copilot`):** `--init` automatically creates `.mcp.json`, `.cursor/mcp.json`, or `.github/mcp.json`.
 * **Global-config agents (`antigravity`, `windsurf`, etc.):** Register the server once with:

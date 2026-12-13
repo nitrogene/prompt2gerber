@@ -1,0 +1,477 @@
+{
+  "schema_version": 1,
+  "rules": {
+    "rules-001": {
+      "topic": "rules",
+      "title": "Minimum Electrical Clearance by Voltage (IPC-2221 Table 6-1)",
+      "doc_path": "rules/README.md",
+      "standard": "IPC-2221B Table 6-1",
+      "thresholds": {
+        "voltage_tiers_mm": [
+          {"max_v": 30, "bare_mm": 0.10, "coated_mm": 0.05},
+          {"max_v": 100, "bare_mm": 0.60, "coated_mm": 0.13},
+          {"max_v": 150, "bare_mm": 0.60, "coated_mm": 0.40},
+          {"max_v": 300, "bare_mm": 1.25, "coated_mm": 0.40},
+          {"max_v": 500, "bare_mm": 2.50, "coated_mm": 0.80}
+        ]
+      }
+    },
+    "rules-002": {
+      "topic": "rules",
+      "title": "Fabricator Minimum Geometry Profiles",
+      "doc_path": "rules/README.md",
+      "standard": "JLCPCB / PCBWay / OSHPark Capabilities",
+      "thresholds": {
+        "profiles": {
+          "jlcpcb": {
+            "display_name": "JLCPCB",
+            "min_track_width_mm": 0.127,
+            "min_clearance_mm": 0.127,
+            "min_via_drill_mm": 0.30,
+            "min_via_diameter_mm": 0.45,
+            "min_annular_ring_mm": 0.075,
+            "min_edge_clearance_mm": 0.30,
+            "default_track_width_mm": 0.25,
+            "default_clearance_mm": 0.20,
+            "default_edge_clearance_mm": 0.50,
+            "stackup_heights_4l_mm": [0.0, 0.21, 1.39, 1.60]
+          },
+          "pcbway": {
+            "display_name": "PCBWay",
+            "min_track_width_mm": 0.15,
+            "min_clearance_mm": 0.15,
+            "min_via_drill_mm": 0.30,
+            "min_via_diameter_mm": 0.50,
+            "min_annular_ring_mm": 0.10,
+            "min_edge_clearance_mm": 0.30,
+            "default_track_width_mm": 0.25,
+            "default_clearance_mm": 0.20,
+            "default_edge_clearance_mm": 0.50,
+            "stackup_heights_4l_mm": [0.0, 0.21, 1.39, 1.60]
+          },
+          "oshpark": {
+            "display_name": "OSHPark",
+            "min_track_width_mm": 0.152,
+            "min_clearance_mm": 0.152,
+            "min_via_drill_mm": 0.254,
+            "min_via_diameter_mm": 0.508,
+            "min_annular_ring_mm": 0.127,
+            "min_edge_clearance_mm": 0.381,
+            "default_track_width_mm": 0.25,
+            "default_clearance_mm": 0.20,
+            "default_edge_clearance_mm": 0.50,
+            "stackup_heights_4l_mm": [0.0, 0.21, 1.39, 1.60]
+          }
+        }
+      }
+    },
+    "rules-003": {
+      "topic": "rules",
+      "title": "Fine-Pitch QFN/TQFP Escape vs. Net-Class Width",
+      "doc_path": "rules/README.md",
+      "standard": "prompt2gerber Calibration (cal-003) & DFM",
+      "thresholds": {
+        "fine_pitch_max_mm": 0.50,
+        "default_track_width_warn_mm": 0.22,
+        "default_clearance_warn_mm": 0.18,
+        "power_track_width_warn_mm": 0.35,
+        "power_track_width_recommended_max_mm": 0.25
+      }
+    },
+    "rules-004": {
+      "topic": "rules",
+      "title": "Minimum Annular Ring & Land Sizing (IPC-2221 §9)",
+      "doc_path": "rules/README.md",
+      "standard": "IPC-2221B §9 (Tables 9-1, 9-2)",
+      "thresholds": {
+        "min_annular_internal_supported_mm": 0.03,
+        "min_annular_external_supported_mm": 0.05,
+        "min_annular_external_unsupported_mm": 0.15,
+        "fab_allowance_level_a_mm": 0.40,
+        "fab_allowance_level_b_mm": 0.25,
+        "fab_allowance_level_c_mm": 0.20
+      }
+    },
+    "rules-005": {
+      "topic": "rules",
+      "title": "Via Aspect Ratio (<= 5:1 Preferred)",
+      "doc_path": "rules/README.md",
+      "standard": "IPC-2221B §9 / IPC-6012",
+      "thresholds": {
+        "preferred_max_aspect_ratio": 5.0,
+        "standard_max_aspect_ratio": 8.0
+      }
+    },
+    "rules-006": {
+      "topic": "rules",
+      "title": "Blind & Buried Via Minimum Drills (IPC-2221 Tables 9-4 / 9-5)",
+      "doc_path": "rules/README.md",
+      "standard": "IPC-2221B Tables 9-4, 9-5",
+      "thresholds": {
+        "through_hole_only_default": true
+      }
+    },
+    "rules-007": {
+      "topic": "rules",
+      "title": "Trace Current Derating & Width Sizing (IPC-2221 §6.2)",
+      "doc_path": "rules/README.md",
+      "standard": "IPC-2221B §6.2 / IPC-2152",
+      "thresholds": {
+        "k_external": 0.048,
+        "k_internal": 0.024,
+        "b_exponent": 0.44,
+        "c_exponent": 0.725,
+        "recommended_max_temp_rise_c": 20.0
+      }
+    },
+    "stackup-001": {
+      "topic": "stackup",
+      "title": "Combined Layer-Count Prediction",
+      "doc_path": "stackup/README.md",
+      "standard": "IPC-2221B §6.4 & prompt2gerber Calibration",
+      "thresholds": {
+        "min_layers_for_diff_pairs": 4,
+        "min_layers_for_large_bga": 6,
+        "large_bga_min_pins": 200
+      }
+    },
+    "stackup-002": {
+      "topic": "stackup",
+      "title": "Pin-Density & Routing Demand Heuristics",
+      "doc_path": "stackup/README.md",
+      "standard": "IPC-2221 Empirical Pin-Density Heuristic",
+      "thresholds": {
+        "pins_per_cm2_per_signal_layer": 20.0,
+        "min_signal_layers": 2,
+        "plane_layers_when_multi_rail": 2
+      }
+    },
+    "stackup-003": {
+      "topic": "stackup",
+      "title": "Standard 4-Layer & 6-Layer Stackups (IPC-2221 §6.4)",
+      "doc_path": "stackup/README.md",
+      "standard": "IPC-2221B §6.4 / IPC-D-317",
+      "thresholds": {
+        "default_4l_heights_mm": [0.0, 0.21, 1.39, 1.60]
+      }
+    },
+    "stackup-004": {
+      "topic": "stackup",
+      "title": "Orthogonal Adjacent Signal Layers",
+      "doc_path": "stackup/README.md",
+      "standard": "IPC-D-317 / IPC-D-330",
+      "thresholds": {
+        "short_escape_exception_mm": 3.0
+      }
+    },
+    "stackup-005": {
+      "topic": "stackup",
+      "title": "Transmission Line Topologies, Impedance Formulas & Reference Planes",
+      "doc_path": "stackup/README.md",
+      "standard": "IPC-D-317 / IPC-2141",
+      "thresholds": {
+        "fr4_er_typical": 4.4
+      }
+    },
+    "bga-001": {
+      "topic": "bga-fanout",
+      "title": "BGA Escape Rows per Signal Layer",
+      "doc_path": "bga-fanout/README.md",
+      "standard": "Industry BGA Escape Heuristic",
+      "thresholds": {
+        "rows_per_signal_layer_max": 2,
+        "max_4l_bga_balls": 144,
+        "min_6l_bga_balls": 200
+      }
+    },
+    "bga-002": {
+      "topic": "bga-fanout",
+      "title": "Dog-Bone Fanout (>= 0.8 mm Pitch)",
+      "doc_path": "bga-fanout/README.md",
+      "standard": "IPC-7093 / Standard Dog-Bone Fanout",
+      "thresholds": {
+        "min_dogbone_pitch_mm": 0.80,
+        "max_stub_length_mm": 1.0,
+        "probe_offsets_mm": [0.0, 0.25, 0.50, 0.85]
+      }
+    },
+    "bga-003": {
+      "topic": "bga-fanout",
+      "title": "Fine-Pitch BGA (<= 0.5 mm Pitch) HDI Requirement",
+      "doc_path": "bga-fanout/README.md",
+      "standard": "IPC-2226 (HDI)",
+      "thresholds": {
+        "hdi_required_max_pitch_mm": 0.50,
+        "laser_microvia_max_mm": 0.15
+      }
+    },
+    "bga-004": {
+      "topic": "bga-fanout",
+      "title": "Deterministic Fanout Priority Order",
+      "doc_path": "bga-fanout/README.md",
+      "standard": "prompt2gerber Pre-Fanout & Autorouter Order",
+      "thresholds": {
+        "fine_pitch_min_pads": 12,
+        "fastroute_fanout_min_pads": 16,
+        "epad_via_margin_mm": 0.20
+      }
+    },
+    "bga-005": {
+      "topic": "bga-fanout",
+      "title": "Pre-Fanout Safety Guard on 4+ Layer GND Skipping",
+      "doc_path": "bga-fanout/README.md",
+      "standard": "prompt2gerber Calibration (cal-003)",
+      "thresholds": {
+        "min_layers_for_gnd_skip": 4,
+        "max_skipped_pads": 0
+      }
+    },
+    "power-001": {
+      "topic": "power",
+      "title": "Per-IC Decoupling & Package ESL",
+      "doc_path": "power/README.md",
+      "standard": "AVX ESL Tables / PDN App Notes",
+      "thresholds": {
+        "max_trace_to_cap_mm": 3.0
+      }
+    },
+    "power-002": {
+      "topic": "power",
+      "title": "BGA/FPGA PDN Decoupling Baseline",
+      "doc_path": "power/README.md",
+      "standard": "BGA PDN Decoupling Guidelines",
+      "thresholds": {}
+    },
+    "power-003": {
+      "topic": "power",
+      "title": "Cap-to-Plane Via Inductance",
+      "doc_path": "power/README.md",
+      "standard": "Wurth ANP098a / Plane Inductance Guidelines",
+      "thresholds": {}
+    },
+    "power-004": {
+      "topic": "power",
+      "title": "Switching Regulator (SMPS) Hot-Loop Minimization",
+      "doc_path": "power/README.md",
+      "standard": "TI / ADI SMPS Layout Guidelines",
+      "thresholds": {}
+    },
+    "power-005": {
+      "topic": "power",
+      "title": "Thermal Via Stitching Under Exposed Pads (EPAD)",
+      "doc_path": "power/README.md",
+      "standard": "IPC-7093 / QFN Thermal Via Guidelines",
+      "thresholds": {}
+    },
+    "power-006": {
+      "topic": "power",
+      "title": "High-Current DC Drop, Heavy Copper & IPC-9592",
+      "doc_path": "power/README.md",
+      "standard": "IPC-2221B §6.2 / IPC-9592B",
+      "thresholds": {}
+    },
+    "power-007": {
+      "topic": "power",
+      "title": "SMPS Type II Loop Compensation & Phase Margin Target",
+      "doc_path": "power/README.md",
+      "standard": "TI SLVS839H (TPS54331 Eq. 16-28)",
+      "thresholds": {
+        "default_fco_hz": 20000.0,
+        "default_phase_margin_deg": 65.0,
+        "min_phase_margin_deg": 45.0
+      }
+    },
+    "si-001": {
+      "topic": "si-emc",
+      "title": "Unbroken Reference Planes (Return-Path Continuity)",
+      "doc_path": "si-emc/README.md",
+      "standard": "Henry Ott EMC / Return-Path Continuity",
+      "thresholds": {}
+    },
+    "si-002": {
+      "topic": "si-emc",
+      "title": "Differential Pair Geometry & Coupling",
+      "doc_path": "si-emc/README.md",
+      "standard": "USB-IF / HDMI / IPC-2141",
+      "thresholds": {
+        "usb_diff_ohm": 90.0,
+        "hdmi_diff_ohm": 100.0,
+        "can_diff_ohm": 120.0,
+        "gap_tolerance_pct": 10.0
+      }
+    },
+    "si-003": {
+      "topic": "si-emc",
+      "title": "Differential Pair Intra-Pair Skew & Length Matching",
+      "doc_path": "si-emc/README.md",
+      "standard": "USB 2.0 / HDMI TMDS Skew Budgets",
+      "thresholds": {
+        "hdmi_tmds_max_skew_mm": 1.0,
+        "usb_hs_max_skew_mm": 3.81,
+        "meander_min_spacing_w": 3.0
+      }
+    },
+    "si-004": {
+      "topic": "si-emc",
+      "title": "3W / 5W Crosstalk Separation Rule",
+      "doc_path": "si-emc/README.md",
+      "standard": "3W Crosstalk Rule (Ott / Bogatin)",
+      "thresholds": {
+        "standard_spacing_w": 3.0,
+        "sensitive_spacing_w": 5.0
+      }
+    },
+    "si-005": {
+      "topic": "si-emc",
+      "title": "Reference Layer Transitions & Return Vias",
+      "doc_path": "si-emc/README.md",
+      "standard": "Reference Transition Return-Via Rule",
+      "thresholds": {
+        "max_vias_per_hs_net": 4,
+        "return_via_max_dist_mm": 2.0
+      }
+    },
+    "si-006": {
+      "topic": "si-emc",
+      "title": "High-Frequency Guarding & Board-Edge Via Stitching",
+      "doc_path": "si-emc/README.md",
+      "standard": "Via Fence / lambda/10 Stitching Rule",
+      "thresholds": {
+        "default_grid_step_mm": 10.0,
+        "default_drill_mm": 0.30,
+        "default_diameter_mm": 0.60,
+        "pad_clearance_mm": 0.70,
+        "trace_clearance_mm": 0.35
+      }
+    },
+    "dfm-001": {
+      "topic": "dfm-assembly",
+      "title": "Copper-to-Board-Edge Clearance",
+      "doc_path": "dfm-assembly/README.md",
+      "standard": "IPC-2221 / Fab Edge Clearance",
+      "thresholds": {
+        "routed_edge_min_mm": 0.30,
+        "vcut_edge_min_mm": 0.50
+      }
+    },
+    "dfm-002": {
+      "topic": "dfm-assembly",
+      "title": "Courtyard Non-Overlap & Minimum Safety Gap",
+      "doc_path": "dfm-assembly/README.md",
+      "standard": "IPC-7351B Courtyard Margin",
+      "thresholds": {
+        "default_courtyard_margin_mm": 0.25,
+        "min_courtyard_gap_mm": 0.15
+      }
+    },
+    "dfm-003": {
+      "topic": "dfm-assembly",
+      "title": "Solder Mask Bridges & Fine-Pitch Reflow",
+      "doc_path": "dfm-assembly/README.md",
+      "standard": "Fine-Pitch Solder Mask Dam DFM",
+      "thresholds": {
+        "min_mask_sliver_mm": 0.075,
+        "silkscreen_min_stroke_mm": 0.15,
+        "silkscreen_min_height_mm": 0.80
+      }
+    },
+    "dfm-004": {
+      "topic": "dfm-assembly",
+      "title": "PTH vs. NPTH Mounting Holes, Keepouts & Thermal Relief",
+      "doc_path": "dfm-assembly/README.md",
+      "standard": "Mechanical PTH/NPTH Annotation",
+      "thresholds": {
+        "mounting_hole_keepout_margin_mm": 0.50,
+        "thermal_relief_gap_mm": 0.254,
+        "thermal_relief_spoke_mm": 0.254
+      }
+    },
+    "dfm-005": {
+      "topic": "dfm-assembly",
+      "title": "Single-Sided vs. Double-Sided Reflow & PCBA Cost",
+      "doc_path": "dfm-assembly/README.md",
+      "standard": "Single-Sided vs. Double-Sided Reflow DFA",
+      "thresholds": {
+        "bottom_passive_penalty": 5.0
+      }
+    },
+    "dfm-006": {
+      "topic": "dfm-assembly",
+      "title": "Hardware Bring-Up Test Points for Power Rails & GND",
+      "doc_path": "dfm-assembly/README.md",
+      "standard": "prompt2gerber Hardware Bring-Up Standard",
+      "thresholds": {
+        "required_rails": ["GND"]
+      }
+    },
+    "if-001": {
+      "topic": "interfaces-esd",
+      "title": "USB-C Sink CC Configuration",
+      "doc_path": "interfaces-esd/README.md",
+      "standard": "USB Type-C Spec §4.5.1, §4.11.1",
+      "thresholds": {
+        "sink_cc_pulldown_ohm": 5100.0
+      }
+    },
+    "if-002": {
+      "topic": "interfaces-esd",
+      "title": "ESD TVS Selection & Low-Inductance Placement (IEC 61000-4-2)",
+      "doc_path": "interfaces-esd/README.md",
+      "standard": "IEC 61000-4-2 / TI ESD Guidelines",
+      "thresholds": {}
+    },
+    "if-003": {
+      "topic": "interfaces-esd",
+      "title": "USB-C 20 V Fault Tolerance & VBUS Current Limiting",
+      "doc_path": "interfaces-esd/README.md",
+      "standard": "USB-C VBUS / CC 20 V Fault Tolerance",
+      "thresholds": {}
+    },
+    "if-004": {
+      "topic": "interfaces-esd",
+      "title": "HDMI TMDS Differential Routing & Layer Policy",
+      "doc_path": "interfaces-esd/README.md",
+      "standard": "HDMI TMDS & prompt2gerber Calibration (cal-003)",
+      "thresholds": {
+        "dense_board_allow_layers": ["F.Cu", "B.Cu"]
+      }
+    },
+    "if-005": {
+      "topic": "interfaces-esd",
+      "title": "I2C Pull-Ups & Bus Capacitance",
+      "doc_path": "interfaces-esd/README.md",
+      "standard": "NXP UM10204 I2C-Bus Spec",
+      "thresholds": {
+        "max_bus_capacitance_pf": 400.0
+      }
+    },
+    "if-006": {
+      "topic": "interfaces-esd",
+      "title": "RF / Antenna Keepout Zones",
+      "doc_path": "interfaces-esd/README.md",
+      "standard": "RF Module Antenna Keepout Guidelines",
+      "thresholds": {}
+    },
+    "cal-001": {
+      "topic": "calibration",
+      "title": "ClimaStick (2-Layer ESP32-C6 Sensor Board)",
+      "doc_path": "calibration/README.md",
+      "standard": "prompt2gerber Verified Build",
+      "thresholds": {}
+    },
+    "cal-002": {
+      "topic": "calibration",
+      "title": "OpenHVAC (4-Layer STM32 + RS-485 + 24VAC)",
+      "doc_path": "calibration/README.md",
+      "standard": "prompt2gerber Verified Build",
+      "thresholds": {}
+    },
+    "cal-003": {
+      "topic": "calibration",
+      "title": "Retro6502-HDMI (4-Layer ECP5-25F + W65C02 + RP2040 + HDMI)",
+      "doc_path": "calibration/README.md",
+      "standard": "prompt2gerber Calibration Run",
+      "thresholds": {}
+    }
+  }
+}

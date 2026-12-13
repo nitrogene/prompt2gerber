@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -13,8 +14,10 @@ from prompt2gerber.engines.freerouting.dsn_metrics import SesMetrologyReport, an
 from prompt2gerber.engines.freerouting.dsn_patcher import patch_dsn_file
 from prompt2gerber.engines.freerouting.router import (
     FastRouteRunner,
+    compute_adaptive_max_time_sec,
     parse_fastroute_diagnosis,
     resolve_fastroute_limits,
+    resolve_ignored_gnd_dsn_classes,
     write_pairs_file,
     write_tune_file,
 )
@@ -22,6 +25,7 @@ from prompt2gerber.engines.placer import PlacementResult, place_board
 from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
 from prompt2gerber.engines.stitcher import compute_stitching_vias
 from prompt2gerber.fabricators import apply_fabricator_profile, resolve_layer_heights_mm
+from prompt2gerber.kb import get_rule_thresholds
 from prompt2gerber.kicad.pcb_adapter import (
     DrcReport,
     add_stitching_vias,
@@ -59,6 +63,7 @@ class Pipeline2Result:
     cpl_file: Path | None = None
     bom_file: Path | None = None
     step_file: Path | None = None
+    stage_timings_sec: dict[str, Any] = field(default_factory=dict)
 
 
 def run_pipeline2(
@@ -109,9 +114,12 @@ def run_pipeline2(
     gerbers_dir = ws / "fab" / "gerbers"
     reports_dir = ws / "fab" / "reports"
     local_fp_dir = ws / "libs" / "footprints"
+    t_pipeline_start = time.monotonic()
+    attempt_timings: list[dict[str, Any]] = []
 
     # 1. Build initial .kicad_pcb from netlist + constraints
     _emit(f"[1/5] Building initial PCB ({constraints.board.layers} layers, {constraints.board.width_mm}x{constraints.board.height_mm}mm)...")
+    t_stage = time.monotonic()
     build_pcb_from_netlist(
         netlist=netlist,
         constraints=constraints,
@@ -121,6 +129,7 @@ def run_pipeline2(
 
     # 2-3. Closed-loop placement <-> routing (widen escape margin if unrouted > 0)
     snapshot = extract_board_geometry(pcb_file)
+    init_pcb_sec = round(time.monotonic() - t_stage, 3)
     conflicts = find_fixed_constraint_conflicts(
         snapshot,
         constraints,
@@ -147,19 +156,32 @@ def run_pipeline2(
     pairs_file = write_pairs_file(constraints, ws / "routing" / f"{project_name}.pairs")
     tune_file = write_tune_file(constraints, ws / "routing" / f"{project_name}.tune")
     layer_heights_mm = resolve_layer_heights_mm(constraints)
-    fanout_enabled = any(len(c.pads) >= 16 for c in snapshot.components.values())
+    fanout_min_pads = int(get_rule_thresholds("bga-004", {"fastroute_fanout_min_pads": 16}).get("fastroute_fanout_min_pads", 16))
+    fanout_enabled = any(len(c.pads) >= fanout_min_pads for c in snapshot.components.values())
+    effective_max_time = (
+        None
+        if max_time_sec == 0
+        else (
+            max_time_sec
+            if max_time_sec is not None
+            else compute_adaptive_max_time_sec(len(snapshot.nets), fanout_enabled)
+        )
+    )
 
     routing_margin = 0.0
     extra_margins_mm: dict[str, float] = {}
     has_pre_fanout = False
     best_fanout_plan: PreFanoutPlan | None = None
+    neck_width_um: int | None = None
 
     for attempt in range(attempts):
+        t_attempt_start = time.monotonic()
         _emit(
             f"[2/5] Attempt {attempt + 1}/{attempts}: Placing components "
             f"(iterations={effective_iters}, margin={routing_margin:.1f}mm"
             f"{f', targeted={len(extra_margins_mm)}' if extra_margins_mm else ''})..."
         )
+        t_place = time.monotonic()
         place_kwargs: dict[str, Any] = {}
         if extra_margins_mm:
             place_kwargs["extra_margins_mm"] = dict(extra_margins_mm)
@@ -174,11 +196,19 @@ def run_pipeline2(
             routing_margin_mm=routing_margin,
             **place_kwargs,
         )
+        place_sec = round(time.monotonic() - t_place, 3)
         _emit(
             f"      Placement : HPWL={placement.hpwl_mm}mm, "
-            f"overlaps={placement.overlaps}, oob={placement.out_of_bounds}"
+            f"overlaps={placement.overlaps}, oob={placement.out_of_bounds} ({place_sec:.1f}s)"
         )
         if placement.overlaps > 0:
+            attempt_timings.append(
+                {
+                    "attempt": attempt + 1,
+                    "placement_sec": place_sec,
+                    "skipped_routing": True,
+                }
+            )
             _emit(
                 f"      [Skip Routing] Placement has {placement.overlaps} overlap(s); "
                 "skipping routing."
@@ -194,6 +224,7 @@ def run_pipeline2(
             routing_margin = round(routing_margin + 0.2, 3)
             continue
 
+        t_fanout = time.monotonic()
         apply_placement(pcb_file, placement.placements)
 
         placed_snapshot = snapshot_with_placement(snapshot, placement.placements)
@@ -211,13 +242,26 @@ def run_pipeline2(
                     f"      Pre-fanout: {len(fanout_plan.stubs)} stub(s), "
                     f"{len(fanout_plan.vias)} locked via(s)"
                 )
+        fanout_sec = round(time.monotonic() - t_fanout, 3)
 
         _emit(
             f"[3/5] Attempt {attempt + 1}/{attempts}: Routing with FastRoute "
-            f"(max_passes={route_passes})..."
+            f"(max_passes={route_passes}, max_time={f'{effective_max_time}s' if effective_max_time else 'unlimited'})..."
         )
+        t_dsn = time.monotonic()
         export_dsn(pcb_file, dsn_file)
         patch_dsn_file(dsn_file, constraints)
+        dsn_sec = round(time.monotonic() - t_dsn, 3)
+        # KB: bga-005 — only skip GND in FastRoute on 4+ layer boards if 0 plane pads were skipped
+        if fanout_plan.skipped_pads == 0:
+            ignored_classes = resolve_ignored_gnd_dsn_classes(dsn_file, constraints)
+        else:
+            ignored_classes = []
+            if constraints.board.layers >= 4 and constraints.plane_nets:
+                _emit(
+                    f"      [Pre-fanout] {fanout_plan.skipped_pads} plane pad(s) skipped; "
+                    "keeping GND active in FastRoute."
+                )
         router = FastRouteRunner(
             dsn_path=dsn_file,
             ses_path=ses_file,
@@ -229,16 +273,35 @@ def run_pipeline2(
             no_neckdown_classes=constraints.no_neckdown_classes,
             diagnose=True,
             multi_start=multi_start,
-            max_time_sec=max_time_sec,
+            max_time_sec=effective_max_time,
             max_bend_angle=max_bend_angle,
             fanout_enabled=fanout_enabled,
             optimizer_mode="parallel",
             layer_heights_mm=layer_heights_mm,
+            neck_width_um=neck_width_um,
+            ignore_net_classes=ignored_classes,
+            timeout_sec=max(600, (effective_max_time + 120) if effective_max_time else 1800),
         )
+        t_route = time.monotonic()
         routing_metrics = (
             router.run(on_progress=on_progress) if on_progress is not None else router.run()
         )
-        _emit(f"      Routing   : {routing_metrics.get('summary', '')}")
+        fastroute_sec = round(time.monotonic() - t_route, 3)
+        attempt_entry: dict[str, Any] = {
+            "attempt": attempt + 1,
+            "placement_sec": place_sec,
+            "fanout_sec": fanout_sec,
+            "dsn_sec": dsn_sec,
+            "fastroute_sec": fastroute_sec,
+            "attempt_total_sec": round(time.monotonic() - t_attempt_start, 3),
+        }
+        fr_time = routing_metrics.get("time_s")
+        if isinstance(fr_time, dict):
+            for k in ("load", "route", "diagnose"):
+                if k in fr_time:
+                    attempt_entry[f"fastroute_{k}_sec"] = round(float(fr_time[k]), 3)
+        attempt_timings.append(attempt_entry)
+        _emit(f"      Routing   : {routing_metrics.get('summary', '')} ({fastroute_sec:.1f}s)")
 
         unrouted = routing_metrics.get("unrouted_items")
         viols = routing_metrics.get("violations")
@@ -265,14 +328,23 @@ def run_pipeline2(
                     f"      [Diagnose] congestion={diag.congestion_count}, "
                     f"blocked={diag.blocked_count}, ignored={diag.ignored_count}"
                 )
-            if diag.blocked_count > 0 and diag.congestion_count == 0:
+            if diag.blocked_count > 0 and (
+                diag.congestion_count == 0 or diag.blocked_count > diag.congestion_count
+            ):
                 for reason in diag.blocked_reasons[:5]:
                     _emit(f"      [Diagnose] Blocked: {reason}")
                 _emit(
-                    "      [Diagnose] All unrouted connections are blocked by geometry/rules; "
+                    "      [Diagnose] Dominant geometric/rule block "
+                    f"(blocked={diag.blocked_count}, congestion={diag.congestion_count}); "
                     "stopping retries without relaxing fabricator rules."
                 )
                 break
+            if neck_width_um is None:
+                neck_width_um = min_tw_um
+                _emit(
+                    f"      [Fallback] Enabling bounded neck-down (--router.neck_width_um={neck_width_um}) "
+                    "for next attempt."
+                )
             if diag.congestion_count > 0:
                 targets = set(diag.congested_components)
                 if not targets and diag.congested_nets:
@@ -327,18 +399,23 @@ def run_pipeline2(
             ses_file.write_bytes(best_ses_bytes)
 
     _emit("[4/5] Importing SES, filling ground planes, and stitching GND vias...")
+    t_ses = time.monotonic()
     ses_metrology: SesMetrologyReport | None = None
     if ses_file.is_file():
         import_ses(pcb_file, ses_file, constraints=constraints)
         ses_metrology = analyze_ses_file(ses_file)
+    ses_import_sec = round(time.monotonic() - t_ses, 3)
 
     # 4. Compute and inject ground-plane stitching vias (after placement & routing)
+    t_stitch = time.monotonic()
     post_snapshot = extract_board_geometry(pcb_file)
     vias = compute_stitching_vias(post_snapshot, constraints)
     stitching_vias_added = add_stitching_vias(pcb_file, [asdict(v) for v in vias])
+    stitching_sec = round(time.monotonic() - t_stitch, 3)
 
     # 5. Run DRC and export Gerbers / Excellon / SVG / PCBA assembly + STEP
     _emit("[5/5] Running KiCad DRC and exporting Gerbers/SVG/PCBA/STEP...")
+    t_drc = time.monotonic()
     drc = run_drc(pcb_file, reports_dir / "drc.json")
     if drc.violations_count > 0 and drc.raw_report_path.is_file():
         removed_vias, fixed_thermals = repair_drc_violations(
@@ -353,6 +430,9 @@ def run_pipeline2(
                 f"fixed {fixed_thermals} starved thermal zone(s); re-running DRC..."
             )
             drc = run_drc(pcb_file, reports_dir / "drc.json")
+    drc_sec = round(time.monotonic() - t_drc, 3)
+
+    t_export = time.monotonic()
     gerber_files, drill_files, svg_preview = export_gerbers_and_previews(
         pcb_path=pcb_file,
         gerbers_dir=gerbers_dir,
@@ -364,6 +444,28 @@ def run_pipeline2(
         pcb_path=pcb_file,
         netlist=netlist,
         fab_dir=ws / "fab",
+    )
+    export_sec = round(time.monotonic() - t_export, 3)
+
+    total_sec = round(time.monotonic() - t_pipeline_start, 3)
+    place_total = round(sum(float(a.get("placement_sec", 0.0)) for a in attempt_timings), 3)
+    route_total = round(sum(float(a.get("fastroute_sec", 0.0)) for a in attempt_timings), 3)
+    stage_timings_sec: dict[str, Any] = {
+        "init_pcb_sec": init_pcb_sec,
+        "placement_total_sec": place_total,
+        "fastroute_total_sec": route_total,
+        "ses_import_sec": ses_import_sec,
+        "stitching_sec": stitching_sec,
+        "drc_sec": drc_sec,
+        "export_sec": export_sec,
+        "total_sec": total_sec,
+        "attempts": attempt_timings,
+    }
+    _emit(
+        f"      [Timing] total={total_sec:.1f}s (init={init_pcb_sec:.1f}s, "
+        f"place={place_total:.1f}s, route={route_total:.1f}s, "
+        f"ses={ses_import_sec:.1f}s, stitch={stitching_sec:.1f}s, "
+        f"drc={drc_sec:.1f}s, export={export_sec:.1f}s)"
     )
 
     return Pipeline2Result(
@@ -382,4 +484,5 @@ def run_pipeline2(
         cpl_file=cpl_file,
         bom_file=bom_file,
         step_file=step_file,
+        stage_timings_sec=stage_timings_sec,
     )

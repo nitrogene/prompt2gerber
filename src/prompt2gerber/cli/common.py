@@ -12,6 +12,7 @@ def resolve_build_preset(
     iterations: int | None,
     passes: int | None,
     layout_retries: int | None = None,
+    max_time_sec: int | None = None,
 ) -> tuple[int, int, int, bool, int | None, int | None, int | None]:
     """Resolve `(iterations, passes, retries, export_svg, multi_start, max_time_sec, max_bend_angle)`."""
     return (
@@ -20,7 +21,7 @@ def resolve_build_preset(
         layout_retries if layout_retries is not None else 3,
         True,
         4,
-        None,
+        max_time_sec,
         45,
     )
 

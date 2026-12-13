@@ -15,6 +15,7 @@ class GroupIssue:
     rule: str
     message: str
     components: list[str] = field(default_factory=list)
+    rule_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -39,13 +40,14 @@ def validate_component_groups(
     errors: list[GroupIssue] = []
     warnings: list[GroupIssue] = []
 
-    # 1. Power rail bounds
+    # 1. Power rail bounds (KB: power-006)
     for rail_name, rail in netlist.power_rails.items():
         if rail.nominal_v <= 0:
             errors.append(
                 GroupIssue(
                     severity="error",
                     rule="power_rail_voltage",
+                    rule_id="power-006",
                     message=f"Power rail '{rail_name}' has non-positive nominal_v={rail.nominal_v}.",
                 )
             )
@@ -54,6 +56,7 @@ def validate_component_groups(
                 GroupIssue(
                     severity="error",
                     rule="power_rail_overvoltage",
+                    rule_id="power-006",
                     message=(
                         f"Power rail '{rail_name}' nominal_v={rail.nominal_v}V exceeds "
                         f"max_v={rail.max_v}V."
@@ -87,6 +90,7 @@ def validate_component_groups(
                     GroupIssue(
                         severity="warning",
                         rule="missing_decoupling",
+                        rule_id="power-001",
                         message=f"IC '{ref}' on power rail '{p_net}' has no decoupling capacitor.",
                         components=[ref],
                     )
@@ -107,6 +111,7 @@ def validate_component_groups(
                     GroupIssue(
                         severity="warning",
                         rule="i2c_pullup",
+                        rule_id="if-005",
                         message=f"I2C net '{net_name}' has no pull-up resistor attached.",
                         components=sorted(refs),
                     )
@@ -126,6 +131,7 @@ def validate_component_groups(
                         GroupIssue(
                             severity="error",
                             rule="component_overvoltage",
+                            rule_id="power-006",
                             message=(
                                 f"Component '{ref}' ({comp.mpn}, vdd_max={vdd_max}V) is "
                                 f"connected to '{p_net}' ({rail_v}V)."
@@ -152,6 +158,7 @@ def validate_component_groups(
                 GroupIssue(
                     severity="warning",
                     rule="missing_test_point",
+                    rule_id="dfm-006",
                     message=(
                         f"Net '{rail_name}' has no test point (Connector:TestPoint) "
                         "for hardware bring-up probing."

@@ -1,0 +1,49 @@
+{
+  "mpn": "TLV62569DBVR",
+  "manufacturer": "Texas Instruments",
+  "role": "2A Synchronous Step-Down Buck Converter (1.5 MHz)",
+  "package": "SOT-23-5",
+  "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+  "symbol": "Regulator_Switching:TLV62569DBV",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/tlv62569.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vref_v": 0.6,
+    "vin_max_v": 5.5,
+    "iout_max_a": 2.0,
+    "fsw_khz": 1500
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "EN",
+      "type": "input"
+    },
+    {
+      "number": "2",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "3",
+      "name": "SW",
+      "type": "power_out"
+    },
+    {
+      "number": "4",
+      "name": "VIN",
+      "type": "power_in"
+    },
+    {
+      "number": "5",
+      "name": "FB",
+      "type": "input"
+    }
+  ],
+  "schematic_guidelines": [
+    "Set Vout = 0.6V * (1 + R1/R2); use 2.2uH inductor, 10uF Vin, and 22uF Vout ceramic caps."
+  ],
+  "pcb_guidelines": [
+    "Minimize SW hot-loop area (KB: power-004); route FB divider away from SW node."
+  ]
+}

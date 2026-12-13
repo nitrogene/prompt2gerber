@@ -154,3 +154,57 @@ def test_parse_fastroute_diagnosis_congestion_and_blocked() -> None:
     assert summary.blocked_nets == ["VIN"]
     assert summary.blocked_components == {"J1"}
     assert summary.blocked_reasons == ["VIN (J1): Clearance violation near edge"]
+
+
+def test_compute_adaptive_max_time_sec() -> None:
+    """`compute_adaptive_max_time_sec` scales between 300s and 900s with net count and fanout."""
+    from prompt2gerber.engines.freerouting.router import compute_adaptive_max_time_sec
+
+    assert compute_adaptive_max_time_sec(8, fanout_enabled=False) == 300
+    assert compute_adaptive_max_time_sec(28, fanout_enabled=True) == 352
+    assert compute_adaptive_max_time_sec(150, fanout_enabled=True) == 840
+    assert compute_adaptive_max_time_sec(500, fanout_enabled=True) == 900
+
+
+def test_resolve_ignored_gnd_dsn_classes_and_runner_flags(tmp_path: Path) -> None:
+    """GND class is skipped on 4+ layer boards only, and `ignore_net_classes` / `neck_width_um` emit flags."""
+    from prompt2gerber.engines.freerouting.router import (
+        FastRouteRunner,
+        resolve_ignored_gnd_dsn_classes,
+    )
+    from prompt2gerber.schemas.constraints import BoardConstraints
+
+    dsn = tmp_path / "board.dsn"
+    dsn.write_text(
+        "(pcb board.dsn\n"
+        "  (network\n"
+        "    (class kicad_default_GND GND\n"
+        "      (rule (width 250) (clearance 150))\n"
+        "    )\n"
+        "    (class kicad_default_SIG SIG1 SIG2\n"
+        "      (rule (width 150) (clearance 127))\n"
+        "    )\n"
+        "  )\n"
+        ")\n",
+        encoding="utf-8",
+    )
+
+    c_2l = BoardConstraints.model_validate(
+        {"project": "B2L", "version": "0.1.0", "board": {"width_mm": 40, "height_mm": 30, "layers": 2}, "plane_nets": ["GND"]}
+    )
+    c_4l = BoardConstraints.model_validate(
+        {"project": "B4L", "version": "0.1.0", "board": {"width_mm": 40, "height_mm": 30, "layers": 4}, "plane_nets": ["GND"]}
+    )
+    assert resolve_ignored_gnd_dsn_classes(dsn, c_2l) == []
+    assert resolve_ignored_gnd_dsn_classes(dsn, c_4l) == ["kicad_default_GND"]
+
+    with patch("prompt2gerber.engines.freerouting.router.ensure_fastroute_binary", return_value=Path("fastroute")):
+        runner = FastRouteRunner(
+            dsn,
+            tmp_path / "board.ses",
+            neck_width_um=127,
+            ignore_net_classes=["kicad_default_GND"],
+        )
+        cmd = runner.build_command()
+    assert "--router.neck_width_um=127" in cmd
+    assert "--router.autorouter.ignore_net_classes=kicad_default_GND" in cmd

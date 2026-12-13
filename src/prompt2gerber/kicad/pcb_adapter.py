@@ -80,11 +80,13 @@ _PCBNEW_BUILD_SCRIPT = """
 import csv
 import json, sys
 from pathlib import Path
+import os, re
 import pcbnew
 
 cfg = json.load(sys.stdin)
 pcb_path = cfg["pcb_path"]
 fp_dirs = [Path(d) for d in cfg["fp_dirs"]]
+local_fp_dir = cfg.get("local_fp_dir") or (str(fp_dirs[0]) if len(fp_dirs) > 1 else "")
 board_cfg = cfg["board"]
 components = cfg["components"]
 nets_cfg = cfg["nets"]
@@ -152,6 +154,75 @@ for net_spec in nets_cfg:
 
 # Place components in initial grid (or at anchor coordinates)
 cols = max(1, int(len(components) ** 0.5) + 1)
+_3DMODELS_DIR = os.path.join(os.path.dirname(str(fp_dirs[-1])), "3dmodels") if fp_dirs else ""
+
+
+def _model_exists_on_disk(model_filename):
+    if not model_filename:
+        return False
+    expanded = os.path.expandvars(model_filename)
+    for var in ("KICAD10_3DMODEL_DIR", "KICAD9_3DMODEL_DIR", "KICAD8_3DMODEL_DIR", "KICAD7_3DMODEL_DIR"):
+        token = "${" + var + "}"
+        if token in expanded and _3DMODELS_DIR:
+            expanded = expanded.replace(token, _3DMODELS_DIR)
+    return os.path.isfile(expanded)
+
+
+def _ensure_fallback_3d_model(fp, ref, fp_id_str):
+    if any(_model_exists_on_disk(m.m_Filename) for m in fp.Models()):
+        return
+    upper_meta = f"{ref} {fp_id_str}".upper()
+    if any(skip in upper_meta for skip in ("TESTPOINT", "MOUNTINGHOLE", "FIDUCIAL", "TP_")):
+        return
+    if not local_fp_dir:
+        return
+
+    is_conn = ref.upper().startswith("J") or "CONNECTOR" in upper_meta or "USB" in upper_meta
+    try:
+        cy = fp.GetCourtyard(fp.GetLayer())
+        bb = cy.BBox()
+        w_mm = max(1.0, pcbnew.ToMM(bb.GetWidth()) - 0.5)
+        d_mm = max(1.0, pcbnew.ToMM(bb.GetHeight()) - 0.5)
+    except Exception:
+        bb = fp.GetBoundingBox(False, False)
+        w_mm = max(1.0, pcbnew.ToMM(bb.GetWidth()))
+        d_mm = max(1.0, pcbnew.ToMM(bb.GetHeight()))
+
+    h_mm = 3.2 if is_conn else (1.5 if len(list(fp.Pads())) >= 8 else 0.8)
+    sx, sy, sz = w_mm / 2.54, d_mm / 2.54, h_mm / 2.54
+    color = "0.65 0.68 0.72" if is_conn else "0.18 0.18 0.20"
+
+    models_dir = os.path.join(local_fp_dir, "3dmodels")
+    os.makedirs(models_dir, exist_ok=True)
+    safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", fp_id_str.split(":")[-1])
+    wrl_path = os.path.join(models_dir, f"{safe_name}.wrl")
+    if not os.path.isfile(wrl_path):
+        wrl_lines = [
+            "#VRML V2.0 utf8",
+            "Transform {",
+            f"  translation 0 0 {sz / 2.0:.4f}",
+            "  children [",
+            "    Shape {",
+            "      appearance Appearance {",
+            f"        material Material {{ diffuseColor {color} }}",
+            "      }",
+            f"      geometry Box {{ size {sx:.4f} {sy:.4f} {sz:.4f} }}",
+            "    }",
+            "  ]",
+            "}",
+        ]
+        with open(wrl_path, "w", encoding="utf-8") as fh:
+            fh.write("\\n".join(wrl_lines) + "\\n")
+
+    model = pcbnew.FP_3DMODEL()
+    model.m_Filename = wrl_path
+    model.m_Show = True
+    if hasattr(fp, "Add3DModel"):
+        fp.Add3DModel(model)
+    else:
+        fp.AddModel(model)
+
+
 idx = 0
 for ref, comp in components.items():
     fp = _load_fp(comp["footprint"])
@@ -180,6 +251,7 @@ for ref, comp in components.items():
     board.Add(fp)
     fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(x_mm), pcbnew.FromMM(y_mm)))
     fp.SetOrientationDegrees(rot_deg)
+    _ensure_fallback_3d_model(fp, ref, comp["footprint"])
     if side == "bottom" and fp.GetLayer() != pcbnew.B_Cu:
         fp.Flip(fp.GetPosition(), False)
 
@@ -191,9 +263,10 @@ for net_spec in nets_cfg:
         fp = fp_by_ref.get(conn["ref"])
         if fp is None:
             continue
-        pad = fp.FindPadByNumber(str(conn["pin"]))
-        if pad is not None:
-            pad.SetNet(net_item)
+        pin_s = str(conn["pin"])
+        for pad in fp.Pads():
+            if pad.GetNumber() == pin_s:
+                pad.SetNet(net_item)
 
 # Copper plane zones are added after Specctra SES import so FreeRouting
 # does not crash on pre-existing inner-layer zones (SearchTreeObject.shapeLayer).
@@ -205,6 +278,7 @@ print(json.dumps({"saved": pcb_path, "footprints": len(fp_by_ref)}))
 _PCBNEW_EXTRACT_SCRIPT = """
 import csv
 import json, math, sys
+import os, re
 import pcbnew
 
 cfg = json.load(sys.stdin)
@@ -256,8 +330,13 @@ for fp in board.GetFootprints():
     try:
         cy_poly = fp.GetCourtyard(fp.GetLayer())
         cy_bb = cy_poly.BBox()
-        raw_w = pcbnew.ToMM(cy_bb.GetWidth())
-        raw_h = pcbnew.ToMM(cy_bb.GetHeight())
+        # Annealer centers courtyard_w_mm/h_mm on the component origin; use the
+        # symmetric envelope around (cx, cy) so asymmetric connector courtyards
+        # never overlap neighboring components in KiCad DRC.
+        half_x = max(abs(pcbnew.ToMM(cy_bb.GetX()) - cx), abs(pcbnew.ToMM(cy_bb.GetRight()) - cx))
+        half_y = max(abs(pcbnew.ToMM(cy_bb.GetY()) - cy), abs(pcbnew.ToMM(cy_bb.GetBottom()) - cy))
+        raw_w = 2.0 * half_x
+        raw_h = 2.0 * half_y
         if round(rot) % 180 == 90:
             cw_mm, ch_mm = raw_h, raw_w
         else:
@@ -344,6 +423,7 @@ print(json.dumps({
 _PCBNEW_APPLY_PLACEMENT_SCRIPT = """
 import csv
 import json, sys
+import os, re
 import pcbnew
 
 cfg = json.load(sys.stdin)
@@ -413,6 +493,7 @@ print(json.dumps({"updated": updated}))
 _PCBNEW_DSN_EXPORT_SCRIPT = """
 import csv
 import json, sys
+import os, re
 import pcbnew
 
 cfg = json.load(sys.stdin)
@@ -425,6 +506,7 @@ print(json.dumps({"ok": bool(ok)}))
 _PCBNEW_SES_IMPORT_SCRIPT = """
 import csv
 import json, sys
+import os, re
 import pcbnew
 
 cfg = json.load(sys.stdin)
@@ -469,6 +551,7 @@ print(json.dumps({"ok": bool(ok)}))
 _PCBNEW_STITCH_VIAS_SCRIPT = """
 import csv
 import json, sys
+import os, re
 import pcbnew
 
 cfg = json.load(sys.stdin)
@@ -499,6 +582,7 @@ print(json.dumps({"added": added}))
 
 _PCBNEW_PRE_FANOUT_SCRIPT = """
 import json, sys
+import os, re
 import pcbnew
 
 cfg = json.load(sys.stdin)
@@ -545,6 +629,7 @@ print(json.dumps({"added_stubs": added_stubs, "added_vias": added_vias}))
 
 _PCBNEW_REPAIR_DRC_SCRIPT = """
 import json, sys
+import os, re
 import pcbnew
 
 cfg = json.load(sys.stdin)

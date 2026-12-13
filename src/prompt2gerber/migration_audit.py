@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from prompt2gerber import __version__
+from prompt2gerber.kb import get_rule_thresholds
 
 logger = logging.getLogger("prompt2gerber.migration_audit")
 VERSION_MARKER_FILE = ".prompt2gerber-version"
@@ -22,6 +23,7 @@ class MigrationAuditItem:
     severity: str  # "warn" | "info"
     code: str
     message: str
+    rule_id: str | None = None
 
 
 def read_workspace_tool_version(project_root: Path) -> str | None:
@@ -228,11 +230,20 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
         )
 
     # 3. Bring-up TestPoints
-    components = netlist_data.get("components", [])
+    raw_components = netlist_data.get("components", {})
+    if isinstance(raw_components, dict):
+        components_list = [
+            {"ref": str(ref), **comp}
+            for ref, comp in raw_components.items()
+            if isinstance(comp, dict)
+        ]
+    elif isinstance(raw_components, list):
+        components_list = [c for c in raw_components if isinstance(c, dict)]
+    else:
+        components_list = []
+
     tp_nets: set[str] = set()
-    for comp in components:
-        if not isinstance(comp, dict):
-            continue
+    for comp in components_list:
         role = str(comp.get("role", "")).lower()
         sym = str(comp.get("symbol", "")).lower()
         ref = str(comp.get("ref", "")).upper()
@@ -245,11 +256,12 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
                         tp_nets.add(str(net.get("name", "")))
     expected_rails = {"GND"} | {str(r) for r in netlist_data.get("power_rails", []) if r}
     missing_tps = sorted(r for r in expected_rails if r in net_names and r not in tp_nets)
-    if components and missing_tps:
+    if components_list and missing_tps:
         items.append(
             MigrationAuditItem(
                 severity="info",
                 code="missing_test_points",
+                rule_id="dfm-006",
                 message=(
                     f"Missing TestPoint components for rail(s): {', '.join(missing_tps)} "
                     "(needed for fab/reports/bringup.md probe-point tables)."
@@ -257,14 +269,142 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
             )
         )
 
-    # 4. 4+ layer net_classes layer/via hints
-    board_layers = int((constraints_data.get("board") or {}).get("layers", 2))
+    # 4. Fine-pitch QFN/BGA vs wide default net_classes (KB: rules-003)
+    rules_003 = get_rule_thresholds(
+        "rules-003",
+        {
+            "default_track_width_warn_mm": 0.22,
+            "default_clearance_warn_mm": 0.18,
+            "power_track_width_warn_mm": 0.35,
+        },
+    )
+    default_tw_warn = float(rules_003.get("default_track_width_warn_mm", 0.22))
+    default_cl_warn = float(rules_003.get("default_clearance_warn_mm", 0.18))
+    power_tw_warn = float(rules_003.get("power_track_width_warn_mm", 0.35))
     net_classes = constraints_data.get("net_classes") or {}
+    default_nc = net_classes.get("default") if isinstance(net_classes, dict) else None
+    has_fine_pitch = any(
+        re.search(
+            r"(bga|cabga|fbga|tfbga|bg\d{2,3}|p0\.[345]\d*mm|qfn-?56|qfn-?64|tqfp-?144|lqfp-?144)",
+            f"{c.get('footprint', '')} {c.get('symbol', '')} {c.get('mpn', '')}",
+            re.IGNORECASE,
+        )
+        for c in components_list
+    )
+    if has_fine_pitch and isinstance(net_classes, dict):
+        if isinstance(default_nc, dict):
+            tw = float(default_nc.get("track_width_mm", default_nc.get("width_mm", 0.25)))
+            cl = float(default_nc.get("clearance_mm", 0.20))
+            if tw >= default_tw_warn or cl >= default_cl_warn:
+                items.append(
+                    MigrationAuditItem(
+                        severity="warn",
+                        code="fine_pitch_rule_too_wide",
+                        rule_id="rules-003",
+                        message=(
+                            f"Fine-pitch QFN/TQFP/BGA package detected while net_classes.default uses "
+                            f"track_width_mm={tw:g} / clearance_mm={cl:g}; consider tightening toward "
+                            "fabricator minimums (e.g. 0.127-0.15mm on JLCPCB) to avoid escape blocks."
+                        ),
+                    )
+                )
+        power_nc = net_classes.get("POWER") or net_classes.get("power")
+        if isinstance(power_nc, dict):
+            ptw = float(power_nc.get("track_width_mm", power_nc.get("width_mm", 0.25)))
+            if ptw >= power_tw_warn:
+                items.append(
+                    MigrationAuditItem(
+                        severity="warn",
+                        code="fine_pitch_power_too_wide",
+                        rule_id="rules-003",
+                        message=(
+                            f"Fine-pitch package detected while net_classes.POWER uses track_width_mm={ptw:g}; "
+                            "consider <= 0.25mm so power pins on 0.4-0.5mm pitch ICs are not blocked."
+                        ),
+                    )
+                )
+
+    # 5. Layer count vs BGA/pin density (KB: stackup-001, bga-001)
+    stackup_001 = get_rule_thresholds(
+        "stackup-001",
+        {"min_layers_for_diff_pairs": 4, "min_layers_for_large_bga": 6},
+    )
+    min_bga_layers = int(stackup_001.get("min_layers_for_large_bga", 6))
+    min_diff_layers = int(stackup_001.get("min_layers_for_diff_pairs", 4))
+    board_cfg = constraints_data.get("board") or {}
+    board_layers = int(board_cfg.get("layers", 2))
+    large_bga_refs: list[str] = []
+    for c in components_list:
+        text = f"{c.get('footprint', '')} {c.get('symbol', '')} {c.get('mpn', '')}"
+        if re.search(r"(bg(?:25[6-9]|2[6-9]\d|[3-9]\d{2})|bga[-_]?(?:25[6-9]|2[6-9]\d|[3-9]\d{2}))", text, re.IGNORECASE):
+            large_bga_refs.append(str(c.get("ref", "?")))
+    if board_layers < min_bga_layers and large_bga_refs:
+        items.append(
+            MigrationAuditItem(
+                severity="warn",
+                code="layer_count_vs_package_density",
+                rule_id="bga-001",
+                message=(
+                    f"Large BGA (>=200 pins: {', '.join(large_bga_refs)}) on a {board_layers}-layer board; "
+                    "4 layers typically cannot escape >=200-pin BGAs cleanly. Upgrade to 6+ layers or "
+                    "switch to a TQFP/QFN package."
+                ),
+            )
+        )
+    if board_layers < min_diff_layers and diff_pairs:
+        items.append(
+            MigrationAuditItem(
+                severity="info",
+                code="layer_count_vs_diff_pairs",
+                rule_id="stackup-001",
+                message=(
+                    "Differential pairs declared on a 2-layer board; consider 4 layers so signals "
+                    "have a dedicated adjacent GND reference plane."
+                ),
+            )
+        )
+
+    # 6. Single-layer restriction on differential pairs on dense 4+ layer boards (KB: if-004)
+    if board_layers >= min_diff_layers and has_fine_pitch and isinstance(net_classes, dict):
+        diff_net_names = {
+            str(dp.get(k, "")).strip()
+            for dp in diff_pairs
+            if isinstance(dp, dict)
+            for k in ("p", "n")
+            if dp.get(k)
+        }
+        restricted_classes: list[str] = []
+        for cls_name, cls_cfg in net_classes.items():
+            if not isinstance(cls_cfg, dict):
+                continue
+            cls_layers = cls_cfg.get("layers", cls_cfg.get("allowed_layers"))
+            if not isinstance(cls_layers, list) or len(cls_layers) != 1:
+                continue
+            cls_nets = {str(n).strip() for n in cls_cfg.get("nets", [])}
+            if (cls_nets & diff_net_names) or any(
+                k in str(cls_name).upper() for k in ("TMDS", "HDMI", "USB", "DIFF")
+            ):
+                restricted_classes.append(str(cls_name))
+        if restricted_classes:
+            items.append(
+                MigrationAuditItem(
+                    severity="warn",
+                    code="single_layer_diff_pair_on_dense_board",
+                    rule_id="if-004",
+                    message=(
+                        f"Net class(es) {', '.join(restricted_classes)} restrict differential pairs to a single "
+                        "layer on a dense fine-pitch board; allow ['F.Cu', 'B.Cu'] so pairs can escape without blocking."
+                    ),
+                )
+            )
+
+    # 7. 4+ layer net_classes layer/via hints (KB: stackup-003)
     if board_layers >= 4 and len(net_classes) <= 1 and len(net_names) >= 8:
         items.append(
             MigrationAuditItem(
                 severity="info",
                 code="default_only_net_classes_4l",
+                rule_id="stackup-003",
                 message=(
                     "4+ layer board only defines default net_classes; consider adding dedicated "
                     "power/high-speed classes with 'via_diameter_mm', 'via_drill_mm', or 'layers'."
@@ -298,6 +438,7 @@ def format_update_report(
     else:
         for item in audit_items:
             tag = "WARN" if item.severity == "warn" else "INFO"
-            lines.append(f"[{tag}] ({item.code}) {item.message}")
+            kb_suffix = f" [KB: {item.rule_id}]" if item.rule_id else ""
+            lines.append(f"[{tag}] ({item.code}) {item.message}{kb_suffix}")
 
     return "\n".join(lines)

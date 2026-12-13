@@ -1,4 +1,7 @@
-"""Specctra DSN constraint patcher for FreeRouting (ported from OBD2)."""
+"""Specctra DSN constraint patcher for FreeRouting (ported from OBD2).
+
+KB references: `rules-001` (voltage clearances), `rules-002` (fab minimums), `rules-003` (no 0.20mm clamp on fine-pitch), `rules-005` (via padstacks), `si-002` (diff pairs & no-neckdown), `si-004` (separation rules).
+"""
 
 from __future__ import annotations
 
@@ -7,6 +10,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from prompt2gerber.fabricators import get_fabricator_profile
 from prompt2gerber.schemas import BoardConstraints
 
 logger = logging.getLogger("prompt2gerber.freerouting.dsn_patcher")
@@ -138,6 +142,10 @@ class DsnPatcher:
             else constraints
         )
         self.net_classes_cfg: dict[str, dict[str, Any]] = raw.get("net_classes", {})
+        fab_name = raw.get("fabricator_profile")
+        self.min_track_width_mm: float = (
+            get_fabricator_profile(str(fab_name)).min_track_width_mm if fab_name else 0.127
+        )
         self.default_class_cfg: dict[str, Any] = self.net_classes_cfg.get(
             "default",
             {"track_width_mm": 0.25, "clearance_mm": 0.20},
@@ -223,7 +231,7 @@ class DsnPatcher:
             net_tokens = [tok for tok in nets_raw.split() if tok.strip()]
             if not net_tokens:
                 rule = self.resolve_net_rule("default")
-                w_units = mm_to_dsn_units(max(0.20, rule["track_width_mm"]), unit)
+                w_units = mm_to_dsn_units(max(self.min_track_width_mm, rule["track_width_mm"]), unit)
                 cl_units = mm_to_dsn_units(rule["clearance_mm"], unit)
                 via_name, allowed = _resolve_circuit_extras(rule)
                 circuit_str = _build_circuit_block(extra_sub, via_name, allowed)
@@ -246,7 +254,7 @@ class DsnPatcher:
             blocks: list[str] = []
             for cls_key, (rule, cls_nets) in grouped.items():
                 out_name = orig_cls_name if len(grouped) == 1 else f"{orig_cls_name}_{cls_key}"
-                w_units = mm_to_dsn_units(max(0.20, rule["track_width_mm"]), unit)
+                w_units = mm_to_dsn_units(max(self.min_track_width_mm, rule["track_width_mm"]), unit)
                 cl_units = mm_to_dsn_units(rule["clearance_mm"], unit)
                 nets_joined = " ".join(cls_nets)
                 via_name, allowed = _resolve_circuit_extras(rule)

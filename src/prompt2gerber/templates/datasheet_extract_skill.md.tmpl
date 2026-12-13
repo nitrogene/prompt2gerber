@@ -14,6 +14,7 @@ Use this skill for **every** active or complex electronic component (MCU, transc
    - If a KiCad symbol exists, run `prompt2gerber pins "<Library:Symbol>"` to cross-check exact KiCad pin numbers and names.
 2. **Acquire & read the datasheet (mandatory unless already reviewed in DB):**
    - If the user provides a URL or local PDF path, inspect it directly (or download it temporarily to `docs/` if needed; avoid committing large third-party PDFs to git).
+   - **Windows PowerShell 5.1 safety:** Never run `Invoke-WebRequest` without `-UseBasicParsing` (its default IE/MSHTML parser can hang indefinitely in headless shells); prefer `curl.exe -sL --max-time 20 "<url>"` or Python `urllib.request`.
    - Extract: `mpn`, `manufacturer`, `role`, `package`, `footprint` (verified via `prompt2gerber search "<package>" -k footprints`), `symbol` (if available in KiCad), `datasheet_url`, `ratings`, `pins` (`number`, `name`, `type`, `description`), `schematic_guidelines`, and `pcb_guidelines`.
 3. **Draft the JSON (`reviewed_by_human: false`):**
    Write `<mpn>.draft.json` in `docs/` (or current directory) with `"reviewed_by_human": false`, and validate it:

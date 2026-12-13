@@ -1,0 +1,242 @@
+{
+  "mpn": "W65C02S6TQG-14",
+  "manufacturer": "Western Design Center",
+  "role": "8-bit CMOS 65C02 Microprocessor (14 MHz)",
+  "package": "LQFP-44",
+  "footprint": "Package_QFP:LQFP-44_10x10mm_P0.8mm",
+  "datasheet_url": "https://www.westerndesigncenter.com/wdc/documentation/w65c02s.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vdd_min_v": 1.71,
+    "vdd_max_v": 5.5,
+    "fmax_mhz": 14
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "NMIB",
+      "type": "input"
+    },
+    {
+      "number": "2",
+      "name": "SYNC",
+      "type": "output"
+    },
+    {
+      "number": "3",
+      "name": "VDD",
+      "type": "power_in"
+    },
+    {
+      "number": "4",
+      "name": "A0",
+      "type": "output"
+    },
+    {
+      "number": "5",
+      "name": "A1",
+      "type": "output"
+    },
+    {
+      "number": "6",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "7",
+      "name": "A2",
+      "type": "output"
+    },
+    {
+      "number": "8",
+      "name": "A3",
+      "type": "output"
+    },
+    {
+      "number": "9",
+      "name": "A4",
+      "type": "output"
+    },
+    {
+      "number": "10",
+      "name": "A5",
+      "type": "output"
+    },
+    {
+      "number": "11",
+      "name": "A6",
+      "type": "output"
+    },
+    {
+      "number": "12",
+      "name": "VSS",
+      "type": "power_in"
+    },
+    {
+      "number": "13",
+      "name": "VSS",
+      "type": "power_in"
+    },
+    {
+      "number": "14",
+      "name": "A7",
+      "type": "output"
+    },
+    {
+      "number": "15",
+      "name": "A8",
+      "type": "output"
+    },
+    {
+      "number": "16",
+      "name": "A9",
+      "type": "output"
+    },
+    {
+      "number": "17",
+      "name": "A10",
+      "type": "output"
+    },
+    {
+      "number": "18",
+      "name": "A11",
+      "type": "output"
+    },
+    {
+      "number": "19",
+      "name": "VSS",
+      "type": "power_in"
+    },
+    {
+      "number": "20",
+      "name": "VSS",
+      "type": "power_in"
+    },
+    {
+      "number": "21",
+      "name": "A12",
+      "type": "output"
+    },
+    {
+      "number": "22",
+      "name": "A13",
+      "type": "output"
+    },
+    {
+      "number": "23",
+      "name": "A14",
+      "type": "output"
+    },
+    {
+      "number": "24",
+      "name": "A15",
+      "type": "output"
+    },
+    {
+      "number": "25",
+      "name": "BE",
+      "type": "input"
+    },
+    {
+      "number": "26",
+      "name": "D7",
+      "type": "bidirectional"
+    },
+    {
+      "number": "27",
+      "name": "D6",
+      "type": "bidirectional"
+    },
+    {
+      "number": "28",
+      "name": "D5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "29",
+      "name": "D4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "30",
+      "name": "D3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "31",
+      "name": "D2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "32",
+      "name": "D1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "33",
+      "name": "D0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "34",
+      "name": "VDD",
+      "type": "power_in"
+    },
+    {
+      "number": "35",
+      "name": "RWB",
+      "type": "output"
+    },
+    {
+      "number": "36",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "37",
+      "name": "MLB",
+      "type": "output"
+    },
+    {
+      "number": "38",
+      "name": "IRQB",
+      "type": "input"
+    },
+    {
+      "number": "39",
+      "name": "PHI1O",
+      "type": "output"
+    },
+    {
+      "number": "40",
+      "name": "RDY",
+      "type": "bidirectional"
+    },
+    {
+      "number": "41",
+      "name": "VPB",
+      "type": "output"
+    },
+    {
+      "number": "42",
+      "name": "VSS",
+      "type": "power_in"
+    },
+    {
+      "number": "43",
+      "name": "RESB",
+      "type": "input"
+    },
+    {
+      "number": "44",
+      "name": "PHI2O",
+      "type": "output"
+    }
+  ],
+  "schematic_guidelines": [
+    "Add 10k pull-ups on IRQB, NMIB, RESB, RDY; pull-down BE during FPGA config; leave pins 6 and 36 NC."
+  ],
+  "pcb_guidelines": [
+    "Place 100nF decoupling caps near VDD pins 3 and 34."
+  ]
+}

@@ -45,6 +45,10 @@ def pcb_build(
         str | None,
         typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
     ] = None,
+    max_time: Annotated[
+        int | None,
+        typer.Option("--max-time", help="Max FastRoute seconds per attempt (default: auto 300-900s, 0=unlimited)."),
+    ] = None,
     double_sided: Annotated[
         bool,
         typer.Option(
@@ -61,6 +65,7 @@ def pcb_build(
             iterations=iterations,
             passes=passes,
             layout_retries=layout_retries,
+            max_time_sec=max_time,
         )
     )
     t0 = time.monotonic()
@@ -137,6 +142,7 @@ def pcb_build(
                 "violations": res.drc.violations_count,
                 "unconnected": res.drc.unconnected_count,
             },
+            "stage_timings_sec": res.stage_timings_sec,
         },
     )
 
@@ -167,3 +173,31 @@ def pcb_build(
 
     if not res.drc.ok:
         raise typer.Exit(code=1)
+
+
+@pcb_app.command("ui")
+def pcb_ui(
+    workspace: Annotated[
+        Path,
+        typer.Argument(help="Target PCB workspace directory."),
+    ] = Path("."),
+    port: Annotated[
+        int,
+        typer.Option("--port", help="Local HTTP port (0 = auto-select free port)."),
+    ] = 0,
+    no_browser: Annotated[
+        bool,
+        typer.Option("--no-browser", help="Do not open the web browser automatically."),
+    ] = False,
+) -> None:
+    """Open an interactive local web/SVG macro PCB layout editor for `constraints.json`."""
+    from prompt2gerber.pcb_ui import launch_macro_ui
+
+    ws = Path(workspace).resolve()
+    typer.echo(f"Starting macro PCB layout UI for {ws} (click 'Save & Continue' or press Ctrl+C to finish)...")
+    try:
+        url, _ = launch_macro_ui(ws, port=port, open_browser=not no_browser, block=True)
+        typer.echo(f"Closed macro PCB layout UI ({url}).")
+    except FileNotFoundError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc

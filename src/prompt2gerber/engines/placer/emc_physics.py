@@ -1,4 +1,7 @@
-"""EMC physics calculations for PCB placement and post-routing metrology (ported from OBD2)."""
+"""EMC physics calculations for PCB placement and post-routing metrology (ported from OBD2).
+
+KB references: `power-001` & `power-003` (decoupling & via inductance), `power-004` (SMPS hot loop), `si-001` (return-path loop), `si-004` (field coupling/crosstalk), `if-002` (in-line ESD protection).
+"""
 
 from __future__ import annotations
 

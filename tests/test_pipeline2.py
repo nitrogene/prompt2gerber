@@ -210,6 +210,20 @@ def test_run_pipeline2_orchestration_mocked(tmp_path: Path) -> None:
     assert len(res.gerber_files) == 1
     assert len(res.drill_files) == 1
     assert json.loads((ws / "netlist.json").read_text(encoding="utf-8"))["project"] == "DemoPCB"
+    for key in (
+        "init_pcb_sec",
+        "placement_total_sec",
+        "fastroute_total_sec",
+        "ses_import_sec",
+        "stitching_sec",
+        "drc_sec",
+        "export_sec",
+        "total_sec",
+    ):
+        assert key in res.stage_timings_sec
+        assert res.stage_timings_sec[key] >= 0.0
+    assert len(res.stage_timings_sec["attempts"]) == 3
+    assert res.stage_timings_sec["attempts"][0]["attempt"] == 1
 
 
 def test_run_pipeline2_closed_loop_retries_on_unrouted(tmp_path: Path) -> None:
@@ -712,10 +726,11 @@ def test_cli_default_build_preset(tmp_path: Path) -> None:
         assert mock_p2.call_args.kwargs["max_time_sec"] is None
         assert mock_p2.call_args.kwargs["max_bend_angle"] == 45
 
-        res_custom = runner.invoke(app, ["pcb", "build", str(ws), "--iterations", "800", "--passes", "6"])
+        res_custom = runner.invoke(app, ["pcb", "build", str(ws), "--iterations", "800", "--passes", "6", "--max-time", "0"])
         assert res_custom.exit_code == 0, res_custom.output
         assert mock_p2.call_args.kwargs["place_iterations"] == 800
         assert mock_p2.call_args.kwargs["route_passes"] == 6
+        assert mock_p2.call_args.kwargs["max_time_sec"] == 0
 
 
 def test_find_fixed_constraint_conflicts_allows_colocated_mounting_hole_anchor() -> None:

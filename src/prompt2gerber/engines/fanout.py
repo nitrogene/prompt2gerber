@@ -1,4 +1,7 @@
-"""Deterministic pre-fanout planner for GND/plane pads and fine-pitch packages."""
+"""Deterministic pre-fanout planner for GND/plane pads and fine-pitch packages.
+
+KB references: `bga-002` (dog-bone probes), `bga-004` (fanout order), `rules-004` (via annular ring), `power-005` (EPAD thermal vias).
+"""
 
 from __future__ import annotations
 
@@ -14,7 +17,14 @@ from prompt2gerber.engines.placer.geometry import (
     rotate_vector,
 )
 from prompt2gerber.fabricators import get_fabricator_profile
+from prompt2gerber.kb import get_rule_thresholds
 from prompt2gerber.schemas import BoardConstraints
+
+_BGA_002 = get_rule_thresholds("bga-002", {"probe_offsets_mm": [0.0, 0.25, 0.5, 0.85]})
+_BGA_004 = get_rule_thresholds(
+    "bga-004",
+    {"fine_pitch_min_pads": 12, "epad_via_margin_mm": 0.20},
+)
 
 
 @dataclass(frozen=True)
@@ -105,11 +115,11 @@ def snapshot_with_placement(
 
 
 def _is_fine_pitch_component(comp: ComponentGeometry) -> bool:
-    """Return True if `comp` has >= 12 SMD pads or fine pad-to-pad pitch <= 0.85 mm."""
+    """Return True if `comp` has >= 12 SMD pads or fine pad-to-pad pitch <= 0.85 mm (KB: `bga-004`)."""
     smd_pads = [p for p in comp.pads if p.drill_mm <= 0.0]
     if len(smd_pads) < 4:
         return False
-    if len(smd_pads) >= 12:
+    if len(smd_pads) >= int(_BGA_004.get("fine_pitch_min_pads", 12)):
         return True
     min_dist = float("inf")
     for i in range(len(smd_pads)):
@@ -285,8 +295,9 @@ def compute_pre_fanout(
             ph = pad.width_mm if swap else pad.height_mm
             px, py = pad.x_mm, pad.y_mm
 
-            # 1. Via-in-pad for large exposed thermal pads
-            if min(pw, ph) >= diameter_mm + 0.2 and _via_is_clear(
+            # 1. Via-in-pad for large exposed thermal pads (KB: bga-004, power-005)
+            epad_margin = float(_BGA_004.get("epad_via_margin_mm", 0.2))
+            if min(pw, ph) >= diameter_mm + epad_margin and _via_is_clear(
                 px, py, comp.designator, pad.number
             ):
                 vx, vy = round(px, 4), round(py, 4)
@@ -317,15 +328,27 @@ def compute_pre_fanout(
                 if abs(dx_c) > 1e-4:
                     dirs.append((1.0 if dx_c > 0 else -1.0, 0.0))
 
-            for cand in ((1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)):
+            for cand in (
+                (1.0, 0.0),
+                (-1.0, 0.0),
+                (0.0, 1.0),
+                (0.0, -1.0),
+                (0.7071, 0.7071),
+                (-0.7071, 0.7071),
+                (0.7071, -0.7071),
+                (-0.7071, -0.7071),
+            ):
                 if cand not in dirs:
                     dirs.append(cand)
 
+            probe_offsets = tuple(
+                float(v) for v in _BGA_002.get("probe_offsets_mm", [0.0, 0.25, 0.5, 0.85])
+            )
             placed_pad = False
             for ux, uy in dirs:
                 pad_half_along = (pw / 2.0) * abs(ux) + (ph / 2.0) * abs(uy)
                 base_dist = pad_half_along + via_radius + clearance_mm
-                for extra in (0.0, 0.25, 0.5):
+                for extra in probe_offsets:
                     dist = base_dist + extra
                     vx = round(px + ux * dist, 4)
                     vy = round(py + uy * dist, 4)

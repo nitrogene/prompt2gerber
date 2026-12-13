@@ -312,5 +312,35 @@ def test_dsn_patcher_injects_per_class_via_and_layer_restrictions() -> None:
     assert '(use_via "Via[0-3]_800:400_um")' in patched
     assert "(use_layer F.Cu)" in patched
     assert "NON_EXISTENT_LAYER" not in patched
-    # Default net keeps original via
+    # Default net keeps original via and preserves 0.15mm/0.127mm if configured
     assert '(use_via "Via[0-3]_600:300_um")' in patched
+
+
+def test_dsn_patcher_preserves_fine_track_width_for_fabricator() -> None:
+    """`DsnPatcher` honors `track_width_mm` down to the fabricator minimum (no 0.20mm clamp)."""
+    sample_dsn = (
+        "(pcb fine.dsn\n"
+        "  (resolution um 10)\n"
+        "  (network\n"
+        "    (class kicad_default SIG1\n"
+        "      (rule (width 200) (clearance 200))\n"
+        "    )\n"
+        "  )\n"
+        ")\n"
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "FineWidth",
+            "version": "0.1.0",
+            "fabricator_profile": "jlcpcb",
+            "board": {"width_mm": 40.0, "height_mm": 30.0, "layers": 4},
+            "anchors": {},
+            "net_classes": {
+                "default": {"track_width_mm": 0.15, "clearance_mm": 0.127},
+            },
+        }
+    )
+
+    patched = DsnPatcher(constraints).patch(sample_dsn)
+    # 0.15mm = 150um, 0.127mm = 127um (in resolution um 10 -> 150.00, 127.00)
+    assert "(rule (width 150.00) (clearance 127.00))" in patched

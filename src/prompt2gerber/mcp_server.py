@@ -11,6 +11,7 @@ from typing import Any, TextIO
 
 from prompt2gerber import __version__
 from prompt2gerber.cli.common import resolve_build_preset
+from prompt2gerber.kb import get_kb_rule, search_kb
 from prompt2gerber.kicad.indexer import (
     get_or_build_kicad_index,
     get_symbol_pins,
@@ -164,6 +165,20 @@ def _tool_build(args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _tool_kb_search(args: dict[str, Any]) -> dict[str, Any]:
+    query = str(args["query"])
+    limit = int(args.get("limit", 10))
+    return {"results": search_kb(query, limit=limit)}
+
+
+def _tool_kb_show(args: dict[str, Any]) -> dict[str, Any]:
+    rule_id = str(args["rule_id"]).strip()
+    entry = get_kb_rule(rule_id)
+    if entry is None:
+        raise ValueError(f"Unknown KB rule_id: '{rule_id}'")
+    return entry
+
+
 MCP_TOOLS: list[dict[str, Any]] = [
     {
         "name": "search",
@@ -225,6 +240,29 @@ MCP_TOOLS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "kb_search",
+        "description": "Search the curated PCB design knowledge base (rules, thresholds, stackups, SI/EMC, DFM).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "limit": {"type": "integer", "minimum": 1},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "kb_show",
+        "description": "Retrieve full rule text, numeric thresholds, and source provenance for a KB rule ID.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "rule_id": {"type": "string"},
+            },
+            "required": ["rule_id"],
+        },
+    },
 ]
 
 _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
@@ -233,6 +271,8 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "sch_build": _tool_sch_build,
     "pcb_build": _tool_pcb_build,
     "build": _tool_build,
+    "kb_search": _tool_kb_search,
+    "kb_show": _tool_kb_show,
 }
 
 

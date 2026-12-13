@@ -100,3 +100,48 @@ def test_cli_update_writes_version_marker_and_prints_changelog_before_audit(tmp_
     assert "=== Workspace Migration Audit ===" in result.output
     assert result.output.index("=== Relevant Changelog ===") < result.output.index("=== Workspace Migration Audit ===")
     assert "missing_fabricator_profile" in result.output
+
+
+def test_audit_workspace_migration_flags_wide_rules_for_fine_pitch_bga(tmp_path: Path) -> None:
+    """`audit_workspace_migration` warns when BGA/fine-pitch QFN uses wide default rules."""
+    ws, _ = scaffold_project(tmp_path / "BgaBoard", agent="antigravity")
+    netlist = {
+        "project": "BgaBoard",
+        "components": {
+            "U_FPGA": {"symbol": "FPGA_Lattice:LFE5U-45F-6BG381C", "footprint": "Package_BGA:LFBGA-381"},
+            "TP_GND": {"symbol": "Connector:TestPoint", "footprint": "TestPoint:TestPoint_Pad_D1.5mm", "role": "test_point"},
+        },
+        "nets": [{"name": "GND", "connections": [{"ref": "U_FPGA", "pin": "A1"}, {"ref": "TP_GND", "pin": "1"}]}],
+    }
+    constraints = {
+        "project": "BgaBoard",
+        "version": "0.1.0",
+        "fabricator_profile": "jlcpcb",
+        "board": {"width_mm": 100.0, "height_mm": 75.0, "layers": 4},
+        "anchors": {},
+        "net_classes": {"default": {"track_width_mm": 0.25, "clearance_mm": 0.20}},
+    }
+    (ws / "netlist.json").write_text(json.dumps(netlist), encoding="utf-8")
+    (ws / "constraints.json").write_text(json.dumps(constraints), encoding="utf-8")
+
+    codes = {item.code for item in audit_workspace_migration(ws)}
+    assert "fine_pitch_rule_too_wide" in codes
+    assert "layer_count_vs_package_density" in codes
+    assert "missing_test_points" not in codes
+
+    # 2-layer board with differential pairs gets layer_count_vs_diff_pairs info
+    constraints["board"]["layers"] = 2
+    constraints["differential_pairs"] = [{"p": "USB_D+", "n": "USB_D-"}]
+    (ws / "constraints.json").write_text(json.dumps(constraints), encoding="utf-8")
+    assert "layer_count_vs_diff_pairs" in {item.code for item in audit_workspace_migration(ws)}
+
+    # 4-layer dense board with single-layer diff-pair class gets warning
+    constraints["board"]["layers"] = 4
+    constraints["net_classes"]["USB_DIFF"] = {
+        "nets": ["USB_D+", "USB_D-"],
+        "track_width_mm": 0.18,
+        "clearance_mm": 0.15,
+        "layers": ["F.Cu"],
+    }
+    (ws / "constraints.json").write_text(json.dumps(constraints), encoding="utf-8")
+    assert "single_layer_diff_pair_on_dense_board" in {item.code for item in audit_workspace_migration(ws)}

@@ -1,4 +1,7 @@
-"""Headless FastRoute CLI runner, constraint file generators, and report parser."""
+"""Headless FastRoute CLI runner, constraint file generators, and report parser.
+
+KB references: `bga-004` (SMD fanout), `bga-005` (GND class skipping guard), `rules-003` (no-neckdown & bounded neck-down), `si-002` / `si-003` (diff pairs & length tuning), `dfm-001` (edge clearance).
+"""
 
 from __future__ import annotations
 
@@ -35,6 +38,36 @@ def resolve_fastroute_limits(constraints: BoardConstraints) -> tuple[int, int]:
         min_tw_mm = 0.20
 
     return max(50, round(min_tw_mm * 1000)), max(100, round(edge_mm * 1000))
+
+
+def compute_adaptive_max_time_sec(
+    nets_count: int,
+    fanout_enabled: bool = False,
+) -> int:
+    """Compute a deterministic FastRoute wall-clock cap (300..900 s) from board complexity."""
+    base = 180 + max(0, nets_count) * 4 + (60 if fanout_enabled else 0)
+    return max(300, min(900, base))
+
+
+def resolve_ignored_gnd_dsn_classes(
+    dsn_path: Path,
+    constraints: BoardConstraints,
+) -> list[str]:
+    """Return DSN class name(s) for `plane_nets[0]` (e.g. `GND`) on 4+ layer boards."""
+    if constraints.board.layers < 4 or not constraints.plane_nets:
+        return []
+    dsn_file = Path(dsn_path)
+    if not dsn_file.is_file():
+        return []
+    target_net = min(constraints.plane_nets)
+    content = dsn_file.read_text(encoding="utf-8", errors="replace")
+    ignored: list[str] = []
+    for match in re.finditer(r"\(class\s+([^\s()]+)\s+([^()]+)", content):
+        cls_name = match.group(1).strip()
+        net_tokens = [tok.strip("'\"") for tok in match.group(2).split() if tok.strip()]
+        if net_tokens and all(tok == target_net for tok in net_tokens) and cls_name not in ignored:
+            ignored.append(cls_name)
+    return ignored
 
 
 def write_pairs_file(constraints: BoardConstraints, out_path: Path) -> Path | None:
@@ -170,6 +203,8 @@ class FastRouteRunner:
         fanout_enabled: bool = False,
         optimizer_mode: str | None = None,
         layer_heights_mm: list[float] | None = None,
+        neck_width_um: int | None = None,
+        ignore_net_classes: list[str] | None = None,
         timeout_sec: int = 600,
         runtime_dir: Path | None = None,
     ) -> None:
@@ -189,6 +224,8 @@ class FastRouteRunner:
         self.fanout_enabled = fanout_enabled
         self.optimizer_mode = optimizer_mode.strip() if optimizer_mode else None
         self.layer_heights_mm = list(layer_heights_mm) if layer_heights_mm else None
+        self.neck_width_um = neck_width_um
+        self.ignore_net_classes = [c.strip() for c in (ignore_net_classes or []) if c.strip()]
         self.timeout_sec = timeout_sec
         self.exe_bin = ensure_fastroute_binary(runtime_dir=runtime_dir)
 
@@ -227,6 +264,12 @@ class FastRouteRunner:
         if self.layer_heights_mm:
             heights = ",".join(f"{h:g}" for h in self.layer_heights_mm)
             cmd.append(f"--layer-heights={heights}")
+        if self.neck_width_um is not None:
+            cmd.append(f"--router.neck_width_um={self.neck_width_um}")
+        if self.ignore_net_classes:
+            cmd.append(
+                f"--router.autorouter.ignore_net_classes={','.join(self.ignore_net_classes)}"
+            )
         return cmd
 
     def run(self, on_progress: Callable[[str], None] | None = None) -> dict[str, Any]:

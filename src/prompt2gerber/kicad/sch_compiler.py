@@ -326,12 +326,16 @@ def compile_netlist_to_schematic(
             Net,
             Part,
             generate_netlist,
+            lib_search_paths,
             reset,
             set_default_tool,
         )
 
         reset()
         set_default_tool(KICAD9)
+        local_sym_dir = ws / "libs" / "symbols"
+        if local_sym_dir.is_dir() and str(local_sym_dir) not in lib_search_paths[KICAD9]:
+            lib_search_paths[KICAD9].insert(0, str(local_sym_dir))
 
         parts: dict[str, Any] = {}
         for ref, comp in netlist.components.items():
@@ -366,8 +370,10 @@ def compile_netlist_to_schematic(
             if p_net is None or len(p_net.pins) == 0:
                 continue
             has_power_out = any(
-                "POWER-OUT" in str(getattr(pin, "func", "")).upper()
-                or "PWR_OUT" in str(getattr(pin, "func", "")).upper()
+                any(
+                    tok in getattr(getattr(pin, "func", ""), "name", str(getattr(pin, "func", ""))).upper()
+                    for tok in ("PWROUT", "POWER-OUT", "PWR_OUT")
+                )
                 for pin in p_net.pins
             )
             if not has_power_out:
@@ -383,7 +389,8 @@ def compile_netlist_to_schematic(
                 for pin in getattr(part, "pins", []):
                     if pin.is_connected():
                         continue
-                    func_str = str(getattr(pin, "func", "")).upper()
+                    func_val = getattr(pin, "func", "")
+                    func_str = getattr(func_val, "name", str(func_val)).upper()
                     if any(tok in func_str for tok in ("PWRIN", "POWER-IN", "PWR_IN", "INPUT", "NOCONNECT")):
                         continue
                     pin += nc_net

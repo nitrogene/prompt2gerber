@@ -115,6 +115,23 @@ def _extract_pin_positions(symbol_block: str) -> dict[str, tuple[float, float, f
     return pins
 
 
+def _extract_power_out_pins(symbol_block: str) -> set[str]:
+    """Return pin numbers of ``power_out`` pins in a `.kicad_sym` block."""
+    pins: set[str] = set()
+    num_re = re.compile(r'\(number\s+"([^"]+)"')
+    pos = 0
+    while True:
+        idx = symbol_block.find("(pin power_out ", pos)
+        if idx == -1:
+            break
+        block, end_idx = _find_balanced_block(symbol_block, idx)
+        pos = end_idx
+        m_num = num_re.search(block)
+        if m_num:
+            pins.add(m_num.group(1))
+    return pins
+
+
 def _component_stage(ref: str, role: str, symbol: str) -> int:
     """Assign left (0), center (1), or right (2) stage for left-to-right flow."""
     r = role.lower().strip()
@@ -245,9 +262,12 @@ def write_hierarchical_schematic(
     pin_positions_by_lib_id: dict[str, dict[str, tuple[float, float, float]]] = {}
     lib_cache: dict[str, str] = {}
 
+    local_symbols_dir = root_file.parent / "libs" / "symbols"
+
     def _load_lib_text(lib_name: str) -> str:
         if lib_name not in lib_cache:
-            sym_path = symbols_dir / f"{lib_name}.kicad_sym"
+            local_sym_path = local_symbols_dir / f"{lib_name}.kicad_sym"
+            sym_path = local_sym_path if local_sym_path.is_file() else (symbols_dir / f"{lib_name}.kicad_sym")
             lib_cache[lib_name] = (
                 sym_path.read_text(encoding="utf-8", errors="replace")
                 if sym_path.is_file()
@@ -322,6 +342,7 @@ def write_hierarchical_schematic(
     root_wires: list[str] = []
 
     cols_root = max(1, min(3, len(block_groups)))
+    col_next_y: list[float] = [45.72] * cols_root
     for blk_idx, (blk_id, refs) in enumerate(block_groups.items()):
         sheet_uuid = str(uuid.uuid4())
         safe_blk = re.sub(r"[^a-zA-Z0-9_-]+", "_", blk_id).strip("_") or f"block_{blk_idx + 1}"
@@ -484,6 +505,8 @@ def write_hierarchical_schematic(
                     f"    )\n"
                     f"  )"
                 )
+                top_v_idx = 0
+                bot_v_idx = 0
                 for p_num, (px_off, py_off, _ang) in sorted(pin_map.items()):
                     px = round(cx + px_off, 2)
                     py = round(cy - py_off, 2)
@@ -491,6 +514,17 @@ def write_hierarchical_schematic(
                     if not net_name:
                         no_connects.append(f'  (no_connect (at {px:.2f} {py:.2f}) (uuid "{uuid.uuid4()}"))')
                         continue
+
+                    if round(_ang) % 360 == 270:
+                        top_v_idx += 1
+                        py_exit = round(py - 2.54 * top_v_idx, 2)
+                        sub_wires.append(_wire_expr(px, py, px, py_exit))
+                        py = py_exit
+                    elif round(_ang) % 360 == 90:
+                        bot_v_idx += 1
+                        py_exit = round(py + 2.54 * bot_v_idx, 2)
+                        sub_wires.append(_wire_expr(px, py, px, py_exit))
+                        py = py_exit
 
                     side = "L" if px_off < 0 else "R"
                     stub_dir = -1.0 if side == "L" else 1.0
@@ -593,10 +627,12 @@ def write_hierarchical_schematic(
         block_inter_sigs = sorted(
             s for s in inter_block_signals if blk_id in net_blocks.get(s, set())
         )
-        sx = _snap(30.48 + (blk_idx % cols_root) * 111.76)
-        sy = _snap(45.72 + (blk_idx // cols_root) * 86.36)
+        col_idx = blk_idx % cols_root
+        sx = _snap(30.48 + col_idx * 111.76)
+        sy = _snap(col_next_y[col_idx])
         sw = _snap(66.04)
         sh = _snap(max(35.56, 12.70 + len(block_inter_sigs) * 5.08))
+        col_next_y[col_idx] = _snap(sy + sh + 15.24)
         pin_lines: list[str] = []
         for s_idx, sig_name in enumerate(block_inter_sigs):
             py_pin = _snap(sy + 7.62 + s_idx * 5.08)
@@ -641,12 +677,24 @@ def write_hierarchical_schematic(
             + "  )"
         )
 
-    # Place PWR_FLAG symbols on root sheet for power rails & GND
+    # Place PWR_FLAG symbols on root sheet for power rails & GND not already driven by power_out
+    power_out_pins_by_lib_id: dict[str, set[str]] = {
+        lib_id: _extract_power_out_pins(blk)
+        for lib_id, blk in lib_symbol_blocks.items()
+    }
+    nets_with_power_out: set[str] = set()
+    for net_spec in netlist.nets:
+        for conn in net_spec.connections:
+            comp = netlist.components.get(conn.ref)
+            if comp and str(conn.pin) in power_out_pins_by_lib_id.get(comp.symbol, set()):
+                nets_with_power_out.add(net_spec.name)
+                break
+
     connected_nets = {net_spec.name for net_spec in netlist.nets if net_spec.connections}
     pwr_flag_pins = pin_positions_by_lib_id.get("power:PWR_FLAG", {"1": (0.0, 0.0, 0.0)})
     pf_off_x, pf_off_y, _ = next(iter(pwr_flag_pins.values()), (0.0, 0.0, 0.0))
     root_flags: list[str] = []
-    for p_idx, p_name in enumerate(sorted(power_net_names & connected_nets)):
+    for p_idx, p_name in enumerate(sorted((power_net_names & connected_nets) - nets_with_power_out)):
         px_c = _snap(30.48 + p_idx * 40.64)
         py_c = _snap(22.86)
         flg_ref = f"#FLG{p_idx + 1:02d}"

@@ -1,10 +1,20 @@
-"""TPS54331 Step-Down Buck Converter Type II Loop Compensation (ported from OBD2)."""
+"""TPS54331 Step-Down Buck Converter Type II Loop Compensation (ported from OBD2).
+
+KB reference: `power-007` (TI SLVS839H Eq. 16-28, crossover & phase margin targets).
+"""
 
 from __future__ import annotations
 
 import cmath
 import math
 from dataclasses import dataclass
+
+from prompt2gerber.kb import get_rule_thresholds
+
+_POWER_007 = get_rule_thresholds(
+    "power-007",
+    {"default_fco_hz": 20000.0, "default_phase_margin_deg": 65.0},
+)
 
 VGGM = 800.0
 VREF = 0.8
@@ -59,8 +69,8 @@ def design_closed_form(
     cout_effective: float = 15.0e-6,
     io_max: float = 0.6,
     resr: float = 0.005,
-    fco: float = 20.0e3,
-    phase_margin_deg: float = 65.0,
+    fco: float = float(_POWER_007.get("default_fco_hz", 20.0e3)),
+    phase_margin_deg: float = float(_POWER_007.get("default_phase_margin_deg", 65.0)),
 ) -> ClosedFormResult:
     """Compute ideal and E96 `(Rz, Cz, Cp)` compensation triplet."""
     ro = vout / io_max

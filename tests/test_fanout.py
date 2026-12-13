@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from pathlib import Path
 from unittest.mock import patch
@@ -241,3 +242,62 @@ def test_run_pipeline2_injects_pre_fanout_before_dsn(tmp_path: Path) -> None:
 
     assert res.drc.ok is True
     assert call_order == ["apply_pre_fanout", "export_dsn"]
+
+
+def test_run_pipeline2_keeps_gnd_active_when_fanout_skips_pads(tmp_path: Path) -> None:
+    """`run_pipeline2` does not pass `ignore_net_classes` when `skipped_pads > 0`."""
+    from prompt2gerber.engines.fanout import PreFanoutPlan
+
+    ws, _ = scaffold_project(tmp_path / "SkipGndPCB", agent="antigravity")
+    constraints = json.loads((ws / "constraints.json").read_text(encoding="utf-8"))
+    constraints["board"]["layers"] = 4
+    (ws / "constraints.json").write_text(json.dumps(constraints), encoding="utf-8")
+
+    pcb_file = ws / "SkipGndPCB.kicad_pcb"
+    dsn_file = ws / "routing" / "SkipGndPCB.dsn"
+    fake_snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-12T00:00:00Z",
+        components_count=1,
+        pads_count=1,
+        nets_count=1,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "R1": ComponentGeometry(
+                "R1", "R1", "R_0603", 10.0, 10.0, 0.0, 1, False,
+                pads=[PadGeometry("1", "GND", 10.0, 10.0, 0.0, 0.0, 0.8, 0.9)],
+            ),
+        },
+        nets={"GND": [("R1", "1")]},
+    )
+
+    seen_ignore: list[list[str]] = []
+
+    class _SpyRunner:
+        def __init__(self, dsn_path: Path, ses_path: Path, **kwargs) -> None:
+            self.ses_path = ses_path
+            seen_ignore.append(list(kwargs.get("ignore_net_classes") or []))
+
+        def run(self) -> dict:
+            self.ses_path.parent.mkdir(parents=True, exist_ok=True)
+            self.ses_path.write_text("(session SkipGndPCB)", encoding="utf-8")
+            return {"success": True, "unrouted_items": 0, "violations": 0, "summary": "100% routed"}
+
+    drc_report = DrcReport(ok=True, violations_count=0, unconnected_count=0, raw_report_path=ws / "fab" / "reports" / "drc.json")
+    with (
+        patch("prompt2gerber.pipeline2.build_pcb_from_netlist", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.extract_board_geometry", return_value=fake_snapshot),
+        patch("prompt2gerber.pipeline2.apply_placement", return_value=1),
+        patch("prompt2gerber.pipeline2.compute_pre_fanout", return_value=PreFanoutPlan(stubs=[], vias=[], skipped_pads=2)),
+        patch("prompt2gerber.pipeline2.export_dsn", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.patch_dsn_file", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.resolve_ignored_gnd_dsn_classes", return_value=["kicad_default_GND"]),
+        patch("prompt2gerber.pipeline2.FastRouteRunner", _SpyRunner),
+        patch("prompt2gerber.pipeline2.import_ses", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.add_stitching_vias", return_value=0),
+        patch("prompt2gerber.pipeline2.run_drc", return_value=drc_report),
+        patch("prompt2gerber.pipeline2.export_gerbers_and_previews", return_value=([], [], None)),
+        patch("prompt2gerber.pipeline2.export_assembly_and_step", return_value=(None, None, None)),
+    ):
+        run_pipeline2(ws, place_iterations=100, route_passes=2)
+
+    assert seen_ignore == [[]]

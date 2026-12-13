@@ -43,7 +43,7 @@ def test_mcp_initialize_list_and_stdio_loop() -> None:
     assert responses[0]["id"] == 1
     assert responses[0]["result"]["serverInfo"]["name"] == "prompt2gerber"
     tool_names = {t["name"] for t in responses[1]["result"]["tools"]}
-    assert tool_names == {"search", "pins", "sch_build", "pcb_build", "build"}
+    assert tool_names == {"search", "pins", "sch_build", "pcb_build", "build", "kb_search", "kb_show"}
     assert responses[2]["result"] == {}
     assert responses[3]["error"]["code"] == -32700
 

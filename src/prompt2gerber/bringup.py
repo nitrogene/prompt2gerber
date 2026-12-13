@@ -1,4 +1,7 @@
-"""Deterministic hardware bring-up checklist generator (`fab/reports/bringup.md`)."""
+"""Deterministic hardware bring-up checklist generator (`fab/reports/bringup.md`).
+
+KB reference: `dfm-006` (TestPoint probes on GND and power rails).
+"""
 
 from __future__ import annotations
 

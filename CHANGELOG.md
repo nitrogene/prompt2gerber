@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-13
+
+### Added
+- **Routing Time Cap (`--max-time`), Dominant-Block Early Stop, Neck-Down Fallback & 4L GND Skip:** Added `--max-time` CLI option (adaptive `300-900 s` default via `compute_adaptive_max_time_sec()`, `0` for unlimited), conditional `--router.autorouter.ignore_net_classes` for `GND` on 4+ layer boards (`resolve_ignored_gnd_dsn_classes()`), early retry stop when `diag.blocked_count > diag.congestion_count`, bounded `--router.neck_width_um` fallback on congestion retries, and `fine_pitch_rule_too_wide` / `layer_count_vs_package_density` checks in `migration_audit.py` + `agent_instructions.md.tmpl`.
+- **Pre-Fanout Diagonal Search & Safe 4L `GND` Skip Guard:** Added diagonal + `0.85 mm` escape steps in `compute_pre_fanout()` and guarded `--router.autorouter.ignore_net_classes` on `fanout_plan.skipped_pads == 0` so FastRoute keeps `GND` active whenever any SMD `GND` pad could not be pre-fanned out.
+- **Minimalist 3D VRML Fallback (`pcb_adapter.py`):** Automatically generates minimalist `.wrl` 3D proxy bodies under `libs/footprints/3dmodels/` during PCB build whenever a footprint lacks an existing `.step`/`.wrl` model on disk, so component selection is never constrained by 3D model availability.
+- **Interactive Macro PCB Layout UI (`prompt2gerber pcb ui`):** Added `pcb_ui.py` and `prompt2gerber pcb ui` serving a zero-dependency local web/SVG editor to visually inspect and drag/rotate/snap board dimensions, mounting holes, and anchored edge connectors (with mating-direction arrows and fix/unfix controls) into `constraints.json` before routing.
+- **Curated & Machine-Readable PCB Knowledge Base (`data/knowledge/`, `prompt2gerber kb`, MCP):** Created `data/knowledge/` with 8 thematic modules (`rules`, `stackup`, `bga-fanout`, `power`, `si-emc`, `dfm-assembly`, `interfaces-esd`, `calibration`), `design-rules.json`, `sources.md`, wheel packaging, `prompt2gerber kb` (`list`, `show`, `search`), `kb_search`/`kb_show` MCP tools, and `rule_id` / threshold traceability across `migration_audit.py`, `group_rules.py`, `fabricators.py`, `fanout.py`, `stitcher.py`, `annealer.py`, `buck_compensation.py`, and `pipeline2.py`.
+- **Per-Stage Pipeline 2 Profiling (`stage_timings_sec`):** Added `Pipeline2Result.stage_timings_sec` (per-attempt and per-stage timings) persisted to `fab/reports/build_history.jsonl` and printed to console.
+- **Seeded Retro6502 Component Definitions (`data/components/`):** Added 8 human-reviewed component JSONs (`AMS1117-3.3`, `AP2112K-2.5`, `AS6C4008-55TIN`, `LFE5U-25F-6TN144C`, `RP2040`, `TLV62569DBVR`, `W25Q128JVS`, `W65C02S6TQG-14`) and updated `docs/prompt-examples.md` with verified `Retro6502-HDMI` 0-DRC / 0-unconnected results and 3D top/bottom renders.
+- **Windows PowerShell 5.1 Safety Guidance (`datasheet_extract_skill.md.tmpl`):** Added guidance to avoid bare `Invoke-WebRequest` without `-UseBasicParsing` in headless Windows shells.
+
+### Fixed
+- **DSN Patcher Track Width Floor:** Removed the hardcoded `0.20 mm` minimum clamp in `DsnPatcher` so fine `net_classes` (`0.15 mm` / `0.127 mm` for JLCPCB) are preserved down to the active fabricator profile's `min_track_width_mm`.
+- **Migration Audit `components` Dict Handling:** Fixed `audit_workspace_migration()` to normalize dict-shaped `netlist.json -> components` (standard `Netlist` schema) instead of iterating over string keys.
+
 ## [0.1.9] - 2026-12-11
 
 ### Added
