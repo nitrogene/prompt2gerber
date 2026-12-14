@@ -6,6 +6,7 @@ import csv
 import json
 import os
 import subprocess
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -777,7 +778,10 @@ def extract_board_geometry(pcb_path: Path) -> BoardGeometrySnapshot:
         board_outline=raw["board_outline"],
         components=components,
         nets=nets,
-        keepout_rects=[tuple(float(v) for v in r) for r in raw.get("keepout_rects", [])],
+        keepout_rects=[
+            (float(r[0]), float(r[1]), float(r[2]), float(r[3]))
+            for r in raw.get("keepout_rects", [])
+        ],
         routed_tracks=[
             (float(t[0]), float(t[1]), float(t[2]), float(t[3]), float(t[4]), str(t[5]))
             for t in raw.get("routed_tracks", [])
@@ -791,7 +795,7 @@ def extract_board_geometry(pcb_path: Path) -> BoardGeometrySnapshot:
 
 def apply_placement(
     pcb_path: Path,
-    placements: dict[str, dict[str, float]],
+    placements: Mapping[str, Mapping[str, float | str]],
 ) -> int:
     """Apply `{ref: {"x_mm": ..., "y_mm": ..., "rot_deg": ...}}` to `.kicad_pcb`."""
     _, kicad_python, _ = _require_kicad_tools()

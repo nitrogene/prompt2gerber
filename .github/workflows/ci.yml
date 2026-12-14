@@ -11,7 +11,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest, macos-latest]
+        python-version: ["3.11", "3.12", "3.13"]
     runs-on: ${{ matrix.os }}
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -21,8 +24,8 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Set up Python 3.13
-        run: uv python install 3.13
+      - name: Set up Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
 
       - name: Sync dependencies
         run: uv sync --locked --dev
@@ -30,9 +33,20 @@ jobs:
       - name: Lint with ruff
         run: uv run ruff check src tests
 
+      - name: Type check with mypy
+        run: uv run mypy src/prompt2gerber
+
       - name: Run unit tests
-        run: uv run pytest -v
+        run: uv run pytest -v --cov=prompt2gerber --cov-report=term-missing --cov-report=xml
+
+      - name: Upload coverage to Codecov
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage.xml
+          fail_ci_if_error: false
 
       - name: Build package
-        if: matrix.os == 'windows-latest'
+        if: matrix.python-version == '3.13' && (matrix.os == 'windows-latest' || matrix.os == 'ubuntu-latest')
         run: uv build

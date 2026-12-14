@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from prompt2gerber.engines.placer.geometry import (
@@ -62,7 +63,7 @@ class PreFanoutPlan:
 
 def snapshot_with_placement(
     snapshot: BoardGeometrySnapshot,
-    placements: dict[str, dict[str, object]],
+    placements: Mapping[str, Mapping[str, object]],
 ) -> BoardGeometrySnapshot:
     """Return a shallow-copied snapshot with pad and component coordinates updated."""
     new_comps: dict[str, ComponentGeometry] = {}

@@ -1,5 +1,8 @@
 # prompt2gerber
 
+[![CI](https://github.com/nitrogene/prompt2gerber/actions/workflows/ci.yml/badge.svg)](https://github.com/nitrogene/prompt2gerber/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/nitrogene/prompt2gerber/graph/badge.svg)](https://codecov.io/gh/nitrogene/prompt2gerber)
+
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![uv](https://img.shields.io/badge/Packaging-uv%20tool-DE5FE9?style=for-the-badge&logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
 [![EDA: KiCad Headless](https://img.shields.io/badge/EDA-KiCad%20Headless-314CB0?style=for-the-badge&logo=kicad&logoColor=white)](https://www.kicad.org/)
@@ -127,6 +130,11 @@ See [docs/prompt-examples.md](docs/prompt-examples.md) for concise, intent-first
 ## Project Status
 
 Active Alpha release (all core Steps 1–6 completed). See [CHANGELOG.md](CHANGELOG.md) for release notes and [TODO.md](TODO.md) for open backlog items.
+
+## Bug Reports & Contributing
+
+Found a bug or unexpected behavior? Please [open an issue](https://github.com/nitrogene/prompt2gerber/issues/new/choose) and include the output of `prompt2gerber doctor`.
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup and guidelines, and [SECURITY.md](SECURITY.md) for security disclosures.
 
 ## License
 

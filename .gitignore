@@ -10,6 +10,9 @@ build/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
 
 # Local sandbox for testing `uv tool install` and `prompt2gerber --init` outputs
 sandbox/

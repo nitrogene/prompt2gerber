@@ -31,7 +31,7 @@ _DFM_005 = get_rule_thresholds("dfm-005", {"bottom_passive_penalty": 5.0})
 class PlacementResult:
     """Optimized component placements and summary metrics."""
 
-    placements: dict[str, dict[str, float]]
+    placements: dict[str, dict[str, float | str]]
     hpwl_mm: float
     overlaps: int
     out_of_bounds: int
@@ -218,8 +218,12 @@ def find_fixed_constraint_conflicts(
     for cls_name, cfg in constraints.net_classes.items():
         if not isinstance(cfg, dict):
             continue
-        tw = float(cfg.get("track_width_mm", cfg.get("width_mm", 0.25)))
-        cl = float(cfg.get("clearance_mm", 0.20))
+        raw_tw = cfg.get("track_width_mm")
+        if raw_tw is None:
+            raw_tw = cfg.get("width_mm")
+        tw = float(raw_tw if raw_tw is not None else 0.25)
+        raw_cl = cfg.get("clearance_mm")
+        cl = float(raw_cl if raw_cl is not None else 0.20)
         if tw < min_tw:
             conflicts.append(f"net_class '{cls_name}' track_width_mm={tw} is below {tw_label}")
         if cl < min_cl:
@@ -302,12 +306,12 @@ def find_fixed_constraint_conflicts(
 
     parsed_holes: list[tuple[str, float, float, float]] = []
     for idx, hole in enumerate(constraints.board.mounting_holes, start=1):
-        hx = hole.get("x_mm")
-        hy = hole.get("y_mm")
-        hd = hole.get("diameter_mm", 3.0)
-        if hx is None or hy is None:
+        raw_x = hole.get("x_mm")
+        raw_y = hole.get("y_mm")
+        raw_d = hole.get("diameter_mm", 3.0)
+        if raw_x is None or raw_y is None:
             continue
-        fx, fy, fd = float(hx), float(hy), float(hd)
+        fx, fy, fd = float(raw_x), float(raw_y), float(raw_d if raw_d is not None else 3.0)
         hr = fd / 2.0
         hole_label = str(hole.get("id") or f"MH{idx}")
         if use_poly and outline_poly is not None:

@@ -44,7 +44,9 @@ prompt2gerber = "prompt2gerber.cli:app"
 
 [dependency-groups]
 dev = [
+    "mypy>=1.10.0",
     "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
     "ruff>=0.4.0",
 ]
 
@@ -62,3 +64,8 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = true

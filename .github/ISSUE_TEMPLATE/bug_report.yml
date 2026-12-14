@@ -1,0 +1,90 @@
+name: Bug report
+description: Report a bug or unexpected behavior in prompt2gerber
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Please fill out the details below so we can reproduce and diagnose it quickly.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what went wrong.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Commands, flags, or workspace inputs that triggered the issue.
+      placeholder: |
+        1. Run `prompt2gerber --init MyBoard --agent antigravity`
+        2. Run `...`
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen instead.
+    validations:
+      required: false
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: "`prompt2gerber doctor` output"
+      description: Please run `prompt2gerber doctor` and paste the full output below.
+      render: text
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+
+  - type: input
+    id: p2g_version
+    attributes:
+      label: prompt2gerber version
+      placeholder: "e.g. 0.1.10"
+    validations:
+      required: true
+
+  - type: input
+    id: kicad_version
+    attributes:
+      label: KiCad version
+      description: Output of `kicad-cli --version`.
+      placeholder: "e.g. 9.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: fastroute_version
+    attributes:
+      label: FastRoute version
+      description: FastRoute binary version if applicable.
+      placeholder: "e.g. v0.x.y"
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Any relevant logs, error tracebacks, or generated files.
+    validations:
+      required: false

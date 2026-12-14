@@ -685,8 +685,8 @@ def write_hierarchical_schematic(
     nets_with_power_out: set[str] = set()
     for net_spec in netlist.nets:
         for conn in net_spec.connections:
-            comp = netlist.components.get(conn.ref)
-            if comp and str(conn.pin) in power_out_pins_by_lib_id.get(comp.symbol, set()):
+            comp_spec = netlist.components.get(conn.ref)
+            if comp_spec and str(conn.pin) in power_out_pins_by_lib_id.get(comp_spec.symbol, set()):
                 nets_with_power_out.add(net_spec.name)
                 break
 
@@ -749,7 +749,7 @@ def write_hierarchical_schematic(
         )
 
     pwr_lib = f"    {lib_symbol_blocks['power:PWR_FLAG']}" if "power:PWR_FLAG" in lib_symbol_blocks else ""
-    root_title_block = _title_block_expr(project_name, netlist.version, netlist.description)
+    root_title_block = _title_block_expr(project_name, netlist.version, netlist.description or "")
     root_content = (
         f'(kicad_sch (version {sch_version}) (generator "prompt2gerber") (generator_version "{gen_version}")\n'
         f'  (uuid "{root_uuid}")\n'

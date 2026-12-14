@@ -120,12 +120,12 @@ def _check_fastroute(setup_runtime: bool, runtime_dir: Path | None = None) -> Ch
                 hint="Check network access and retry `prompt2gerber doctor --setup`.",
             )
 
-    exe_path = inspect_fastroute_runtime(target_dir)
-    if exe_path:
+    found_path = inspect_fastroute_runtime(target_dir)
+    if found_path:
         return CheckResult(
             name="fastroute",
             ok=True,
-            detail=f"FastRoute {FASTROUTE_VERSION} ({exe_path})",
+            detail=f"FastRoute {FASTROUTE_VERSION} ({found_path})",
         )
     return CheckResult(
         name="fastroute",

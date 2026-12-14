@@ -293,8 +293,12 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
     )
     if has_fine_pitch and isinstance(net_classes, dict):
         if isinstance(default_nc, dict):
-            tw = float(default_nc.get("track_width_mm", default_nc.get("width_mm", 0.25)))
-            cl = float(default_nc.get("clearance_mm", 0.20))
+            raw_tw = default_nc.get("track_width_mm")
+            if raw_tw is None:
+                raw_tw = default_nc.get("width_mm")
+            tw = float(raw_tw if raw_tw is not None else 0.25)
+            raw_cl = default_nc.get("clearance_mm")
+            cl = float(raw_cl if raw_cl is not None else 0.20)
             if tw >= default_tw_warn or cl >= default_cl_warn:
                 items.append(
                     MigrationAuditItem(
@@ -310,7 +314,10 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
                 )
         power_nc = net_classes.get("POWER") or net_classes.get("power")
         if isinstance(power_nc, dict):
-            ptw = float(power_nc.get("track_width_mm", power_nc.get("width_mm", 0.25)))
+            raw_ptw = power_nc.get("track_width_mm")
+            if raw_ptw is None:
+                raw_ptw = power_nc.get("width_mm")
+            ptw = float(raw_ptw if raw_ptw is not None else 0.25)
             if ptw >= power_tw_warn:
                 items.append(
                     MigrationAuditItem(
