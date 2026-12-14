@@ -12,7 +12,11 @@ import typer
 from prompt2gerber import __version__
 from prompt2gerber.cli.analog import analog_app
 from prompt2gerber.cli.cache import cache_app
-from prompt2gerber.cli.common import print_full_build_summary, resolve_build_preset
+from prompt2gerber.cli.common import (
+    print_full_build_summary,
+    require_initialized_workspace,
+    resolve_build_preset,
+)
 from prompt2gerber.cli.components import components_app
 from prompt2gerber.cli.kb import kb_app
 from prompt2gerber.cli.kicad_tools import register_kicad_commands
@@ -215,6 +219,11 @@ def build(
     ] = False,
 ) -> None:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report."""
+    try:
+        workspace = require_initialized_workspace(workspace)
+    except FileNotFoundError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
     eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
         resolve_build_preset(
             iterations=iterations,
@@ -258,6 +267,8 @@ def build(
             "drc_ok": res.pipeline2.drc.ok,
             "drc_violations": res.pipeline2.drc.violations_count,
             "drc_unconnected": res.pipeline2.drc.unconnected_count,
+            "pipeline1_sec": res.pipeline1_sec,
+            "stage_timings_sec": res.pipeline2.stage_timings_sec,
         },
     )
 

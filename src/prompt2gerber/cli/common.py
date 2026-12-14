@@ -2,9 +2,41 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import typer
 
 from prompt2gerber.orchestrator import FullBuildResult
+
+
+def require_initialized_workspace(workspace: Path) -> Path:
+    """Verify `workspace` is an initialized prompt2gerber project, or raise a helpful error."""
+    ws = Path(workspace).resolve()
+    if (ws / "netlist.json").is_file() or (ws / "constraints.json").is_file():
+        return ws
+
+    child_projects = (
+        sorted(
+            p.name
+            for p in ws.iterdir()
+            if p.is_dir() and ((p / "netlist.json").is_file() or (p / "constraints.json").is_file())
+        )
+        if ws.is_dir()
+        else []
+    )
+    if child_projects:
+        listed = ", ".join(child_projects[:5])
+        suffix = f" (+{len(child_projects) - 5} more)" if len(child_projects) > 5 else ""
+        raise FileNotFoundError(
+            f"Not an initialized prompt2gerber workspace: {ws}. "
+            f"Found workspace(s) in subdirectories: {listed}{suffix}. "
+            f"Run from inside the project directory or pass its path (e.g. `cd {child_projects[0]}`)."
+        )
+    raise FileNotFoundError(
+        f"Not an initialized prompt2gerber workspace: {ws} "
+        "(missing netlist.json / constraints.json). "
+        "Run `prompt2gerber --init <Project> --agent <Agent>` first."
+    )
 
 
 def resolve_build_preset(
@@ -20,7 +52,7 @@ def resolve_build_preset(
         passes if passes is not None else 20,
         layout_retries if layout_retries is not None else 3,
         True,
-        4,
+        None,
         max_time_sec,
         45,
     )

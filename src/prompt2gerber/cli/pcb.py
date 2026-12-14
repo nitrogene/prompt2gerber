@@ -9,7 +9,7 @@ from typing import Annotated
 
 import typer
 
-from prompt2gerber.cli.common import resolve_build_preset
+from prompt2gerber.cli.common import require_initialized_workspace, resolve_build_preset
 from prompt2gerber.history import append_build_history
 
 pcb_app = typer.Typer(
@@ -59,6 +59,12 @@ def pcb_build(
 ) -> None:
     """Run Pipeline 2 (netlist + constraints -> placement -> autorouter -> DRC -> Gerbers)."""
     import prompt2gerber.cli as cli_pkg
+
+    try:
+        workspace = require_initialized_workspace(workspace)
+    except FileNotFoundError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
 
     eff_iters, eff_passes, eff_retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
         resolve_build_preset(
@@ -193,9 +199,9 @@ def pcb_ui(
     """Open an interactive local web/SVG macro PCB layout editor for `constraints.json`."""
     from prompt2gerber.pcb_ui import launch_macro_ui
 
-    ws = Path(workspace).resolve()
-    typer.echo(f"Starting macro PCB layout UI for {ws} (click 'Save & Continue' or press Ctrl+C to finish)...")
     try:
+        ws = require_initialized_workspace(workspace)
+        typer.echo(f"Starting macro PCB layout UI for {ws} (click 'Save & Continue' or press Ctrl+C to finish)...")
         url, _ = launch_macro_ui(ws, port=port, open_browser=not no_browser, block=True)
         typer.echo(f"Closed macro PCB layout UI ({url}).")
     except FileNotFoundError as exc:

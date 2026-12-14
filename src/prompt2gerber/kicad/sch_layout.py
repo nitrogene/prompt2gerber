@@ -418,8 +418,10 @@ def write_hierarchical_schematic(
                     ref = col_refs[r_idx]
                     pmap = pin_positions_by_lib_id.get(netlist.components[ref].symbol, {})
                     if pmap:
-                        t_ext = max(t_ext, max(p[1] for p in pmap.values()) + 10.16)
-                        b_ext = max(b_ext, max(-p[1] for p in pmap.values()) + 10.16)
+                        n_top = sum(1 for p in pmap.values() if round(p[2]) % 360 == 270)
+                        n_bot = sum(1 for p in pmap.values() if round(p[2]) % 360 == 90)
+                        t_ext = max(t_ext, max(p[1] for p in pmap.values()) + max(10.16, 2.54 * n_top + 5.08))
+                        b_ext = max(b_ext, max(-p[1] for p in pmap.values()) + max(10.16, 2.54 * n_bot + 5.08))
             row_top_ext.append(_snap(t_ext))
             row_bot_ext.append(_snap(b_ext))
 

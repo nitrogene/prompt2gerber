@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,6 +27,7 @@ class FullBuildResult:
     report_md: Path
     bringup_md: Path | None = None
     repair: RepairResult | None = None
+    pipeline1_sec: float = 0.0
 
 
 def write_build_reports(
@@ -33,6 +35,7 @@ def write_build_reports(
     netlist: Netlist,
     p1: Pipeline1Result,
     p2: Pipeline2Result,
+    pipeline1_sec: float = 0.0,
 ) -> tuple[Path, Path]:
     """Write `fab/reports/build_report.json` and `fab/reports/build_report.md`."""
     reports_dir = workspace_dir / "fab" / "reports"
@@ -75,11 +78,33 @@ def write_build_reports(
         "bom_file": str(p2.bom_file) if p2.bom_file else None,
         "step_file": str(p2.step_file) if p2.step_file else None,
         "svg_preview": str(p2.svg_preview) if p2.svg_preview else None,
+        "pipeline1_sec": pipeline1_sec,
+        "stage_timings_sec": p2.stage_timings_sec,
         "bom": bom_rows,
     }
 
     report_json = reports_dir / "build_report.json"
     report_json.write_text(json.dumps(summary_data, indent=2) + "\n", encoding="utf-8")
+
+    st = p2.stage_timings_sec or {}
+    timing_parts = []
+    if pipeline1_sec > 0:
+        timing_parts.append(f"sch/erc={pipeline1_sec:.1f}s")
+    for label, key in (
+        ("init_pcb", "init_pcb_sec"),
+        ("placement", "placement_total_sec"),
+        ("fastroute", "fastroute_total_sec"),
+        ("drc", "drc_sec"),
+        ("export", "export_sec"),
+    ):
+        if key in st:
+            timing_parts.append(f"{label}={float(st[key]):.1f}s")
+    total_s = round(pipeline1_sec + float(st.get("total_sec", 0.0)), 1)
+    timings_line = (
+        f"- **Timings:** total={total_s:.1f}s ({', '.join(timing_parts)})\n"
+        if timing_parts
+        else ""
+    )
 
     bom_md = "\n".join(
         f"| `{r['ref']}` | {r['value']} | {r['mpn']} | `{r['footprint']}` | {r['role']} |"
@@ -95,7 +120,8 @@ def write_build_reports(
         f"- **Routing:** {p2.routing_metrics.get('summary', 'N/A')}\n"
         f"- **Stitching:** {p2.stitching_vias_added} GND vias\n"
         f"- **Outputs:** {len(p2.gerber_files)} Gerber files, {len(p2.drill_files)} drill file(s)\n"
-        f"- **Preview:** `{p2.svg_preview.name if p2.svg_preview else 'skipped'}`\n\n"
+        f"- **Preview:** `{p2.svg_preview.name if p2.svg_preview else 'skipped'}`\n"
+        f"{timings_line}\n"
         "## Bill of Materials (BOM)\n\n"
         "| Ref | Value | MPN | Footprint | Role |\n"
         "| :--- | :--- | :--- | :--- | :--- |\n"
@@ -131,7 +157,9 @@ def run_full_build(
     netlist = Netlist.model_validate(
         json.loads((ws / "netlist.json").read_text(encoding="utf-8"))
     )
+    t_p1 = time.monotonic()
     p1 = run_pipeline1(ws)
+    pipeline1_sec = round(time.monotonic() - t_p1, 3)
     p2 = run_pipeline2(
         ws,
         place_iterations=place_iterations,
@@ -144,7 +172,7 @@ def run_full_build(
         max_bend_angle=max_bend_angle,
         allow_bottom_passives=allow_bottom_passives,
     )
-    report_json, report_md = write_build_reports(ws, netlist, p1, p2)
+    report_json, report_md = write_build_reports(ws, netlist, p1, p2, pipeline1_sec=pipeline1_sec)
     return FullBuildResult(
         workspace=ws,
         pipeline1=p1,
@@ -152,6 +180,7 @@ def run_full_build(
         report_json=report_json,
         report_md=report_md,
         bringup_md=ws / "fab" / "reports" / "bringup.md",
+        pipeline1_sec=pipeline1_sec,
     )
 
 

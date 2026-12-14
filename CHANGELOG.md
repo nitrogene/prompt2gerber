@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-14
+
+### Added
+- **Adaptive FastRoute Routing Effort (`pipeline2.py`, `cli/common.py`):** Automatically scales `multi_start` (`1` on simple boards, `2` on complex/fine-pitch/SI boards on attempt 1, escalating to `4` on retries) and caps attempt 1 wall-clock time (`180 s` / `240 s`) before falling back to full `compute_adaptive_max_time_sec()` on retries, with no extra CLI options.
+- **Full-Build Timing Breakdown (`orchestrator.py`, `cli/__init__.py`):** Records `pipeline1_sec` (schematic + ERC) and `stage_timings_sec` in `FullBuildResult`, `fab/reports/build_report.json`, `fab/reports/build_report.md`, and `prompt2gerber build` history logs.
+- **Initialized Workspace Guard (`require_initialized_workspace`):** Validates `netlist.json` / `constraints.json` across `build`, `sch build`, `pcb build`, and `pcb ui`, suggesting initialized subdirectories when invoked from a parent folder.
+- **Progressive Prompt Examples (`docs/prompt-examples.md`):** Reorganized into a 10-level difficulty ladder including verified builds for `LedBreakout`, `ClimaStick`, `MotorDriver`, `RP2040Board`, `OpenHVAC`, and `Retro6502-HDMI`.
+
+### Fixed
+- **Interactive PCB UI Reliability (`pcb_ui.py`):** Starts the HTTP server thread before opening the browser, prints the listening URL, fixes Windows `Ctrl+C` interruption via `done_event.wait(timeout=0.5)`, handles `/favicon.ico` with `204`, and returns an HTTP 500 error page instead of closing connections empty on errors.
+
 ## [0.1.10] - 2026-12-13
 
 ### Added

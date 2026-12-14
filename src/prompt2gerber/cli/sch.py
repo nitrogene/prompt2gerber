@@ -8,6 +8,7 @@ from typing import Annotated
 
 import typer
 
+from prompt2gerber.cli.common import require_initialized_workspace
 from prompt2gerber.history import append_build_history
 from prompt2gerber.pipeline1 import run_pipeline1
 
@@ -25,6 +26,11 @@ def sch_build(
     ] = Path("."),
 ) -> None:
     """Run Pipeline 1 (netlist.json -> group rules -> SKiDL .kicad_sch -> KiCad ERC)."""
+    try:
+        workspace = require_initialized_workspace(workspace)
+    except FileNotFoundError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
     t0 = time.monotonic()
     try:
         res = run_pipeline1(workspace)

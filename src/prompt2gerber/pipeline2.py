@@ -66,6 +66,49 @@ class Pipeline2Result:
     stage_timings_sec: dict[str, Any] = field(default_factory=dict)
 
 
+def _is_complex_board(
+    nets_count: int,
+    constraints: BoardConstraints,
+    *,
+    fanout_enabled: bool,
+) -> bool:
+    """Return True when board density or SI constraints warrant a higher initial routing effort."""
+    return bool(
+        fanout_enabled
+        or nets_count >= 40
+        or constraints.differential_pairs
+        or constraints.length_matching_groups
+    )
+
+
+def _resolve_attempt_routing_budget(
+    attempt: int,
+    *,
+    is_complex: bool,
+    explicit_multi_start: int | None,
+    explicit_max_time_sec: int | None,
+    adaptive_max_time_sec: int,
+) -> tuple[int, int | None]:
+    """Scale `multi_start` and FastRoute wall-clock cap from board difficulty and retry index."""
+    if explicit_multi_start is not None:
+        attempt_multi_start = explicit_multi_start
+    elif attempt == 0:
+        attempt_multi_start = 2 if is_complex else 1
+    else:
+        attempt_multi_start = 4
+
+    if explicit_max_time_sec == 0:
+        attempt_max_time: int | None = None
+    elif explicit_max_time_sec is not None:
+        attempt_max_time = explicit_max_time_sec
+    elif attempt == 0:
+        attempt_max_time = min(240 if is_complex else 180, adaptive_max_time_sec)
+    else:
+        attempt_max_time = adaptive_max_time_sec
+
+    return attempt_multi_start, attempt_max_time
+
+
 def run_pipeline2(
     workspace_dir: Path,
     place_iterations: int = 4000,
@@ -73,7 +116,7 @@ def run_pipeline2(
     layout_retries: int = 3,
     fab: str | None = None,
     export_svg: bool = True,
-    multi_start: int | None = 4,
+    multi_start: int | None = None,
     max_time_sec: int | None = None,
     max_bend_angle: int | None = 45,
     allow_bottom_passives: bool = False,
@@ -158,15 +201,12 @@ def run_pipeline2(
     layer_heights_mm = resolve_layer_heights_mm(constraints)
     fanout_min_pads = int(get_rule_thresholds("bga-004", {"fastroute_fanout_min_pads": 16}).get("fastroute_fanout_min_pads", 16))
     fanout_enabled = any(len(c.pads) >= fanout_min_pads for c in snapshot.components.values())
-    effective_max_time = (
-        None
-        if max_time_sec == 0
-        else (
-            max_time_sec
-            if max_time_sec is not None
-            else compute_adaptive_max_time_sec(len(snapshot.nets), fanout_enabled)
-        )
+    is_complex_board = _is_complex_board(
+        len(snapshot.nets),
+        constraints,
+        fanout_enabled=fanout_enabled,
     )
+    adaptive_max_time = compute_adaptive_max_time_sec(len(snapshot.nets), fanout_enabled)
 
     routing_margin = 0.0
     extra_margins_mm: dict[str, float] = {}
@@ -244,9 +284,17 @@ def run_pipeline2(
                 )
         fanout_sec = round(time.monotonic() - t_fanout, 3)
 
+        attempt_multi_start, attempt_max_time = _resolve_attempt_routing_budget(
+            attempt,
+            is_complex=is_complex_board,
+            explicit_multi_start=multi_start,
+            explicit_max_time_sec=max_time_sec,
+            adaptive_max_time_sec=adaptive_max_time,
+        )
         _emit(
             f"[3/5] Attempt {attempt + 1}/{attempts}: Routing with FastRoute "
-            f"(max_passes={route_passes}, max_time={f'{effective_max_time}s' if effective_max_time else 'unlimited'})..."
+            f"(multi_start={attempt_multi_start}, max_passes={route_passes}, "
+            f"max_time={f'{attempt_max_time}s' if attempt_max_time else 'unlimited'})..."
         )
         t_dsn = time.monotonic()
         export_dsn(pcb_file, dsn_file)
@@ -272,15 +320,15 @@ def run_pipeline2(
             tune_file=tune_file,
             no_neckdown_classes=constraints.no_neckdown_classes,
             diagnose=True,
-            multi_start=multi_start,
-            max_time_sec=effective_max_time,
+            multi_start=attempt_multi_start,
+            max_time_sec=attempt_max_time,
             max_bend_angle=max_bend_angle,
             fanout_enabled=fanout_enabled,
             optimizer_mode="parallel",
             layer_heights_mm=layer_heights_mm,
             neck_width_um=neck_width_um,
             ignore_net_classes=ignored_classes,
-            timeout_sec=max(600, (effective_max_time + 120) if effective_max_time else 1800),
+            timeout_sec=max(600, (attempt_max_time + 120) if attempt_max_time else 1800),
         )
         t_route = time.monotonic()
         routing_metrics = (
@@ -289,6 +337,8 @@ def run_pipeline2(
         fastroute_sec = round(time.monotonic() - t_route, 3)
         attempt_entry: dict[str, Any] = {
             "attempt": attempt + 1,
+            "multi_start": attempt_multi_start,
+            "max_time_sec": attempt_max_time,
             "placement_sec": place_sec,
             "fanout_sec": fanout_sec,
             "dsn_sec": dsn_sec,

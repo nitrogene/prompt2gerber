@@ -4,9 +4,135 @@ When working with `prompt2gerber` (either via an IDE agent after `prompt2gerber 
 
 > **Tip:** You do **not** need to repeat the build workflow (`datasheet-extract`, `prompt2gerber pins`, `sch build`, `pcb build`) in your prompt; the generated workspace agent instructions (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `.cursor/rules/`) already enforce it. Replace `--agent antigravity` below with your preferred agent (`antigravity`, `claude`, `codex`, `copilot`, or `cursor`).
 
+## Difficulty Progression (Levels 1–10)
+
+The ladder below progresses from a 3-component 2-layer breakout to a 6-layer BGA + RF stress test. Examples marked **Verified** include measured build metrics and 3D renders from real runs; the remaining levels are progressive prompts and boundary benchmarks.
+
+| Level | Example | Status | Layers | Nets (approx.) | Focus & Demonstrated Capabilities |
+| :---: | :--- | :---: | :---: | :---: | :--- |
+| 1 | [LedBreakout](#level-1--ledbreakout-minimal-led-breakout-verified) | **Verified** | 2 | 3 | End-to-end pipeline, trivial placement, fast turnaround (`0.2 s` route) |
+| 2 | [ClimaStick](#level-2--climastick-2-layer-i2c-sensor-breakout-verified) | **Verified** | 2 | 8 | Component selection, edge connector, fabricator profile |
+| 3 | [MotorDriver](#level-3--motordriver-2-layer-dc-motor-driver-verified) | **Verified** | 2 | 9 | High-current trace widths, thermal vias, logic/power separation (`0.9 s` route) |
+| 4 | [RP2040Board](#level-4--rp2040board-4-layer-rp2040-usb-microcontroller-verified) | **Verified** | 4 | 24 | QFN-56 fanout, USB 1.1 diff pair, crystal, 3.3V regulation (`57.7 s` route) |
+| 5 | [OpenHVAC](#level-5--openhvac-variant-of-an-existing-open-hardware-pcb-verified) | **Verified** | 4 | 28 | Open-hardware mechanical reuse (`outline_polygon_mm`, anchors) |
+| 6 | [LoRa Battery Node](#level-6--todo-battery-powered-lora-sensor-node-4-layers) | Prompt (TODO) | 4 | ~35 | RF antenna keep-out, dual power rails, current-sense jumper |
+| 7 | [USB Audio Interface](#level-7--todo-mixed-signal-usb-audio-interface-4-layers) | Prompt (TODO) | 4 | ~50 | Mixed-signal A/D separation, I2S routing, clock isolation |
+| 8 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer-verified) | **Verified** | 4 | 140 | Multi-IC parallel buses, HDMI TMDS, multi-group length matching |
+| 9 | [Industrial Ethernet](#level-9--todo-industrial-ethernet-sensor-board-4-layers) | Prompt (TODO) | 4 | ~90 | Critical 50 MHz RMII clock, RJ45 magnetics, 24V industrial input |
+| 10 | [BGA + RF Mixed-Signal](#level-10--todo-beyond-current-limits-bga--rf-6-layers) | Benchmark (TODO) | 6 | 150+ | Boundary test: 0.4 mm BGA fanout, controlled impedance, max build time |
+
 ---
 
-## 1. OpenHVAC: Variant of an Existing Open-Hardware PCB (4-Layer Zigbee Controller)
+## Level 1 — LedBreakout: Minimal LED Breakout (**Verified**)
+
+Demonstrates the full pipeline in minimal time with trivial placement and clean ERC/DRC on the first attempt.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init LedBreakout --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Create a 2-layer LED breakout (20 x 15 mm, no mounting holes) targeted for JLCPCB fabrication:
+a single WS2812B RGB LED, a 100 nF decoupling capacitor, and pin headers for 5V, GND, and DIN.
+```
+
+### Generated BOM & PCB
+
+- **Board:** `20.0 × 15.0 mm`, 2 layers (`F.Cu`, `B.Cu`), `jlcpcb` fabricator profile
+- **BOM / Netlist:** `5` components (`WS2812B`, `100 nF` decoupling, `1×03` pin header, `TP_5V`, `TP_GND`), `3` nets (`100% routed`)
+- **Verification:** KiCad ERC `0` errors · KiCad DRC `0` violations, `0` unconnected
+- **Routing:** `100% routed` (`2` passes, `0.2 s`), `HPWL=18.48 mm`, `2` GND stitching vias, `8` Gerber files + `1` drill file
+
+---
+
+## Level 2 — ClimaStick: 2-Layer I2C Sensor Breakout (**Verified**)
+
+Ideal for simple, low-pin-count boards with agent-selected supporting components (sensor, LDO, edge connector):
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init ClimaStick --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Create a compact 2-layer USB-C I2C temperature and humidity sensor breakout (40 x 25 mm, M2.5 mounting holes in the corners) targeted for JLCPCB fabrication, based on an SHT40 sensor, with a Qwiic/STEMMA QT JST-SH connector, a 3.3V regulator, and a power LED.
+```
+
+### Generated BOM & PCB
+
+- **Board:** `40.0 × 25.0 mm`, 2 layers (`F.Cu`, `B.Cu`), `jlcpcb` fabricator profile
+- **BOM / Netlist:** `16` components, `8` nets (`100% routed`)
+- **Verification:** KiCad ERC `0` errors · KiCad DRC `0` violations, `0` unconnected
+- **Routing Metrology:** `22` total PCB vias (`2` routed + pre-fanout/stitching), `129` copper segments, `170.28 mm` total trace length
+
+| Top View | Bottom View |
+| :---: | :---: |
+| ![ClimaStick 3D Top](assets/climastick-3d.png) | ![ClimaStick 3D Bottom](assets/climastick-3d-bottom.png) |
+
+---
+
+## Level 3 — MotorDriver: 2-Layer DC Motor Driver (**Verified**)
+
+Demonstrates power-trace width constraints (`1.5 mm` motor power), thermal vias under the `DRV8871` power pad, and fabricator current rules. *Known limit:* no real thermal simulation is performed.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init MotorDriver --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design a 2-layer brushed DC motor driver board (45 x 30 mm, M3 mounting holes in the corners)
+targeted for JLCPCB fabrication, using a DRV8871 H-bridge driver rated for 3.6A continuous,
+an AMS1117-5.0 regulator for logic, screw terminal blocks for motor and power input,
+and a 2-pin JST-PH connector for the control signal.
+Widen the motor power traces to at least 1.5 mm and add thermal vias under the DRV8871 power pad.
+Anchor the screw terminals on one edge.
+```
+
+### Generated BOM & PCB
+
+- **Board:** `45.0 × 30.0 mm`, 2 layers (`F.Cu`, `B.Cu`), `jlcpcb` fabricator profile
+- **BOM / Netlist:** `16` components (`DRV8871DDA`, `AMS1117-5.0`, 2× `MKDS-1,5-2-5.08`, `JST-PH`, passives, test points), `9` nets (`100% routed`)
+- **Verification:** KiCad ERC `0` errors · KiCad DRC `0` violations, `0` unconnected
+- **Routing:** `100% routed` (`2` passes, `0.9 s`), `HPWL=154.78 mm`, `10` GND stitching vias, `8` Gerber files + `1` drill file
+
+---
+
+## Level 4 — RP2040Board: 4-Layer RP2040 USB Microcontroller (**Verified**)
+
+Demonstrates a 4-layer stackup, QFN-56 fanout, USB 1.1 differential-pair routing, crystal placement, and 3.3V power distribution.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init RP2040Board --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design a 4-layer RP2040 microcontroller board (55 x 35 mm, M2.5 mounting holes in the corners)
+targeted for JLCPCB fabrication, with:
+- RP2040 (QFN-56) with a 12 MHz crystal and 32 Mbit QSPI flash (W25Q32),
+- one USB-C connector for power and USB data (USB 1.1 differential pair),
+- a 3.3V regulator from 5V USB input, with proper decoupling,
+- a SWD debug header and a BOOTSEL button.
+Anchor only the USB-C connector on the bottom edge.
+Keep the USB differential pair as short as possible.
+```
+
+### Generated BOM & PCB
+
+- **Board:** `55.0 × 35.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile
+- **BOM / Netlist:** `39` components (`RP2040` QFN-56, `W25Q32` QSPI flash, 12 MHz crystal, 3.3V regulator, USB-C, SWD header, `BOOTSEL`, passives), `24` nets (`100% routed`)
+- **Verification:** KiCad DRC `0` violations, `0` unconnected
+- **Routing:** `100% routed` (`19` passes, `57.7 s`, `multi_start=2` on attempt 1), `HPWL=445.85 mm`, `15` GND stitching vias, `90.5 s` total `pcb build` time
+
+---
+
+## Level 5 — OpenHVAC: Variant of an Existing Open-Hardware PCB (**Verified**)
 
 Ideal when adapting an existing KiCad/EasyEDA board to a new MCU/radio while keeping mechanical enclosure compatibility:
 
@@ -35,34 +161,61 @@ Match the exact mechanical layout of the Forhorse PCB: same board outline (outli
 
 ---
 
-## 2. ClimaStick: Minimal 2-Layer Sensor Breakout
+## Level 6 — (TODO) Battery-Powered LoRa Sensor Node (4 Layers)
 
-Ideal for simple, low-pin-count boards:
+Demonstrates RF module antenna keep-out zones, battery/LDO power rails, current measurement jumper, and back-side prototyping pads.
 
 **Initialize workspace:**
 ```bash
-prompt2gerber --init ClimaStick --agent antigravity --fab jlcpcb
+prompt2gerber --init LoRaNode --agent antigravity --fab jlcpcb
 ```
 
 **Agent prompt:**
 ```text
-Create a compact 2-layer USB-C I2C temperature and humidity sensor breakout (40 x 25 mm, M2.5 mounting holes in the corners) targeted for JLCPCB fabrication, based on an SHT40 sensor, with a Qwiic/STEMMA QT JST-SH connector, a 3.3V regulator, and a power LED.
+Design a 4-layer battery-powered LoRa sensor node (60 x 35 mm, M2.5 mounting holes in the corners)
+targeted for JLCPCB fabrication, with:
+- a Seeed/RFM95W LoRa module or an EByte E22 module (pick the most available),
+- an STM32L071 low-power MCU,
+- a CR123A or 2x AAA battery holder, a MCP1700 3.3V LDO, and a current-measurement jumper
+  (3-pad footprint with 0-ohm shunt) on the battery line,
+- a SWD programming header, a reset button, and a status LED,
+- a small prototyping area on B.Cu (grid of 2.54 mm pads via a standard pin-header footprint) for user soldering.
+Anchor only the battery holder on one edge and the LoRa module with its antenna
+sticking out of the board edge, with a keep-out zone around the antenna.
 ```
 
-### Generated BOM & PCB
-
-- **Board:** `40.0 × 25.0 mm`, 2 layers (`F.Cu`, `B.Cu`), `jlcpcb` fabricator profile
-- **BOM / Netlist:** `16` components, `8` nets (`100% routed`)
-- **Verification:** KiCad ERC `0` violations · KiCad DRC `0` violations, `0` unconnected
-- **Routing Metrology:** `22` total PCB vias (`2` routed + pre-fanout/stitching), `129` copper segments, `170.28 mm` total trace length
-
-| Top View | Bottom View |
-| :---: | :---: |
-| ![ClimaStick 3D Top](assets/climastick-3d.png) | ![ClimaStick 3D Bottom](assets/climastick-3d-bottom.png) |
+**What to observe:** antenna keep-out enforcement, board-edge module placement, current-measurement shunt, and `B.Cu` prototyping footprint.
 
 ---
 
-## 3. Retro6502-HDMI: 8-Bit 6502 + Lattice ECP5 Computer (4-Layer High-Speed PCB)
+## Level 7 — (TODO) Mixed-Signal USB Audio Interface (4 Layers)
+
+Demonstrates mixed-signal placement/routing intentions (analog audio, I2S, USB data, separated clocks). *Known limit:* analog isolation and return-path intentions are routing/placement conventions — no SPICE or SI simulation is performed.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init UsbAudio --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design a 4-layer USB audio interface board (75 x 50 mm, M3 mounting holes in the corners)
+targeted for JLCPCB fabrication, with:
+- an XMOS XU208 (QFN-64) USB audio 2.0 controller,
+- an ES9023 or PCM5102A stereo DAC with 3.5 mm headphone jack and TPA6132 headphone amplifier,
+- an I2S bus between XMOS and DAC routed away from the USB differential pair and the clocks,
+- a 24.576 MHz master clock for the DAC, separate from the XMOS clock,
+- one USB-C connector for power and audio streaming.
+Anchor only the USB-C connector and the headphone jack on the edges.
+Keep the analog audio traces on the inner layer adjacent to a ground plane,
+and keep them away from digital return paths.
+```
+
+**What to observe:** analog/digital separation, I2S routing symmetry, and edge placement of USB-C and headphone jack.
+
+---
+
+## Level 8 — Retro6502-HDMI: 8-Bit 6502 + ECP5 Computer (**Verified**)
 
 Ideal for complex multi-IC digital boards with high-speed differential pairs (HDMI TMDS) and parallel CPU/FPGA/SRAM buses:
 
@@ -94,3 +247,64 @@ Include:
 | Top View | Bottom View |
 | :---: | :---: |
 | ![Retro6502-HDMI 3D Top](assets/retro6502-hdmi-3d.png) | ![Retro6502-HDMI 3D Bottom](assets/retro6502-hdmi-3d-bottom.png) |
+
+---
+
+## Level 9 — (TODO) Industrial Ethernet Sensor Board (4 Layers)
+
+Demonstrates critical 50 MHz RMII clock routing, integrated RJ45 magnetics with chassis ground termination, 24V industrial input protection, and CAN/RS485 interfaces. *Known limit:* chassis-ground isolation and safety spacing are placement conventions, not creepage/clearance certification.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init IndustrialEth --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design a 4-layer industrial Ethernet sensor board (90 x 60 mm, M3 mounting holes in the corners)
+targeted for JLCPCB fabrication, with:
+- an STM32F407 (LQFP-100) with an LAN8720A Ethernet PHY in RMII mode,
+- an RJ45 jack with integrated magnetics (and separate 75-ohm termination to chassis ground
+  through a 1nF/2kV cap),
+- a 50 MHz oscillator for RMII reference clock, routed with minimal length to both PHY and MCU,
+- a 24V industrial input protected by a TVS diode and a reverse-polarity MOSFET,
+  with a 5V buck regulator and a 3.3V LDO,
+- a CAN transceiver (TJA1051) with a 4-pin screw terminal,
+- an RS485 transceiver with a second screw terminal.
+Anchor only the RJ45 jack and both screw terminals on the board edges.
+Keep the RMII clock and bus traces shorter than 25 mm.
+```
+
+**What to observe:** `RMII_CLK` trace length, RJ45 chassis termination placement, and 24V power-stage protection.
+
+---
+
+## Level 10 — (TODO) Beyond Current Limits: BGA + RF (6 Layers, Benchmark)
+
+Stress-tests the current boundaries of `prompt2gerber`: 0.4 mm pitch BGA fanout, controlled-impedance stackup declarations, split analog/digital ground intentions, and maximum autorouter runtime.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init BgaRfBenchmark --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design a 6-layer mixed-signal board (80 x 60 mm, M3 mounting holes in the corners)
+targeted for JLCPCB fabrication (JLC04161H-3313 stackup), combining:
+- an ESP32-S3-WROOM-1-N8R8 WiFi module with keep-out and antenna clearance zones,
+- a 0.4mm-pitch BGA (LFE5U-12F-6BG256) FPGA for high-speed interfaces,
+- an AD9226 12-bit 32MSPS ADC front-end with an input attenuator and anti-aliasing filter,
+  on an isolated analog ground section connected at a single point,
+- a 100 MHz sine clock source with series termination routed away from digital buses,
+- one USB-C for power and programming.
+Anchor only the USB-C and the antenna edge of the module.
+Use 6-layer stackup with dedicated GND and power planes and controlled 50-ohm single-ended /
+90-ohm differential impedance on the high-speed nets.
+```
+
+**Expected limits:**
+- **0.4 mm BGA dog-bone fanout:** planned (`data/knowledge/bga-fanout/`), but dense inner rows may leave `unrouted_items` and trigger the `--diagnose` retry loop.
+- **Controlled impedance:** stackup requirements are declared for the fabricator rather than solved by an integrated field solver.
+- **Analog/digital isolation:** placement-level separation only; split ground planes are not EM-simulated.
+- **Build time:** worst-case benchmark for FastRoute adaptive `multi_start` and retry budget escalation.

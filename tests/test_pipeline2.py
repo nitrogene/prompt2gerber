@@ -699,6 +699,7 @@ def test_cli_default_build_preset(tmp_path: Path) -> None:
     runner = CliRunner()
     ws = tmp_path / "ws"
     ws.mkdir()
+    (ws / "netlist.json").write_text("{}", encoding="utf-8")
 
     dummy_result = Pipeline2Result(
         workspace=ws,
@@ -722,7 +723,7 @@ def test_cli_default_build_preset(tmp_path: Path) -> None:
         assert mock_p2.call_args.kwargs["route_passes"] == 20
         assert mock_p2.call_args.kwargs["layout_retries"] == 3
         assert mock_p2.call_args.kwargs["export_svg"] is True
-        assert mock_p2.call_args.kwargs["multi_start"] == 4
+        assert mock_p2.call_args.kwargs["multi_start"] is None
         assert mock_p2.call_args.kwargs["max_time_sec"] is None
         assert mock_p2.call_args.kwargs["max_bend_angle"] == 45
 
@@ -1252,3 +1253,82 @@ def test_pcb_cli_interactive_double_sided_confirmation(tmp_path: Path) -> None:
     assert res.exit_code == 0, res.output
     mock_confirm.assert_called_once()
     assert calls == [False, True]
+
+
+def test_adaptive_routing_budget_scales_with_difficulty_and_retries() -> None:
+    """Simple boards start fast (`multi_start=1`, 180s) and escalate automatically on retries."""
+    from prompt2gerber.cli.common import resolve_build_preset
+    from prompt2gerber.pipeline2 import _is_complex_board, _resolve_attempt_routing_budget
+
+    assert resolve_build_preset(iterations=None, passes=None)[4] is None
+
+    simple_c = BoardConstraints.model_validate(
+        {"project": "Simple", "board": {"width_mm": 40.0, "height_mm": 30.0, "layers": 2}}
+    )
+    assert _is_complex_board(12, simple_c, fanout_enabled=False) is False
+    assert _is_complex_board(12, simple_c, fanout_enabled=True) is True
+    assert _is_complex_board(40, simple_c, fanout_enabled=False) is True
+
+    # Simple board: attempt 0 is fast (1, 180s), retry escalates to (4, 300s)
+    assert _resolve_attempt_routing_budget(
+        0,
+        is_complex=False,
+        explicit_multi_start=None,
+        explicit_max_time_sec=None,
+        adaptive_max_time_sec=300,
+    ) == (1, 180)
+    assert _resolve_attempt_routing_budget(
+        1,
+        is_complex=False,
+        explicit_multi_start=None,
+        explicit_max_time_sec=None,
+        adaptive_max_time_sec=300,
+    ) == (4, 300)
+
+    # Complex board: attempt 0 starts at (2, 240s), retry escalates to (4, 600s)
+    assert _resolve_attempt_routing_budget(
+        0,
+        is_complex=True,
+        explicit_multi_start=None,
+        explicit_max_time_sec=None,
+        adaptive_max_time_sec=600,
+    ) == (2, 240)
+    assert _resolve_attempt_routing_budget(
+        1,
+        is_complex=True,
+        explicit_multi_start=None,
+        explicit_max_time_sec=None,
+        adaptive_max_time_sec=600,
+    ) == (4, 600)
+
+    # Explicit overrides are preserved
+    assert _resolve_attempt_routing_budget(
+        0,
+        is_complex=False,
+        explicit_multi_start=3,
+        explicit_max_time_sec=0,
+        adaptive_max_time_sec=300,
+    ) == (3, None)
+
+
+def test_require_initialized_workspace_suggests_child_projects(tmp_path: Path) -> None:
+    """Running `pcb ui` or `pcb build` in a parent directory points to initialized subdirectories."""
+    from typer.testing import CliRunner
+
+    from prompt2gerber.cli import app
+    from prompt2gerber.cli.common import require_initialized_workspace
+
+    ws, _ = scaffold_project(tmp_path / "MotorDriver", agent="antigravity")
+    assert require_initialized_workspace(ws) == ws.resolve()
+
+    cli_runner = CliRunner()
+    res = cli_runner.invoke(app, ["pcb", "ui", str(tmp_path), "--no-browser"])
+    assert res.exit_code == 1
+    assert "Not an initialized prompt2gerber workspace" in res.output
+    assert "MotorDriver" in res.output
+
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    res_empty = cli_runner.invoke(app, ["pcb", "build", str(empty_dir)])
+    assert res_empty.exit_code == 1
+    assert "--init" in res_empty.output

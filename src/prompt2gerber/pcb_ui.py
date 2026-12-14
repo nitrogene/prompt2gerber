@@ -624,18 +624,30 @@ def launch_macro_ui(
             self.wfile.write(body)
 
         def do_GET(self) -> None:
+            if self.path == "/favicon.ico":
+                self.send_response(HTTPStatus.NO_CONTENT)
+                self.end_headers()
+                return
             if self.path == "/api/state":
                 try:
                     self._send_json(HTTPStatus.OK, load_macro_layout_state(ws))
-                except (OSError, ValueError, json.JSONDecodeError) as exc:
+                except Exception as exc:  # noqa: BLE001
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
                 return
-            html = render_macro_ui_html(load_macro_layout_state(ws)).encode("utf-8")
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(html)))
-            self.end_headers()
-            self.wfile.write(html)
+            try:
+                html = render_macro_ui_html(load_macro_layout_state(ws)).encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(html)))
+                self.end_headers()
+                self.wfile.write(html)
+            except Exception as exc:  # noqa: BLE001
+                err_html = f"<html><body><h1>Error loading PCB UI</h1><pre>{exc}</pre></body></html>".encode()
+                self.send_response(HTTPStatus.INTERNAL_SERVER_ERROR)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(err_html)))
+                self.end_headers()
+                self.wfile.write(err_html)
 
         def do_POST(self) -> None:
             if self.path not in ("/api/save", "/api/done"):
@@ -656,18 +668,19 @@ def launch_macro_ui(
     actual_port = server.server_address[1]
     url = f"http://127.0.0.1:{actual_port}/"
 
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
     if open_browser:
         webbrowser.open(url)
 
     if not block:
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
         return url, server
 
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
+    print(f"Macro PCB layout UI listening at {url}", flush=True)
     try:
-        done_event.wait()
+        while not done_event.wait(timeout=0.5):
+            pass
     except KeyboardInterrupt:
         pass
     finally:

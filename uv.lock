@@ -1430,7 +1430,7 @@ wheels = [
 
 [[package]]
 name = "prompt2gerber"
-version = "0.1.10"
+version = "0.1.11"
 source = { editable = "." }
 dependencies = [
     { name = "platformdirs" },
