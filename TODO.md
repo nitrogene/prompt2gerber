@@ -17,7 +17,6 @@ See [README.md](README.md) for current capabilities and [CHANGELOG.md](CHANGELOG
 
 ## Backlog
 
-- [ ] **Redefine `--fast` iteration mode:** Now that `--thorough` (`4000` iters, `20` passes, `3` retries, `multi_start=4`) is the default build preset, design and benchmark a dedicated `--fast` mode for rapid iteration.
 - [ ] Optional GitHub PR contribution workflow for approved components & custom footprints/3D models (`prompt2gerber components contribute <file.json>` / `approve --pr` via `gh` CLI), including missing `.kicad_mod` / `.step` assets from `libs/footprints/` into `data/footprints/`, with official KiCad footprints taking precedence and marking superseded community footprints `deprecated`.
 - [ ] Optional 3D enclosure generation (`--enclosure` on `pcb build` / `build` or `prompt2gerber enclosure build .`) producing parametric OpenSCAD (`.scad`) + `.stl` shells under `fab/enclosure/` from `board.outline_polygon_mm` / dimensions, `mounting_holes` standoffs, and edge-mounted `anchors` cutouts.
 - [x] **Conditional FastRoute `GND` class skipping (`--router.autorouter.ignore_net_classes`):** Skip routing `GND` only on 4+ layer boards with a dedicated internal `GND` plane (avoid on 2-layer boards where split ground islands can occur).
@@ -35,3 +34,4 @@ See [README.md](README.md) for current capabilities and [CHANGELOG.md](CHANGELOG
 - [ ] **Exact polyline EMC metrology & IPC-2221 power widths:** Upgrade `compute_post_routing_emc_metrics()` to use exact `routed_tracks` / `dsn_metrics` lengths & via counts, and auto-size `power_rails` trace widths from `power-006` / IPC-2221 tables.
 - [ ] **Domain partitioning, bus-crossing & DFM polish:** Wire `manifest.rigid_groups` and functional-block domain separation + bus/diff-pair crossing penalties in `annealer.py`, and add KiCad teardrops + silkscreen-vs-pad/via collision cleanup in `pcb_adapter.py`.
 - [ ] **Long-term placer scaling (Rust / Portfolio / Coarse Global Routing):** Parallel multi-seed placement portfolio, lightweight coarse-grid global routing predictor, and optional standalone Rust CLI port of `placer` once the Python cost model stabilizes.
+- [ ] **Supervised subagent E2E testing in `sandbox/`:** Run an autonomous subagent (`invoke_subagent`) executing real `prompt2gerber --init`, `sch build`, and `pcb build` workflows on `docs/prompt-examples.md` TODO boards (e.g., Level 6 `LoRaNode`, Level 9 `IndustrialEth`) and feed friction points, `emc_metrics`, and `stage_timings_sec` back into `prompt2gerber`.
