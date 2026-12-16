@@ -16,6 +16,7 @@ coverage.xml
 
 # Local sandbox for testing `uv tool install` and `prompt2gerber --init` outputs
 sandbox/
+sandbox-agent/
 
 # SKiDL runtime artifacts
 *.erc

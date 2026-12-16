@@ -189,8 +189,8 @@ def compute_pre_fanout(
         profile = get_fabricator_profile(constraints.fabricator_profile)
         drill_mm = profile.min_via_drill_mm
         diameter_mm = max(profile.min_via_diameter_mm, drill_mm + 0.2)
-        clearance_mm = max(profile.min_clearance_mm, 0.2)
-        stub_width_mm = max(profile.default_track_width_mm, profile.min_track_width_mm, 0.25)
+        clearance_mm = profile.min_clearance_mm
+        stub_width_mm = max(profile.min_track_width_mm, 0.15)
     default_nc = constraints.net_classes.get("default")
     if isinstance(default_nc, dict):
         if default_nc.get("clearance_mm") is not None:

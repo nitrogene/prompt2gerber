@@ -180,20 +180,31 @@ def compute_post_routing_emc_metrics(
         if not has_gnd or len(rail_nets) != 1:
             continue
         rail = rail_nets[0]
-        for ic in ic_refs:
-            if ic == ref or rail not in comp_nets.get(ic, set()):
-                continue
-            u_comp = snapshot.components[ic]
-            dist_mm = round(math.hypot(comp.x_mm - u_comp.x_mm, comp.y_mm - u_comp.y_mm), 2)
-            l_nh = decoupling_effective_inductance_nh(dist_mm)
-            decoupling_count += 1
-            pair_name = f"{ref}->{ic}"
-            if l_nh > max_decoupling_nh:
-                max_decoupling_nh = l_nh
-                max_decoupling_dist_mm = dist_mm
-                worst_pair = pair_name
-            if dist_mm > max_cap_dist:
-                over_limit.append({"pair": pair_name, "dist_mm": dist_mm, "inductance_nh": l_nh})
+        target_ics = [
+            ic
+            for ic in ic_refs
+            if ic != ref and not ic.upper().startswith("J") and rail in comp_nets.get(ic, set())
+        ]
+        if not target_ics:
+            continue
+        nearest_ic = min(
+            target_ics,
+            key=lambda ic: math.hypot(
+                comp.x_mm - snapshot.components[ic].x_mm,
+                comp.y_mm - snapshot.components[ic].y_mm,
+            ),
+        )
+        u_comp = snapshot.components[nearest_ic]
+        dist_mm = round(math.hypot(comp.x_mm - u_comp.x_mm, comp.y_mm - u_comp.y_mm), 2)
+        l_nh = decoupling_effective_inductance_nh(dist_mm)
+        decoupling_count += 1
+        pair_name = f"{ref}->{nearest_ic}"
+        if l_nh > max_decoupling_nh:
+            max_decoupling_nh = l_nh
+            max_decoupling_dist_mm = dist_mm
+            worst_pair = pair_name
+        if dist_mm > max_cap_dist:
+            over_limit.append({"pair": pair_name, "dist_mm": dist_mm, "inductance_nh": l_nh})
 
     # 2. In-line ESD / TVS protection topology
     esd_inline: list[dict[str, Any]] = []

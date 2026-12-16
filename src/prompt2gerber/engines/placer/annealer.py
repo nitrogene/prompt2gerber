@@ -37,7 +37,7 @@ _POWER_001 = get_rule_thresholds("power-001", {"max_trace_to_cap_mm": 3.0})
 
 @dataclass(frozen=True)
 class _EmcTargets:
-    decoupling_pairs: list[tuple[str, str]]
+    decoupling_groups: list[tuple[str, list[str]]]
     inductor_pairs: list[tuple[str, str]]
     separation_rules: list[tuple[str, str, float]]
     pad_offsets: dict[tuple[str, str, int], tuple[float, float]]
@@ -72,8 +72,12 @@ def _extract_emc_targets(
             comp_nets.setdefault(ref, set()).add(net_name)
 
     plane_set = {n.upper() for n in constraints.plane_nets} or {"GND"}
-    ic_refs = [ref for ref, comp in snapshot.components.items() if len(comp.pads) >= 4]
-    decoupling_pairs: list[tuple[str, str]] = []
+    ic_refs = [
+        ref
+        for ref, comp in snapshot.components.items()
+        if len(comp.pads) >= 4 and not ref.upper().startswith("J")
+    ]
+    decoupling_groups: list[tuple[str, list[str]]] = []
     for ref, comp in snapshot.components.items():
         if not ref.upper().startswith("C") or len(comp.pads) != 2:
             continue
@@ -83,9 +87,9 @@ def _extract_emc_targets(
         if not has_gnd or len(rail_nets) != 1:
             continue
         rail = rail_nets[0]
-        for ic in ic_refs:
-            if ic != ref and rail in comp_nets.get(ic, set()):
-                decoupling_pairs.append((ref, ic))
+        target_ics = [ic for ic in ic_refs if ic != ref and rail in comp_nets.get(ic, set())]
+        if target_ics:
+            decoupling_groups.append((ref, target_ics))
 
     inductors = sorted(ref for ref in snapshot.components if ref.upper().startswith("L"))
     inductor_pairs = [
@@ -113,7 +117,7 @@ def _extract_emc_targets(
                 )
 
     return _EmcTargets(
-        decoupling_pairs=decoupling_pairs,
+        decoupling_groups=decoupling_groups,
         inductor_pairs=inductor_pairs,
         separation_rules=sep_rules,
         pad_offsets=pad_offsets,
@@ -621,9 +625,16 @@ def _evaluate(
     emc_penalty = 0.0
     if emc_targets is not None:
         max_cap_dist = float(_POWER_001.get("max_trace_to_cap_mm", 3.0))
-        for c_ref, u_ref in emc_targets.decoupling_pairs:
-            if c_ref in state and u_ref in state:
-                d = math.hypot(state[c_ref][0] - state[u_ref][0], state[c_ref][1] - state[u_ref][1])
+        for c_ref, target_ics in emc_targets.decoupling_groups:
+            if c_ref not in state:
+                continue
+            dists = [
+                math.hypot(state[c_ref][0] - state[u_ref][0], state[c_ref][1] - state[u_ref][1])
+                for u_ref in target_ics
+                if u_ref in state
+            ]
+            if dists:
+                d = min(dists)
                 if d > max_cap_dist:
                     emc_penalty += 2.0 * decoupling_effective_inductance_nh(d)
         for l1, l2 in emc_targets.inductor_pairs:

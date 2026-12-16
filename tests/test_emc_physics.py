@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from prompt2gerber.engines.placer.emc_physics import (
@@ -107,7 +109,7 @@ def test_annealer_enforces_emc_decoupling_inductor_and_separation_rules() -> Non
         }
     )
     targets = _extract_emc_targets(snap, constraints)
-    assert targets.decoupling_pairs == [("C1", "U1")]
+    assert targets.decoupling_groups == [("C1", ["U1"])]
     assert targets.inductor_pairs == [("L1", "L2")]
     assert targets.separation_rules == [("U1", "U_ADC", 15.0)]
 
@@ -224,3 +226,65 @@ def test_annealer_pad_to_pad_and_weighted_hpwl() -> None:
     assert hpwl_facing == pytest.approx(15.0)
     assert hpwl_away == pytest.approx(25.0)
     assert cost_away - cost_facing == pytest.approx(50.0)
+
+
+def test_anchor_rotation_alias_and_nearest_ic_decoupling(tmp_path: Path) -> None:
+    """`AnchorPlacement` accepts `rotation_deg`, `.kicad_pro` syncs net_settings, and decoupling pairs nearest IC."""
+    import json
+
+    from prompt2gerber.engines.placer.emc_physics import compute_post_routing_emc_metrics
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.kicad.pcb_adapter import sync_kicad_pro_design_rules
+    from prompt2gerber.schemas import BoardConstraints
+
+    c = BoardConstraints.model_validate(
+        {
+            "project": "AliasSync",
+            "fabricator_profile": "jlcpcb",
+            "board": {"width_mm": 50.0, "height_mm": 40.0, "layers": 4},
+            "plane_nets": ["GND"],
+            "anchors": {"J1": {"x_mm": 5.0, "y_mm": 20.0, "rotation_deg": 90.0}},
+            "net_classes": {"default": {"track_width_mm": 0.15, "clearance_mm": 0.15}},
+        }
+    )
+    assert c.anchors["J1"].rot_deg == 90.0
+
+    pro_file = tmp_path / "AliasSync.kicad_pro"
+    pro_file.write_text(
+        json.dumps(
+            {
+                "board": {"design_settings": {"rules": {}}},
+                "net_settings": {"classes": [{"name": "Default", "clearance": 0.2, "track_width": 0.2}]},
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert sync_kicad_pro_design_rules(pro_file, c) is True
+    pro_data = json.loads(pro_file.read_text(encoding="utf-8"))
+    assert pro_data["net_settings"]["classes"][0]["clearance"] == 0.15
+    assert pro_data["net_settings"]["classes"][0]["track_width"] == 0.15
+
+    def _pads(n: int) -> list[PadGeometry]:
+        return [PadGeometry(str(i + 1), "", float(i), 0.0, float(i), 0.0, 0.5, 0.5) for i in range(n)]
+
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-16T00:00:00Z",
+        components_count=3,
+        pads_count=10,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 60.0, "height_mm": 40.0},
+        components={
+            "U_NEAR": ComponentGeometry("U_NEAR", "MCU", "QFN", 10.0, 20.0, 0.0, 1, False, pads=_pads(4)),
+            "U_FAR": ComponentGeometry("U_FAR", "CAN", "SOIC", 55.0, 20.0, 0.0, 1, False, pads=_pads(4)),
+            "C1": ComponentGeometry("C1", "100nF", "0603", 12.0, 20.0, 0.0, 1, False, pads=_pads(2)),
+        },
+        nets={"VCC_3V3": [("U_NEAR", "1"), ("U_FAR", "1"), ("C1", "1")], "GND": [("C1", "2")]},
+    )
+    emc = compute_post_routing_emc_metrics(snap, c)
+    assert emc["decoupling_pairs_count"] == 1
+    assert emc["worst_decoupling_pair"] == "C1->U_NEAR"
+    assert emc["max_decoupling_dist_mm"] == 2.0

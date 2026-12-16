@@ -18,7 +18,7 @@ The ladder below progresses from a 3-component 2-layer breakout to a 6-layer BGA
 | 6 | [LoRa Battery Node](#level-6--todo-battery-powered-lora-sensor-node-4-layers) | Prompt (TODO) | 4 | ~35 | RF antenna keep-out, dual power rails, current-sense jumper |
 | 7 | [USB Audio Interface](#level-7--todo-mixed-signal-usb-audio-interface-4-layers) | Prompt (TODO) | 4 | ~50 | Mixed-signal A/D separation, I2S routing, clock isolation |
 | 8 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer-verified) | **Verified** | 4 | 140 | Multi-IC parallel buses, HDMI TMDS, multi-group length matching |
-| 9 | [Industrial Ethernet](#level-9--todo-industrial-ethernet-sensor-board-4-layers) | Prompt (TODO) | 4 | ~90 | Critical 50 MHz RMII clock, RJ45 magnetics, 24V industrial input |
+| 9 | [IndustrialEth](#level-9--industrialeth-4-layer-industrial-ethernet-verified) | **Verified** | 4 | 51 | Critical 50 MHz RMII clock, RJ45 magnetics, dual-buck 24V input (`215.5 s` route) |
 | 10 | [BGA + RF Mixed-Signal](#level-10--todo-beyond-current-limits-bga--rf-6-layers) | Benchmark (TODO) | 6 | 150+ | Boundary test: 0.4 mm BGA fanout, controlled impedance, max build time |
 
 ---
@@ -250,9 +250,9 @@ Include:
 
 ---
 
-## Level 9 — (TODO) Industrial Ethernet Sensor Board (4 Layers)
+## Level 9 — IndustrialEth: 4-Layer Industrial Ethernet (**Verified**)
 
-Demonstrates critical 50 MHz RMII clock routing, integrated RJ45 magnetics with chassis ground termination, 24V industrial input protection, and CAN/RS485 interfaces. *Known limit:* chassis-ground isolation and safety spacing are placement conventions, not creepage/clearance certification.
+Demonstrates critical 50 MHz RMII clock routing, integrated RJ45 magnetics with chassis ground termination, 24V industrial input protection with dual cascaded buck stages, and CAN/RS485 interfaces. *Known limit:* chassis-ground isolation and safety spacing are placement conventions, not creepage/clearance certification.
 
 **Initialize workspace:**
 ```bash
@@ -276,7 +276,12 @@ Keep both switching buck stages physically separated from the 50 MHz oscillator 
 and keep the RMII clock and bus traces shorter than 25 mm.
 ```
 
-**What to observe:** `RMII_CLK` (`high_speed_nets` + `si-005` GND return vias), dual-buck inductor spacing/orientation (`magnetic_field_coupling` + `smps_loops`), `separation_rules` between bucks and PHY/oscillator, in-line ESD topology (`if-002`), and RJ45 chassis termination placement.
+### Generated BOM & PCB
+
+- **Board:** `90.0 × 60.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile
+- **BOM / Netlist:** `73` components (`STM32F407` LQFP-100, `LAN8720A` QFN-24, `RJ45` magnetics, 50 MHz oscillator, dual 24V→5V→3.3V buck stages, `TJA1051` CAN, RS485, TVS/ESD), `51` nets (`100% routed`)
+- **Verification:** KiCad ERC `0` errors · KiCad DRC `0` violations, `0` unconnected
+- **Routing & EMC:** `100% routed` (`18` passes, `215.5 s`, `278.9 s` total build), `HPWL=1460.9 mm`, `38` GND stitching vias, `ESD in-line=PASS`, `max_smps_loop=9.96 nH`, `10` Gerber files + `1` drill file
 
 ---
 

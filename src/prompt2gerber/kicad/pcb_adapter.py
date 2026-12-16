@@ -675,28 +675,60 @@ print(json.dumps({"removed_vias": removed_vias, "fixed_thermals": fixed_thermals
 
 
 def sync_kicad_pro_design_rules(pro_path: Path, constraints: BoardConstraints) -> bool:
-    """Sync fabricator design rules into `<project>.kicad_pro` so `kicad-cli pcb drc` honors them."""
-    if not constraints.fabricator_profile or not pro_path.is_file():
+    """Sync fabricator and `net_classes.default` rules into `<project>.kicad_pro` for KiCad DRC."""
+    if not pro_path.is_file():
+        return False
+    default_nc = constraints.net_classes.get("default")
+    if not constraints.fabricator_profile and not isinstance(default_nc, dict):
         return False
 
-    profile = get_fabricator_profile(constraints.fabricator_profile)
     data = json.loads(pro_path.read_text(encoding="utf-8"))
     board_sec = data.setdefault("board", {})
     design_settings = board_sec.setdefault("design_settings", {})
     rules = design_settings.setdefault("rules", {})
 
-    edge_cl = max(
-        profile.min_edge_clearance_mm,
-        constraints.board.edge_clearance_mm
-        if constraints.board.edge_clearance_mm is not None
-        else profile.min_edge_clearance_mm,
-    )
-    rules["min_track_width"] = profile.min_track_width_mm
-    rules["min_clearance"] = profile.min_clearance_mm
-    rules["min_via_diameter"] = profile.min_via_diameter_mm
-    rules["min_via_annular_width"] = profile.min_annular_ring_mm
-    rules["min_through_hole_diameter"] = profile.min_via_drill_mm
-    rules["min_copper_edge_clearance"] = edge_cl
+    if constraints.fabricator_profile:
+        profile = get_fabricator_profile(constraints.fabricator_profile)
+        edge_cl = max(
+            profile.min_edge_clearance_mm,
+            constraints.board.edge_clearance_mm
+            if constraints.board.edge_clearance_mm is not None
+            else profile.min_edge_clearance_mm,
+        )
+        rules["min_track_width"] = profile.min_track_width_mm
+        rules["min_clearance"] = profile.min_clearance_mm
+        rules["min_via_diameter"] = profile.min_via_diameter_mm
+        rules["min_via_annular_width"] = profile.min_annular_ring_mm
+        rules["min_through_hole_diameter"] = profile.min_via_drill_mm
+        rules["min_copper_edge_clearance"] = edge_cl
+
+        net_classes = data.setdefault("net_settings", {}).setdefault("classes", [])
+        if isinstance(net_classes, list) and net_classes and isinstance(net_classes[0], dict):
+            def_cls = net_classes[0]
+            def_tw = profile.default_track_width_mm
+            def_cl = profile.min_clearance_mm
+            if isinstance(default_nc, dict):
+                if default_nc.get("track_width_mm") is not None:
+                    def_tw = max(profile.min_track_width_mm, float(default_nc["track_width_mm"]))
+                elif default_nc.get("width_mm") is not None:
+                    def_tw = max(profile.min_track_width_mm, float(default_nc["width_mm"]))
+                if default_nc.get("clearance_mm") is not None:
+                    def_cl = max(profile.min_clearance_mm, float(default_nc["clearance_mm"]))
+            def_cls["clearance"] = def_cl
+            def_cls["track_width"] = def_tw
+            def_cls["via_diameter"] = max(profile.min_via_diameter_mm, float(def_cls.get("via_diameter", 0.6)))
+            def_cls["via_drill"] = max(profile.min_via_drill_mm, float(def_cls.get("via_drill", 0.3)))
+    elif isinstance(default_nc, dict):
+        net_classes = data.setdefault("net_settings", {}).setdefault("classes", [])
+        if isinstance(net_classes, list) and net_classes and isinstance(net_classes[0], dict):
+            def_cls = net_classes[0]
+            if default_nc.get("clearance_mm") is not None:
+                def_cls["clearance"] = float(default_nc["clearance_mm"])
+                rules["min_clearance"] = float(default_nc["clearance_mm"])
+            tw_raw = default_nc.get("track_width_mm") or default_nc.get("width_mm")
+            if tw_raw is not None:
+                def_cls["track_width"] = float(tw_raw)
+                rules["min_track_width"] = float(tw_raw)
 
     pro_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return True

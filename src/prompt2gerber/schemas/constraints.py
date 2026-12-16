@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 
 class CoordinateFrame(BaseModel):
@@ -38,11 +38,14 @@ class BoardSpec(BaseModel):
 class AnchorPlacement(BaseModel):
     """Locked component coordinate on the PCB."""
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
 
     x_mm: float
     y_mm: float
-    rot_deg: float = 0.0
+    rot_deg: float = Field(
+        default=0.0,
+        validation_alias=AliasChoices("rot_deg", "rotation_deg"),
+    )
     side: Literal["top", "bottom"] = "top"
     edge_flush: str | None = None
 
