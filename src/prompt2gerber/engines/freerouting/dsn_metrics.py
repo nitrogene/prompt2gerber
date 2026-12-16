@@ -98,3 +98,70 @@ def analyze_ses_file(ses_path: Path) -> SesMetrologyReport:
         nets_routed=len(nets),
         nets=nets,
     )
+
+
+def rip_nets_from_ses(ses_path: Path, out_path: Path, nets_to_rip: set[str]) -> int:
+    """Write a copy of `ses_path` to `out_path` with `(net <name> ...)` blocks removed for `nets_to_rip`."""
+    raw = Path(ses_path).read_text(encoding="utf-8", errors="replace")
+    if not nets_to_rip:
+        Path(out_path).write_text(raw, encoding="utf-8")
+        return 0
+
+    ripped = 0
+    out_parts: list[str] = []
+    n = len(raw)
+    i = 0
+    in_quotes = False
+    net_marker = "(net "
+    while i < n:
+        ch = raw[i]
+        if ch == '"':
+            in_quotes = not in_quotes
+            out_parts.append(ch)
+            i += 1
+            continue
+        if not in_quotes and raw.startswith(net_marker, i):
+            # Parse net name immediately following "(net "
+            j = i + len(net_marker)
+            while j < n and raw[j].isspace():
+                j += 1
+            if j < n and raw[j] == '"':
+                j += 1
+                name_start = j
+                while j < n and raw[j] != '"':
+                    j += 1
+                net_name = raw[name_start:j]
+                if j < n:
+                    j += 1
+            else:
+                name_start = j
+                while j < n and not raw[j].isspace() and raw[j] not in "()":
+                    j += 1
+                net_name = raw[name_start:j]
+
+            # Find balanced end of this (net ...) S-expression
+            depth = 1
+            k = j
+            q = False
+            while k < n and depth > 0:
+                c = raw[k]
+                if c == '"':
+                    q = not q
+                elif not q:
+                    if c == "(":
+                        depth += 1
+                    elif c == ")":
+                        depth -= 1
+                k += 1
+
+            if net_name in nets_to_rip:
+                ripped += 1
+                i = k
+                continue
+
+        out_parts.append(ch)
+        i += 1
+
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(out_path).write_text("".join(out_parts), encoding="utf-8")
+    return ripped

@@ -378,3 +378,213 @@ def test_incremental_evaluator_matches_full_evaluate_across_random_moves() -> No
         else:
             state[ref] = old_pose
             layers[ref] = old_lyr
+
+
+def test_post_routing_emc_metrics_routed_polyline_and_smps_width() -> None:
+    """Post-routing EMC metrics measure routed polyline detours and SMPS routed trace widths."""
+    from prompt2gerber.engines.placer.emc_physics import compute_post_routing_emc_metrics
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    def _pads(cx: float, cy: float, n: int) -> list[PadGeometry]:
+        return [
+            PadGeometry(str(i + 1), "", float(i), 0.0, cx + float(i), cy, 0.5, 0.5)
+            for i in range(n)
+        ]
+
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-16T00:00:00Z",
+        components_count=4,
+        pads_count=10,
+        nets_count=3,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 60.0, "height_mm": 40.0},
+        components={
+            "U1": ComponentGeometry("U1", "BUCK", "QFN", 10.0, 20.0, 0.0, 1, False, pads=_pads(10.0, 20.0, 4)),
+            "C1": ComponentGeometry("C1", "100nF", "0603", 12.0, 20.0, 0.0, 1, False, pads=_pads(12.0, 20.0, 2)),
+            "C2": ComponentGeometry("C2", "22uF", "0805", 18.0, 20.0, 0.0, 1, False, pads=_pads(18.0, 20.0, 2)),
+            "L1": ComponentGeometry("L1", "4.7uH", "IND", 15.0, 20.0, 0.0, 1, False, pads=_pads(15.0, 20.0, 2)),
+        },
+        nets={
+            "VCC_3V3": [("U1", "1"), ("C1", "1")],
+            "SW_NODE": [("U1", "2"), ("L1", "1")],
+            "VOUT": [("U1", "3"), ("L1", "2"), ("C2", "1")],
+            "GND": [("C1", "2"), ("C2", "2")],
+        },
+        routed_tracks=[
+            (12.0, 20.0, 12.0, 23.0, 0.25, "VCC_3V3"),
+            (12.0, 23.0, 10.0, 23.0, 0.25, "VCC_3V3"),
+            (10.0, 23.0, 10.0, 20.0, 0.25, "VCC_3V3"),
+            (11.0, 20.0, 15.0, 20.0, 0.8, "SW_NODE"),
+            (16.0, 20.0, 18.0, 20.0, 0.8, "VOUT"),
+        ],
+        routed_vias=[(11.0, 21.0, 0.3, "VCC_3V3")],
+    )
+    emc = compute_post_routing_emc_metrics(
+        snap,
+        BoardConstraints.model_validate(
+            {"project": "Test", "board": {"width_mm": 60.0, "height_mm": 40.0, "layers": 2}}
+        ),
+    )
+    assert emc["measurement_mode"] == "routed_polyline"
+    assert emc["max_decoupling_dist_mm"] == pytest.approx(8.0)
+    assert emc["smps_loops"]
+    assert emc["smps_loops"][0]["trace_width_mm"] == pytest.approx(0.8)
+
+
+def test_ipc2221_min_width_and_migration_audit(tmp_path: Path) -> None:
+    """IPC-2221B computes conservative power widths and migration audit flags narrow rails."""
+    import json
+
+    from prompt2gerber.engines.placer.emc_physics import compute_ipc2221_min_width_mm
+    from prompt2gerber.migration_audit import audit_workspace_migration
+
+    ext_w = compute_ipc2221_min_width_mm(3.0)
+    int_w = compute_ipc2221_min_width_mm(3.0, internal=True)
+    assert 1.0 < ext_w < 3.0
+    assert int_w > ext_w
+
+    (tmp_path / "netlist.json").write_text(
+        json.dumps(
+            {
+                "project": "PowerTest",
+                "components": [],
+                "nets": [],
+                "power_rails": {"VIN_5V": {"voltage_v": 5.0, "max_current_a": 3.0}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    (tmp_path / "constraints.json").write_text(
+        json.dumps(
+            {
+                "net_classes": {"default": {"track_width_mm": 0.25, "clearance_mm": 0.2}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    items = audit_workspace_migration(tmp_path)
+    narrow_items = [it for it in items if it.code == "power_trace_too_narrow"]
+    assert len(narrow_items) == 1
+    assert narrow_items[0].rule_id == "power-006"
+
+
+def test_rigid_groups_domain_partitioning_and_bus_crossings() -> None:
+    """Rigid groups, functional-block domain separation, and bus crossings work in full and incremental eval."""
+    from prompt2gerber.engines.placer.annealer import (
+        _eval_bus_crossing_cost,
+        _eval_domain_pair_cost,
+        _eval_rigid_group_cost,
+        _evaluate,
+        _extract_emc_targets,
+        _IncrementalEvaluator,
+    )
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints, PcbManifest
+
+    def _pads(n: int) -> list[PadGeometry]:
+        return [PadGeometry(str(i + 1), "", float(i), 0.0, float(i), 0.0, 0.5, 0.5) for i in range(n)]
+
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-16T00:00:00Z",
+        components_count=5,
+        pads_count=14,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 80.0, "height_mm": 60.0},
+        components={
+            "U1": ComponentGeometry("U1", "BUCK", "QFN", 10.0, 10.0, 0.0, 1, False, pads=_pads(4)),
+            "C1": ComponentGeometry("C1", "10uF", "0805", 13.0, 10.0, 0.0, 1, False, pads=_pads(2)),
+            "L1": ComponentGeometry("L1", "4.7uH", "IND", 15.0, 12.0, 0.0, 1, False, pads=_pads(2)),
+            "U2": ComponentGeometry("U2", "ADC", "SOIC", 40.0, 10.0, 0.0, 1, False, pads=_pads(4)),
+            "C2": ComponentGeometry("C2", "100nF", "0603", 43.0, 12.0, 0.0, 1, False, pads=_pads(2)),
+        },
+        nets={
+            "SPI_MOSI": [("U1", "1"), ("U2", "1")],
+            "SPI_MISO": [("C1", "1"), ("C2", "1")],
+        },
+    )
+    constraints = BoardConstraints.model_validate(
+        {"project": "DomainTest", "board": {"width_mm": 80.0, "height_mm": 60.0, "layers": 2}}
+    )
+    manifest = PcbManifest.model_validate(
+        {
+            "project": "DomainTest",
+            "rigid_groups": [{"name": "BUCK", "components": ["U1", "C1", "L1"], "max_span_mm": 6.0}],
+        }
+    )
+    blocks = {"U1": "power", "C1": "power", "L1": "power", "U2": "analog", "C2": "analog"}
+
+    targets = _extract_emc_targets(snap, constraints, manifest=manifest, component_blocks=blocks)
+    assert len(targets.rigid_groups) == 1
+    assert len(targets.domain_pairs) == 1
+    assert len(targets.bus_crossings) == 1
+
+    # Rigid group penalty grows sharply past max_span_mm
+    tight = {"U1": (10.0, 10.0, 0.0), "C1": (12.0, 10.0, 0.0), "L1": (14.0, 12.0, 0.0)}
+    spread = {"U1": (10.0, 10.0, 0.0), "C1": (12.0, 10.0, 0.0), "L1": (25.0, 12.0, 0.0)}
+    assert _eval_rigid_group_cost(("U1", "C1", "L1"), 6.0, spread) > _eval_rigid_group_cost(
+        ("U1", "C1", "L1"), 6.0, tight
+    ) + 200.0
+
+    # Domain overlap penalty > 0 when blocks overlap, 0 when disjoint
+    ov_state = {
+        "U1": (10.0, 10.0, 0.0),
+        "C1": (30.0, 30.0, 0.0),
+        "L1": (20.0, 20.0, 0.0),
+        "U2": (15.0, 15.0, 0.0),
+        "C2": (35.0, 35.0, 0.0),
+    }
+    sep_state = {
+        "U1": (10.0, 10.0, 0.0),
+        "C1": (15.0, 15.0, 0.0),
+        "L1": (12.0, 12.0, 0.0),
+        "U2": (40.0, 10.0, 0.0),
+        "C2": (45.0, 15.0, 0.0),
+    }
+    assert _eval_domain_pair_cost(("U1", "C1", "L1"), ("U2", "C2"), ov_state) > 0.0
+    assert _eval_domain_pair_cost(("U1", "C1", "L1"), ("U2", "C2"), sep_state) == 0.0
+
+    # Bus crossing penalty is 15.0 when crossing, 0.0 when parallel
+    cross_state = {
+        "U1": (10.0, 10.0, 0.0),
+        "U2": (30.0, 30.0, 0.0),
+        "C1": (10.0, 30.0, 0.0),
+        "C2": (30.0, 10.0, 0.0),
+    }
+    assert _eval_bus_crossing_cost(("U1", "U2"), ("C1", "C2"), cross_state) == 15.0
+    assert _eval_bus_crossing_cost(("U1", "U2"), ("C1", "C2"), sep_state) == 0.0
+
+    # Incremental evaluator matches full _evaluate() across moves
+    layers = {r: 1 for r in ov_state}
+    inc = _IncrementalEvaluator(dict(ov_state), snap, constraints, manifest, 0.0, None, layers, targets)
+    inc_cost, tok = inc.evaluate_move("U2", 22.0, 25.0, 90.0, 1)
+    ov_state["U2"] = (22.0, 25.0, 90.0)
+    full_cost, _, _, _ = _evaluate(
+        ov_state, snap, constraints, manifest, 0.0, None, layers_override=layers, emc_targets=targets
+    )
+    assert inc_cost == pytest.approx(full_cost, rel=1e-9, abs=1e-9)
+    inc.commit_move(tok)
+
+
+def test_polish_board_dfm_script_and_wrapper(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """`_PCBNEW_POLISH_DFM_SCRIPT` compiles cleanly and `polish_board_dfm` returns parsed counts."""
+    from prompt2gerber.kicad import pcb_adapter
+
+    compile(pcb_adapter._PCBNEW_POLISH_DFM_SCRIPT, "<polish_dfm>", "exec")
+    monkeypatch.setattr(pcb_adapter, "_require_kicad_tools", lambda: (tmp_path / "k", tmp_path / "py", tmp_path))
+    monkeypatch.setattr(
+        pcb_adapter,
+        "_run_kicad_python",
+        lambda _py, _script, _payload: {"teardrops_enabled": 12, "silkscreen_moved": 3},
+    )
+    pcb_file = tmp_path / "board.kicad_pcb"
+    pcb_file.write_text("", encoding="utf-8")
+    res = pcb_adapter.polish_board_dfm(pcb_file)
+    assert res == {"teardrops_enabled": 12, "silkscreen_moved": 3}

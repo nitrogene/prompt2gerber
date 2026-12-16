@@ -5,6 +5,7 @@ KB references: `power-001` & `power-003` (decoupling & via inductance), `power-0
 
 from __future__ import annotations
 
+import heapq
 import math
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
@@ -20,6 +21,17 @@ _POWER_001 = get_rule_thresholds("power-001", {"max_trace_to_cap_mm": 3.0})
 _POWER_003 = get_rule_thresholds(
     "power-003",
     {"via_inductance_nh": 0.8, "trace_inductance_nh_per_mm": 0.8},
+)
+_POWER_006 = get_rule_thresholds(
+    "power-006",
+    {
+        "ipc2221_k_ext": 0.048,
+        "ipc2221_k_int": 0.024,
+        "ipc2221_b": 0.44,
+        "ipc2221_c": 0.725,
+        "default_temp_rise_c": 10.0,
+        "default_copper_oz": 1.0,
+    },
 )
 
 # Vacuum permeability in H/m and converted to nH/mm
@@ -150,6 +162,90 @@ def in_line_path_metrics(
     return is_ordered, round(detour_mm, 3), round(order_violation_mm, 3)
 
 
+def compute_ipc2221_min_width_mm(
+    current_a: float,
+    temp_rise_c: float | None = None,
+    copper_oz: float | None = None,
+    internal: bool = False,
+) -> float:
+    """Compute minimum PCB trace width (mm) per IPC-2221B §6.2 (`power-006`)."""
+    if current_a <= 0.0:
+        return 0.0
+    k = float(
+        _POWER_006.get("ipc2221_k_int", 0.024)
+        if internal
+        else _POWER_006.get("ipc2221_k_ext", 0.048)
+    )
+    b = float(_POWER_006.get("ipc2221_b", 0.44))
+    c = float(_POWER_006.get("ipc2221_c", 0.725))
+    dt = (
+        float(_POWER_006.get("default_temp_rise_c", 10.0))
+        if temp_rise_c is None
+        else max(1.0, temp_rise_c)
+    )
+    oz = (
+        float(_POWER_006.get("default_copper_oz", 1.0))
+        if copper_oz is None
+        else max(0.5, copper_oz)
+    )
+    area_mils2 = (current_a / (k * (dt**b))) ** (1.0 / c)
+    width_mils = area_mils2 / (oz * 1.378)
+    return round(width_mils * 0.0254, 3)
+
+
+def _routed_path_length_mm(
+    tracks: Sequence[tuple[float, float, float, float, float, str]],
+    net_name: str,
+    start_pt: tuple[float, float],
+    end_pt: tuple[float, float],
+) -> tuple[float, float] | None:
+    """Return `(shortest_routed_mm, avg_width_mm)` along `net_name` segments, or `None`."""
+    net_segs = [t for t in tracks if t[5] == net_name]
+    if not net_segs:
+        return None
+
+    def _snap(pt: tuple[float, float]) -> tuple[float, float]:
+        return (round(pt[0], 3), round(pt[1], 3))
+
+    adj: dict[tuple[float, float], list[tuple[tuple[float, float], float]]] = {}
+    widths: list[float] = []
+    nodes: list[tuple[float, float]] = []
+    for x1, y1, x2, y2, w, _ in net_segs:
+        p1, p2 = _snap((x1, y1)), _snap((x2, y2))
+        seg_len = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+        adj.setdefault(p1, []).append((p2, seg_len))
+        adj.setdefault(p2, []).append((p1, seg_len))
+        widths.append(w)
+        nodes.append(p1)
+        nodes.append(p2)
+
+    if not nodes:
+        return None
+    s_node = min(nodes, key=lambda n: math.hypot(n[0] - start_pt[0], n[1] - start_pt[1]))
+    e_node = min(nodes, key=lambda n: math.hypot(n[0] - end_pt[0], n[1] - end_pt[1]))
+    if (
+        math.hypot(s_node[0] - start_pt[0], s_node[1] - start_pt[1]) > 5.0
+        or math.hypot(e_node[0] - end_pt[0], e_node[1] - end_pt[1]) > 5.0
+    ):
+        return None
+
+    dist_map: dict[tuple[float, float], float] = {s_node: 0.0}
+    pq: list[tuple[float, tuple[float, float]]] = [(0.0, s_node)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if u == e_node:
+            avg_w = sum(widths) / len(widths) if widths else 0.3
+            return round(d, 2), round(avg_w, 3)
+        if d > dist_map.get(u, float("inf")):
+            continue
+        for v, w_len in adj.get(u, []):
+            nd = d + w_len
+            if nd < dist_map.get(v, float("inf")):
+                dist_map[v] = nd
+                heapq.heappush(pq, (nd, v))
+    return None
+
+
 def compute_post_routing_emc_metrics(
     snapshot: BoardGeometrySnapshot,
     constraints: BoardConstraints,
@@ -162,13 +258,18 @@ def compute_post_routing_emc_metrics(
 
     plane_set = {n.upper() for n in constraints.plane_nets} or {"GND"}
     max_cap_dist = float(_POWER_001.get("max_trace_to_cap_mm", 3.0))
-    ic_refs = [ref for ref, comp in snapshot.components.items() if len(comp.pads) >= 4]
+    ic_refs = [
+        ref
+        for ref, comp in snapshot.components.items()
+        if len(comp.pads) >= 4 and not ref.upper().startswith(("J", "SW", "K", "TP"))
+    ]
 
-    # 1. Decoupling capacitor effective inductance
+    # 1. Decoupling capacitor effective inductance (routed polyline if present, else Euclidean)
     max_decoupling_nh = 0.0
     max_decoupling_dist_mm = 0.0
     worst_pair: str | None = None
     decoupling_count = 0
+    routed_measurements = 0
     over_limit: list[dict[str, Any]] = []
 
     for ref, comp in sorted(snapshot.components.items()):
@@ -195,8 +296,32 @@ def compute_post_routing_emc_metrics(
             ),
         )
         u_comp = snapshot.components[nearest_ic]
-        dist_mm = round(math.hypot(comp.x_mm - u_comp.x_mm, comp.y_mm - u_comp.y_mm), 2)
-        l_nh = decoupling_effective_inductance_nh(dist_mm)
+        c_pads = [p for p in comp.pads if p.net == rail]
+        u_pads = [p for p in u_comp.pads if p.net == rail]
+        c_pt = (c_pads[0].x_mm, c_pads[0].y_mm) if c_pads else (comp.x_mm, comp.y_mm)
+        u_pt = (
+            min(
+                ((p.x_mm, p.y_mm) for p in u_pads),
+                key=lambda pt: math.hypot(pt[0] - c_pt[0], pt[1] - c_pt[1]),
+            )
+            if u_pads
+            else (u_comp.x_mm, u_comp.y_mm)
+        )
+
+        routed = _routed_path_length_mm(snapshot.routed_tracks, rail, c_pt, u_pt)
+        if routed is not None:
+            dist_mm, _ = routed
+            routed_measurements += 1
+        else:
+            dist_mm = round(math.hypot(c_pt[0] - u_pt[0], c_pt[1] - u_pt[1]), 2)
+
+        nearby_vias = sum(
+            1
+            for vx, vy, _vd, vnet in snapshot.routed_vias
+            if vnet in (rail, *constraints.plane_nets)
+            and math.hypot(vx - comp.x_mm, vy - comp.y_mm) <= 3.0
+        )
+        l_nh = decoupling_effective_inductance_nh(dist_mm, via_count=max(2, nearby_vias))
         decoupling_count += 1
         pair_name = f"{ref}->{nearest_ic}"
         if l_nh > max_decoupling_nh:
@@ -270,20 +395,25 @@ def compute_post_routing_emc_metrics(
             if not caps:
                 continue
             c_comp = snapshot.components[caps[0]]
+            rail_widths = [t[4] for t in snapshot.routed_tracks if t[5] in l_rails]
+            avg_trace_w = (sum(rail_widths) / len(rail_widths)) if rail_widths else 0.3
             l_nh = estimate_loop_inductance_nh(
-                [(c_comp.x_mm, c_comp.y_mm), (u_comp.x_mm, u_comp.y_mm), (l_comp.x_mm, l_comp.y_mm)]
+                [(c_comp.x_mm, c_comp.y_mm), (u_comp.x_mm, u_comp.y_mm), (l_comp.x_mm, l_comp.y_mm)],
+                trace_width_mm=avg_trace_w,
             )
             smps_loops.append(
                 {
                     "ic": u_ref,
                     "inductor": l_ref,
                     "cap": caps[0],
+                    "trace_width_mm": round(avg_trace_w, 3),
                     "loop_inductance_nh": l_nh,
                 }
             )
             break
 
     return {
+        "measurement_mode": "routed_polyline" if routed_measurements > 0 else "euclidean_fallback",
         "decoupling_pairs_count": decoupling_count,
         "max_decoupling_nh": max_decoupling_nh,
         "max_decoupling_dist_mm": max_decoupling_dist_mm,

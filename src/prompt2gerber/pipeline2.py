@@ -10,7 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from prompt2gerber.engines.fanout import PreFanoutPlan, compute_pre_fanout, snapshot_with_placement
-from prompt2gerber.engines.freerouting.dsn_metrics import SesMetrologyReport, analyze_ses_file
+from prompt2gerber.engines.freerouting.dsn_metrics import (
+    SesMetrologyReport,
+    analyze_ses_file,
+    rip_nets_from_ses,
+)
 from prompt2gerber.engines.freerouting.dsn_patcher import patch_dsn_file
 from prompt2gerber.engines.freerouting.router import (
     FastRouteRunner,
@@ -23,7 +27,10 @@ from prompt2gerber.engines.freerouting.router import (
 )
 from prompt2gerber.engines.placer import PlacementResult, place_board
 from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
-from prompt2gerber.engines.placer.emc_physics import compute_post_routing_emc_metrics
+from prompt2gerber.engines.placer.emc_physics import (
+    compute_ipc2221_min_width_mm,
+    compute_post_routing_emc_metrics,
+)
 from prompt2gerber.engines.stitcher import compute_stitching_vias
 from prompt2gerber.fabricators import apply_fabricator_profile, resolve_layer_heights_mm
 from prompt2gerber.kb import get_rule_thresholds
@@ -38,6 +45,8 @@ from prompt2gerber.kicad.pcb_adapter import (
     export_gerbers_and_previews,
     extract_board_geometry,
     import_ses,
+    parse_drc_reroute_nets,
+    polish_board_dfm,
     repair_drc_violations,
     run_drc,
 )
@@ -143,6 +152,26 @@ def run_pipeline2(
         json.loads(constraints_path.read_text(encoding="utf-8"))
     )
     constraints = apply_fabricator_profile(constraints, fab)
+    # Auto-size unconfigured power_rails with max_current_a per IPC-2221 (KB: power-006)
+    assigned_nets = {
+        str(n)
+        for cfg in constraints.net_classes.values()
+        if isinstance(cfg, dict)
+        for n in (cfg.get("nets") or [])
+    }
+    for rail_name, rail_spec in netlist.power_rails.items():
+        if (
+            rail_spec.max_current_a is not None
+            and rail_name not in constraints.plane_nets
+            and rail_name not in assigned_nets
+        ):
+            min_w = compute_ipc2221_min_width_mm(rail_spec.max_current_a)
+            if min_w > 0.25:
+                constraints.net_classes[f"PWR_{rail_name}"] = {
+                    "nets": [rail_name],
+                    "track_width_mm": min_w,
+                    "clearance_mm": 0.2,
+                }
     manifest = (
         PcbManifest.model_validate(json.loads(manifest_path.read_text(encoding="utf-8")))
         if manifest_path.is_file()
@@ -230,6 +259,11 @@ def run_pipeline2(
             place_kwargs["extra_margins_mm"] = dict(extra_margins_mm)
         if allow_bottom_passives:
             place_kwargs["allow_bottom_passives"] = True
+        component_blocks = {
+            ref: comp.block for ref, comp in netlist.components.items() if comp.block
+        }
+        if component_blocks:
+            place_kwargs["component_blocks"] = component_blocks
         placement = place_board(
             snapshot=snapshot,
             constraints=constraints,
@@ -477,6 +511,7 @@ def run_pipeline2(
             )
     vias = compute_stitching_vias(post_snapshot, constraints)
     stitching_vias_added = add_stitching_vias(pcb_file, [asdict(v) for v in vias])
+    polish_board_dfm(pcb_file)
     stitching_sec = round(time.monotonic() - t_stitch, 3)
 
     # 5. Run DRC and export Gerbers / Excellon / SVG / PCBA assembly + STEP
@@ -496,6 +531,63 @@ def run_pipeline2(
                 f"fixed {fixed_thermals} starved thermal zone(s); re-running DRC..."
             )
             drc = run_drc(pcb_file, reports_dir / "drc.json")
+    if (
+        (drc.violations_count > 0 or drc.unconnected_count > 0)
+        and drc.raw_report_path.is_file()
+        and ses_file.is_file()
+        and dsn_file.is_file()
+    ):
+        reroute_nets = parse_drc_reroute_nets(drc.raw_report_path) - set(constraints.plane_nets)
+        if reroute_nets:
+            seed_ses = ses_file.with_suffix(".post_drc_seed.ses")
+            reroute_ses = ses_file.with_suffix(".post_drc.ses")
+            ripped = rip_nets_from_ses(ses_file, seed_ses, reroute_nets)
+            if ripped > 0:
+                prev_score = drc.violations_count + drc.unconnected_count
+                pcb_backup = pcb_file.read_bytes()
+                _emit(
+                    f"      [Post-DRC Reroute] Ripped {ripped} violating net(s) "
+                    f"({', '.join(sorted(reroute_nets)[:5])}); running targeted FastRoute pass..."
+                )
+                reroute_runner = FastRouteRunner(
+                    dsn_path=dsn_file,
+                    ses_path=reroute_ses,
+                    max_passes=max(6, route_passes),
+                    min_trace_width_um=min_tw_um,
+                    copper_to_edge_clearance_um=edge_cl_um,
+                    pairs_file=pairs_file,
+                    tune_file=tune_file,
+                    no_neckdown_classes=constraints.no_neckdown_classes,
+                    diagnose=False,
+                    multi_start=1,
+                    max_time_sec=60,
+                    max_bend_angle=max_bend_angle,
+                    fanout_enabled=fanout_enabled,
+                    optimizer_mode="parallel",
+                    layer_heights_mm=layer_heights_mm,
+                    ignore_net_classes=ignored_classes,
+                    initial_session=seed_ses,
+                    runtime_dir=ws,
+                )
+                reroute_runner.run()
+                if reroute_ses.is_file():
+                    import_ses(pcb_file, reroute_ses, constraints=constraints)
+                    vias = compute_stitching_vias(extract_board_geometry(pcb_file), constraints)
+                    stitching_vias_added = add_stitching_vias(
+                        pcb_file, [asdict(v) for v in vias]
+                    )
+                    polish_board_dfm(pcb_file)
+                    new_drc = run_drc(pcb_file, reports_dir / "drc.json")
+                    if (new_drc.violations_count + new_drc.unconnected_count) < prev_score:
+                        drc = new_drc
+                        ses_metrology = analyze_ses_file(reroute_ses)
+                        _emit(
+                            f"      [Post-DRC Reroute] Improved DRC: "
+                            f"violations={drc.violations_count}, unconnected={drc.unconnected_count}"
+                        )
+                    else:
+                        pcb_file.write_bytes(pcb_backup)
+                        drc = run_drc(pcb_file, reports_dir / "drc.json")
     drc_sec = round(time.monotonic() - t_drc, 3)
 
     t_export = time.monotonic()

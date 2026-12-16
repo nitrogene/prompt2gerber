@@ -207,6 +207,7 @@ class FastRouteRunner:
         layer_heights_mm: list[float] | None = None,
         neck_width_um: int | None = None,
         ignore_net_classes: list[str] | None = None,
+        initial_session: Path | None = None,
         timeout_sec: int = 600,
         runtime_dir: Path | None = None,
     ) -> None:
@@ -228,6 +229,7 @@ class FastRouteRunner:
         self.layer_heights_mm = list(layer_heights_mm) if layer_heights_mm else None
         self.neck_width_um = neck_width_um
         self.ignore_net_classes = [c.strip() for c in (ignore_net_classes or []) if c.strip()]
+        self.initial_session = Path(initial_session).resolve() if initial_session else None
         self.timeout_sec = timeout_sec
         self.exe_bin = ensure_fastroute_binary(runtime_dir=runtime_dir)
 
@@ -272,6 +274,8 @@ class FastRouteRunner:
             cmd.append(
                 f"--router.autorouter.ignore_net_classes={','.join(self.ignore_net_classes)}"
             )
+        if self.initial_session is not None:
+            cmd.append(f"--initial-session={self.initial_session}")
         return cmd
 
     def run(self, on_progress: Callable[[str], None] | None = None) -> dict[str, Any]:

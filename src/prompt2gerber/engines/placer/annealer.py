@@ -42,6 +42,112 @@ class _EmcTargets:
     separation_rules: list[tuple[str, str, float]]
     pad_offsets: dict[tuple[str, str, int], tuple[float, float]]
     net_weights: dict[str, float]
+    rigid_groups: list[tuple[tuple[str, ...], float]] = ()  # type: ignore[assignment]
+    domain_pairs: list[tuple[tuple[str, ...], tuple[str, ...]]] = ()  # type: ignore[assignment]
+    bus_crossings: list[tuple[tuple[str, str], tuple[str, str]]] = ()  # type: ignore[assignment]
+
+
+def _segments_properly_intersect(
+    p1: tuple[float, float],
+    p2: tuple[float, float],
+    q1: tuple[float, float],
+    q2: tuple[float, float],
+) -> bool:
+    """Return True if open segments (p1, p2) and (q1, q2) properly intersect."""
+
+    def _cross(ax: float, ay: float, bx: float, by: float) -> float:
+        return ax * by - ay * bx
+
+    d1 = _cross(q2[0] - q1[0], q2[1] - q1[1], p1[0] - q1[0], p1[1] - q1[1])
+    d2 = _cross(q2[0] - q1[0], q2[1] - q1[1], p2[0] - q1[0], p2[1] - q1[1])
+    d3 = _cross(p2[0] - p1[0], p2[1] - p1[1], q1[0] - p1[0], q1[1] - p1[1])
+    d4 = _cross(p2[0] - p1[0], p2[1] - p1[1], q2[0] - p1[0], q2[1] - p1[1])
+    return ((d1 > 1e-9 and d2 < -1e-9) or (d1 < -1e-9 and d2 > 1e-9)) and (
+        (d3 > 1e-9 and d4 < -1e-9) or (d3 < -1e-9 and d4 > 1e-9)
+    )
+
+
+def _eval_rigid_group_cost(
+    members: tuple[str, ...],
+    max_span_mm: float,
+    state: dict[str, tuple[float, float, float]],
+    override_ref: str | None = None,
+    override_pose: tuple[float, float, float] | None = None,
+) -> float:
+    """Cohesion + span-cap penalty for a `manifest.rigid_groups` cluster."""
+    xs: list[float] = []
+    ys: list[float] = []
+    for ref in members:
+        if ref not in state:
+            continue
+        rx, ry, _ = (
+            override_pose if (override_ref == ref and override_pose is not None) else state[ref]
+        )
+        xs.append(rx)
+        ys.append(ry)
+    if len(xs) < 2:
+        return 0.0
+    dx = max(xs) - min(xs)
+    dy = max(ys) - min(ys)
+    span = max(dx, dy)
+    excess = 25.0 * (span - max_span_mm) if span > max_span_mm else 0.0
+    return 1.5 * (dx + dy) + excess
+
+
+def _eval_domain_pair_cost(
+    refs_a: tuple[str, ...],
+    refs_b: tuple[str, ...],
+    state: dict[str, tuple[float, float, float]],
+    override_ref: str | None = None,
+    override_pose: tuple[float, float, float] | None = None,
+) -> float:
+    """Penalize bounding-box overlap between distinct `functional_blocks` domains."""
+    axs: list[float] = []
+    ays: list[float] = []
+    for ref in refs_a:
+        if ref not in state:
+            continue
+        rx, ry, _ = (
+            override_pose if (override_ref == ref and override_pose is not None) else state[ref]
+        )
+        axs.append(rx)
+        ays.append(ry)
+    bxs: list[float] = []
+    bys: list[float] = []
+    for ref in refs_b:
+        if ref not in state:
+            continue
+        rx, ry, _ = (
+            override_pose if (override_ref == ref and override_pose is not None) else state[ref]
+        )
+        bxs.append(rx)
+        bys.append(ry)
+    if len(axs) < 2 or len(bxs) < 2:
+        return 0.0
+    dx = min(max(axs), max(bxs)) - max(min(axs), min(bxs))
+    dy = min(max(ays), max(bys)) - max(min(ays), min(bys))
+    if dx > 0.0 and dy > 0.0:
+        return 4.0 * dx * dy + 1.5 * (dx + dy)
+    return 0.0
+
+
+def _eval_bus_crossing_cost(
+    pair_a: tuple[str, str],
+    pair_b: tuple[str, str],
+    state: dict[str, tuple[float, float, float]],
+    override_ref: str | None = None,
+    override_pose: tuple[float, float, float] | None = None,
+) -> float:
+    """Penalize intersecting 2-point bus/differential-pair flylines."""
+    a1, a2 = pair_a
+    b1, b2 = pair_b
+    if a1 not in state or a2 not in state or b1 not in state or b2 not in state:
+        return 0.0
+    p1 = (override_pose if (override_ref == a1 and override_pose is not None) else state[a1])[:2]
+    p2 = (override_pose if (override_ref == a2 and override_pose is not None) else state[a2])[:2]
+    q1 = (override_pose if (override_ref == b1 and override_pose is not None) else state[b1])[:2]
+    q2 = (override_pose if (override_ref == b2 and override_pose is not None) else state[b2])[:2]
+    return 15.0 if _segments_properly_intersect(p1, p2, q1, q2) else 0.0
 
 
 def _compute_net_weights(
@@ -64,8 +170,10 @@ def _compute_net_weights(
 def _extract_emc_targets(
     snapshot: BoardGeometrySnapshot,
     constraints: BoardConstraints,
+    manifest: PcbManifest | None = None,
+    component_blocks: dict[str, str] | None = None,
 ) -> _EmcTargets:
-    """Precompute decoupling, inductor, and separation-rule pairs for fast annealing."""
+    """Precompute decoupling, inductor, rigid-group, domain, and bus-crossing targets."""
     comp_nets: dict[str, set[str]] = {}
     for net_name, conns in snapshot.nets.items():
         for ref, _ in conns:
@@ -75,7 +183,7 @@ def _extract_emc_targets(
     ic_refs = [
         ref
         for ref, comp in snapshot.components.items()
-        if len(comp.pads) >= 4 and not ref.upper().startswith("J")
+        if len(comp.pads) >= 4 and not ref.upper().startswith(("J", "SW", "K", "TP"))
     ]
     decoupling_groups: list[tuple[str, list[str]]] = []
     for ref, comp in snapshot.components.items():
@@ -116,12 +224,67 @@ def _extract_emc_targets(
                     pad.dx_0_mm, pad.dy_0_mm, float(r_deg)
                 )
 
+    rigid_groups: list[tuple[tuple[str, ...], float]] = []
+    if manifest is not None:
+        by_name: dict[str, list[str]] = {}
+        for ref, comp_meta in manifest.components.items():
+            if comp_meta.rigid_group and ref in snapshot.components:
+                by_name.setdefault(comp_meta.rigid_group, []).append(ref)
+        for grp in manifest.rigid_groups:
+            if not isinstance(grp, dict):
+                continue
+            raw_members = grp.get("components") or grp.get("members") or grp.get("refs") or []
+            members = tuple(
+                str(r) for r in raw_members if str(r) in snapshot.components
+            )
+            if len(members) >= 2:
+                max_span = float(
+                    grp.get("max_span_mm") or max(6.0, 2.5 * len(members))
+                )
+                rigid_groups.append((members, max_span))
+        for _gname, grefs in sorted(by_name.items()):
+            if len(grefs) >= 2:
+                rigid_groups.append((tuple(sorted(grefs)), max(6.0, 2.5 * len(grefs))))
+
+    domain_pairs: list[tuple[tuple[str, ...], tuple[str, ...]]] = []
+    if component_blocks:
+        blk_map: dict[str, list[str]] = {}
+        for ref in sorted(snapshot.components):
+            blk = component_blocks.get(ref)
+            if blk:
+                blk_map.setdefault(blk, []).append(ref)
+        blk_lists = [tuple(refs) for _blk, refs in sorted(blk_map.items()) if len(refs) >= 2]
+        for i in range(len(blk_lists)):
+            for j in range(i + 1, len(blk_lists)):
+                domain_pairs.append((blk_lists[i], blk_lists[j]))
+
+    bus_tokens = ("SPI", "I2C", "UART", "CAN", "USB", "HDMI", "QSPI", "RMII", "MDIO", "I2S")
+    hs_nets = collect_high_speed_nets(constraints, snapshot.nets.keys())
+    bus_segments: list[tuple[str, str]] = []
+    for net_name, conns in sorted(snapshot.nets.items()):
+        upper = net_name.upper()
+        if net_name in hs_nets or any(tok in upper for tok in bus_tokens):
+            distinct_refs = list(dict.fromkeys(r for r, _ in conns if r in snapshot.components))
+            if len(distinct_refs) == 2:
+                bus_segments.append((distinct_refs[0], distinct_refs[1]))
+            if len(bus_segments) >= 24:
+                break
+    bus_crossings: list[tuple[tuple[str, str], tuple[str, str]]] = [
+        (bus_segments[i], bus_segments[j])
+        for i in range(len(bus_segments))
+        for j in range(i + 1, len(bus_segments))
+        if len({bus_segments[i][0], bus_segments[i][1], bus_segments[j][0], bus_segments[j][1]}) == 4
+    ]
+
     return _EmcTargets(
         decoupling_groups=decoupling_groups,
         inductor_pairs=inductor_pairs,
         separation_rules=sep_rules,
         pad_offsets=pad_offsets,
         net_weights=_compute_net_weights(snapshot, constraints),
+        rigid_groups=rigid_groups,
+        domain_pairs=domain_pairs,
+        bus_crossings=bus_crossings,
     )
 
 
@@ -684,6 +847,12 @@ def _evaluate(
                     emc_penalty += 50.0 * (min_d - d) + 10.0 * electric_field_coupling(
                         d, min_dist_mm=min_d
                     )
+        for members, max_span in emc_targets.rigid_groups:
+            emc_penalty += _eval_rigid_group_cost(members, max_span, state)
+        for refs_a, refs_b in emc_targets.domain_pairs:
+            emc_penalty += _eval_domain_pair_cost(refs_a, refs_b, state)
+        for pair_a, pair_b in emc_targets.bus_crossings:
+            emc_penalty += _eval_bus_crossing_cost(pair_a, pair_b, state)
 
     cost = (
         weighted_hpwl
@@ -874,8 +1043,40 @@ class _IncrementalEvaluator:
             if vic in self.comp_to_sep and vic != agg:
                 self.comp_to_sep[vic].append(idx)
 
+        self.rigid_costs: list[float] = []
+        self.comp_to_rigid: dict[str, list[int]] = {ref: [] for ref in self.refs}
+        for idx, (members, max_span) in enumerate(emc_targets.rigid_groups):
+            cost_val = _eval_rigid_group_cost(members, max_span, self.state)
+            self.rigid_costs.append(cost_val)
+            for m in members:
+                if m in self.comp_to_rigid:
+                    self.comp_to_rigid[m].append(idx)
+
+        self.domain_costs: list[float] = []
+        self.comp_to_domain: dict[str, list[int]] = {ref: [] for ref in self.refs}
+        for idx, (refs_a, refs_b) in enumerate(emc_targets.domain_pairs):
+            cost_val = _eval_domain_pair_cost(refs_a, refs_b, self.state)
+            self.domain_costs.append(cost_val)
+            for m in (*refs_a, *refs_b):
+                if m in self.comp_to_domain:
+                    self.comp_to_domain[m].append(idx)
+
+        self.bus_costs: list[float] = []
+        self.comp_to_bus: dict[str, list[int]] = {ref: [] for ref in self.refs}
+        for idx, (pair_a, pair_b) in enumerate(emc_targets.bus_crossings):
+            cost_val = _eval_bus_crossing_cost(pair_a, pair_b, self.state)
+            self.bus_costs.append(cost_val)
+            for m in (*pair_a, *pair_b):
+                if m in self.comp_to_bus:
+                    self.comp_to_bus[m].append(idx)
+
         self.total_emc_penalty = (
-            sum(self.decoupling_costs) + sum(self.inductor_costs) + sum(self.sep_costs)
+            sum(self.decoupling_costs)
+            + sum(self.inductor_costs)
+            + sum(self.sep_costs)
+            + sum(self.rigid_costs)
+            + sum(self.domain_costs)
+            + sum(self.bus_costs)
         )
         self.cur_cost = self._compute_total_cost()
 
@@ -1119,6 +1320,33 @@ class _IncrementalEvaluator:
                 delta_emc += nv - ov
                 sep_updates.append((idx, nv))
 
+        rigid_updates: list[tuple[int, float]] = []
+        for idx in self.comp_to_rigid[ref]:
+            members, max_span = self.emc_targets.rigid_groups[idx]
+            nv = _eval_rigid_group_cost(members, max_span, self.state, override_ref=ref, override_pose=pose)
+            ov = self.rigid_costs[idx]
+            if nv != ov:
+                delta_emc += nv - ov
+                rigid_updates.append((idx, nv))
+
+        domain_updates: list[tuple[int, float]] = []
+        for idx in self.comp_to_domain[ref]:
+            refs_a, refs_b = self.emc_targets.domain_pairs[idx]
+            nv = _eval_domain_pair_cost(refs_a, refs_b, self.state, override_ref=ref, override_pose=pose)
+            ov = self.domain_costs[idx]
+            if nv != ov:
+                delta_emc += nv - ov
+                domain_updates.append((idx, nv))
+
+        bus_updates: list[tuple[int, float]] = []
+        for idx in self.comp_to_bus[ref]:
+            pair_a, pair_b = self.emc_targets.bus_crossings[idx]
+            nv = _eval_bus_crossing_cost(pair_a, pair_b, self.state, override_ref=ref, override_pose=pose)
+            ov = self.bus_costs[idx]
+            if nv != ov:
+                delta_emc += nv - ov
+                bus_updates.append((idx, nv))
+
         new_cost = (
             (self.total_weighted_hpwl + delta_wh)
             + 2000.0 * (self.total_overlap_area + delta_ov_area)
@@ -1150,6 +1378,9 @@ class _IncrementalEvaluator:
             dec_updates,
             ind_updates,
             sep_updates,
+            rigid_updates,
+            domain_updates,
+            bus_updates,
             new_cost,
         )
         return new_cost, token
@@ -1178,6 +1409,9 @@ class _IncrementalEvaluator:
             dec_updates,
             ind_updates,
             sep_updates,
+            rigid_updates,
+            domain_updates,
+            bus_updates,
             new_cost,
         ) = token
 
@@ -1215,6 +1449,12 @@ class _IncrementalEvaluator:
             self.inductor_costs[idx] = nv
         for idx, nv in sep_updates:
             self.sep_costs[idx] = nv
+        for idx, nv in rigid_updates:
+            self.rigid_costs[idx] = nv
+        for idx, nv in domain_updates:
+            self.domain_costs[idx] = nv
+        for idx, nv in bus_updates:
+            self.bus_costs[idx] = nv
         self.cur_cost = new_cost
 
 
@@ -1252,6 +1492,7 @@ def place_board(
     extra_margins_mm: dict[str, float] | None = None,
     auto_scale_iterations: bool = True,
     allow_bottom_passives: bool = False,
+    component_blocks: dict[str, str] | None = None,
 ) -> PlacementResult:
     """Optimize non-locked component coordinates using simulated annealing."""
     rng = random.Random(seed)
@@ -1316,7 +1557,9 @@ def place_board(
         if allow_bottom_passives and _is_bottom_eligible_passive(ref, comp, constraints)
     }
 
-    emc_targets = _extract_emc_targets(snapshot, constraints)
+    emc_targets = _extract_emc_targets(
+        snapshot, constraints, manifest=manifest, component_blocks=component_blocks
+    )
 
     if not movable:
         _, hpwl, overlaps, oob = _evaluate(

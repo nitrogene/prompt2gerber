@@ -1433,3 +1433,130 @@ def test_pcbnew_build_and_plane_scripts_enforce_pads_and_plane_order() -> None:
     assert "sorted(plane_nets)" not in _PCBNEW_SES_IMPORT_SCRIPT
     assert "plane_nets[0]" in _PCBNEW_SES_IMPORT_SCRIPT
     assert "pcbnew.In2_Cu" in _PCBNEW_SES_IMPORT_SCRIPT
+
+
+def test_rip_nets_from_ses_and_parse_drc_reroute_nets(tmp_path: Path) -> None:
+    """`rip_nets_from_ses` strips only violating nets and `parse_drc_reroute_nets` skips pad-edge violations."""
+    from prompt2gerber.engines.freerouting.dsn_metrics import rip_nets_from_ses
+    from prompt2gerber.engines.freerouting.router import FastRouteRunner
+    from prompt2gerber.kicad.pcb_adapter import parse_drc_reroute_nets
+
+    ses_in = tmp_path / "in.ses"
+    ses_out = tmp_path / "out.ses"
+    ses_in.write_text(
+        '(session T\n  (routes\n    (network_out\n'
+        '      (net GND (wire (path F.Cu 2000 0 0 10 0)))\n'
+        '      (net SPI_MOSI (wire (path F.Cu 2000 0 10 20 10)))\n'
+        '      (net "Net-(R1-Pad1)" (wire (path F.Cu 2000 0 20 20 20)))\n'
+        '    )\n  )\n)\n',
+        encoding="utf-8",
+    )
+    ripped = rip_nets_from_ses(ses_in, ses_out, {"SPI_MOSI", "Net-(R1-Pad1)"})
+    assert ripped == 2
+    out_txt = ses_out.read_text(encoding="utf-8")
+    assert "(net GND" in out_txt
+    assert "SPI_MOSI" not in out_txt
+    assert "Net-(R1-Pad1)" not in out_txt
+
+    drc_json = tmp_path / "drc.json"
+    drc_json.write_text(
+        json.dumps(
+            {
+                "violations": [
+                    {
+                        "type": "clearance",
+                        "items": [{"description": "Piste [SPI_MOSI] sur F.Cu"}],
+                    },
+                    {
+                        "type": "copper_edge_clearance",
+                        "items": [{"description": "Pad 1 [ANT_RF] de J_ANT"}],
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert parse_drc_reroute_nets(drc_json) == {"SPI_MOSI"}
+
+    runner = FastRouteRunner(tmp_path / "a.dsn", tmp_path / "a.ses", initial_session=ses_out)
+    assert any(arg == f"--initial-session={ses_out.resolve()}" for arg in runner.build_command())
+
+
+def test_pipeline2_targeted_post_drc_reroute_pass(tmp_path: Path) -> None:
+    """`run_pipeline2` triggers a targeted `--initial-session` FastRoute pass on residual DRC errors."""
+    from prompt2gerber.kicad.pcb_adapter import DrcReport
+    from prompt2gerber.pipeline2 import run_pipeline2
+
+    ws, _ = scaffold_project(tmp_path / "ReroutePCB", agent="antigravity")
+    pcb_file = ws / "ReroutePCB.kicad_pcb"
+    dsn_file = ws / "routing" / "ReroutePCB.dsn"
+    pcb_file.write_text("(kicad_pcb)", encoding="utf-8")
+    dsn_file.parent.mkdir(parents=True, exist_ok=True)
+    dsn_file.write_text("(pcb ReroutePCB)", encoding="utf-8")
+
+    fake_snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-16T00:00:00Z",
+        components_count=2,
+        pads_count=4,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "R1": ComponentGeometry("R1", "1k", "0603", 10.0, 10.0, 0.0, 1, False),
+            "R2": ComponentGeometry("R2", "1k", "0603", 20.0, 10.0, 0.0, 1, False),
+        },
+        nets={"SIG_A": [("R1", "1"), ("R2", "1")], "GND": [("R1", "2"), ("R2", "2")]},
+    )
+
+    seen_initial_sessions: list[Path | None] = []
+
+    class _RerouteRunner:
+        def __init__(self, dsn_path: Path, ses_path: Path, **kwargs: object) -> None:
+            self.ses_path = ses_path
+            init_s = kwargs.get("initial_session")
+            seen_initial_sessions.append(Path(init_s) if isinstance(init_s, Path) else None)
+
+        def run(self) -> dict:
+            self.ses_path.parent.mkdir(parents=True, exist_ok=True)
+            self.ses_path.write_text(
+                '(session ReroutePCB (routes (network_out (net SIG_A (wire (path F.Cu 2000 0 0 10 0))))))',
+                encoding="utf-8",
+            )
+            return {"success": True, "unrouted_items": 0, "violations": 0, "summary": "ok"}
+
+    drc_path = ws / "fab" / "reports" / "drc.json"
+    drc_path.parent.mkdir(parents=True, exist_ok=True)
+    drc_path.write_text(
+        json.dumps({"violations": [{"type": "clearance", "items": [{"description": "Track [SIG_A]"}]}]}),
+        encoding="utf-8",
+    )
+    drc_calls = 0
+
+    def _mock_drc(_pcb: Path, _out: Path) -> DrcReport:
+        nonlocal drc_calls
+        drc_calls += 1
+        if drc_calls == 1:
+            return DrcReport(ok=False, violations_count=1, unconnected_count=0, raw_report_path=drc_path)
+        return DrcReport(ok=True, violations_count=0, unconnected_count=0, raw_report_path=drc_path)
+
+    with (
+        patch("prompt2gerber.pipeline2.build_pcb_from_netlist", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.extract_board_geometry", return_value=fake_snapshot),
+        patch("prompt2gerber.pipeline2.apply_placement", return_value=2),
+        patch("prompt2gerber.pipeline2.export_dsn", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.patch_dsn_file", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.FastRouteRunner", _RerouteRunner),
+        patch("prompt2gerber.pipeline2.import_ses", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.add_stitching_vias", return_value=0),
+        patch("prompt2gerber.pipeline2.polish_board_dfm", return_value={"teardrops_enabled": 0, "silkscreen_moved": 0}),
+        patch("prompt2gerber.pipeline2.run_drc", side_effect=_mock_drc),
+        patch("prompt2gerber.pipeline2.export_gerbers_and_previews", return_value=([], [], None)),
+        patch("prompt2gerber.pipeline2.export_assembly_and_step", return_value=(None, None, None)),
+    ):
+        res = run_pipeline2(ws, place_iterations=50, route_passes=2, layout_retries=1)
+
+    assert len(seen_initial_sessions) == 2
+    assert seen_initial_sessions[0] is None
+    assert seen_initial_sessions[1] is not None
+    assert seen_initial_sessions[1].name.endswith(".post_drc_seed.ses")
+    assert res.drc.ok is True
+    assert res.drc.violations_count == 0

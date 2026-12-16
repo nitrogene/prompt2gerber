@@ -4,19 +4,24 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 
 
 class PowerRail(BaseModel):
     """Electrical power rail specification (aligned with OBD2 semantics.schema.json)."""
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
 
     nominal_v: float
     type: str
     max_v: float | None = None
     clamped_v: float | None = None
     max_ripple_mv: float | None = None
+    max_current_a: float | None = Field(
+        default=None,
+        gt=0,
+        validation_alias=AliasChoices("max_current_a", "current_a", "imax_a"),
+    )
     source: str | None = None
     noise_sensitive: bool = False
 

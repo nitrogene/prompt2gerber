@@ -271,7 +271,14 @@
       "title": "High-Current DC Drop, Heavy Copper & IPC-9592",
       "doc_path": "power/README.md",
       "standard": "IPC-2221B §6.2 / IPC-9592B",
-      "thresholds": {}
+      "thresholds": {
+        "ipc2221_k_ext": 0.048,
+        "ipc2221_k_int": 0.024,
+        "ipc2221_b": 0.44,
+        "ipc2221_c": 0.725,
+        "default_temp_rise_c": 10.0,
+        "default_copper_oz": 1.0
+      }
     },
     "power-007": {
       "topic": "power",

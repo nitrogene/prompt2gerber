@@ -348,6 +348,48 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
                     )
                 )
 
+    # 5b. IPC-2221 power rail trace width check when max_current_a is declared (KB: power-006)
+    power_rails = netlist_data.get("power_rails") or {}
+    plane_set = {str(p) for p in (constraints_data.get("plane_nets") or [])}
+    if isinstance(power_rails, dict) and isinstance(net_classes, dict):
+        from prompt2gerber.engines.placer.emc_physics import compute_ipc2221_min_width_mm
+
+        default_w_raw = default_nc.get("track_width_mm") if isinstance(default_nc, dict) else None
+        if default_w_raw is None and isinstance(default_nc, dict):
+            default_w_raw = default_nc.get("width_mm")
+        default_w = float(default_w_raw if default_w_raw is not None else 0.25)
+
+        for rail_name, rail_cfg in sorted(power_rails.items()):
+            if not isinstance(rail_cfg, dict) or rail_name in plane_set:
+                continue
+            raw_cur = (
+                rail_cfg.get("max_current_a")
+                or rail_cfg.get("current_a")
+                or rail_cfg.get("imax_a")
+            )
+            if raw_cur is None:
+                continue
+            req_w = compute_ipc2221_min_width_mm(float(raw_cur))
+            configured_w = default_w
+            for cls_cfg in net_classes.values():
+                if isinstance(cls_cfg, dict) and rail_name in (cls_cfg.get("nets") or []):
+                    rw = cls_cfg.get("track_width_mm") or cls_cfg.get("width_mm")
+                    if rw is not None:
+                        configured_w = float(rw)
+                    break
+            if configured_w + 1e-6 < req_w:
+                items.append(
+                    MigrationAuditItem(
+                        severity="warn",
+                        code="power_trace_too_narrow",
+                        rule_id="power-006",
+                        message=(
+                            f"Power rail '{rail_name}' ({float(raw_cur):g} A) requires >={req_w:g} mm "
+                            f"per IPC-2221 (10C rise, 1 oz), but net_classes uses {configured_w:g} mm."
+                        ),
+                    )
+                )
+
     # 5. Layer count vs BGA/pin density (KB: stackup-001, bga-001)
     stackup_001 = get_rule_thresholds(
         "stackup-001",

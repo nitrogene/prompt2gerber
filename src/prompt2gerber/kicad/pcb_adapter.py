@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import re
 import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -19,6 +20,7 @@ from prompt2gerber.engines.placer.geometry import (
     rotate_vector,
 )
 from prompt2gerber.fabricators import get_fabricator_profile
+from prompt2gerber.kb import get_rule_thresholds
 from prompt2gerber.kicad.discovery import (
     find_kicad_cli,
     find_kicad_libraries,
@@ -588,6 +590,132 @@ print(json.dumps({"added": added}))
 """
 
 
+_PCBNEW_POLISH_DFM_SCRIPT = r"""
+import json
+import sys
+import pcbnew
+
+cfg = json.loads(sys.stdin.read())
+board = pcbnew.LoadBoard(cfg["pcb_path"])
+if board is None:
+    print(json.dumps({"teardrops_enabled": 0, "silkscreen_moved": 0}))
+    sys.exit(0)
+teardrops_enabled = 0
+silkscreen_moved = 0
+
+for fp in board.GetFootprints():
+    for pad in fp.Pads():
+        if hasattr(pad, "SetTeardropsEnabled"):
+            pad.SetTeardropsEnabled(True)
+            teardrops_enabled += 1
+
+for tr in board.GetTracks():
+    if tr.Type() == pcbnew.PCB_VIA_T and hasattr(tr, "SetTeardropsEnabled"):
+        tr.SetTeardropsEnabled(True)
+        teardrops_enabled += 1
+
+# Collect copper pad & via obstacles per side for silkscreen-vs-pad/via collision cleanup (dfm-003)
+pad_margin = pcbnew.FromMM(0.2)
+min_stroke = pcbnew.FromMM(float(cfg.get("min_stroke_mm", 0.15)))
+min_height = pcbnew.FromMM(float(cfg.get("min_height_mm", 0.80)))
+
+copper_obstacles = []
+for fp in board.GetFootprints():
+    fp_side = 1 if fp.GetLayer() == pcbnew.B_Cu else 0
+    for pad in fp.Pads():
+        pb = pad.GetBoundingBox()
+        is_tht = pad.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH)
+        side_tag = -1 if is_tht else fp_side
+        copper_obstacles.append((
+            side_tag,
+            pb.GetX() - pad_margin,
+            pb.GetY() - pad_margin,
+            pb.GetRight() + pad_margin,
+            pb.GetBottom() + pad_margin,
+        ))
+
+for tr in board.GetTracks():
+    if tr.Type() == pcbnew.PCB_VIA_T:
+        vp = tr.GetPosition()
+        vr = tr.GetWidth(pcbnew.F_Cu) // 2 + pad_margin
+        copper_obstacles.append((-1, vp.x - vr, vp.y - vr, vp.x + vr, vp.y + vr))
+
+body_boxes = []
+body_margin = pcbnew.FromMM(0.3)
+for fp in board.GetFootprints():
+    bb = fp.GetBoundingBox(False, False)
+    fp_side = 1 if fp.GetLayer() == pcbnew.B_Cu else 0
+    body_boxes.append((
+        fp.GetReference(),
+        fp_side,
+        bb.GetX() - body_margin,
+        bb.GetY() - body_margin,
+        bb.GetRight() + body_margin,
+        bb.GetBottom() + body_margin,
+    ))
+
+def _collides(ref_name, side_id, rx0, ry0, rx1, ry1):
+    for ob_side, ox0, oy0, ox1, oy1 in copper_obstacles:
+        if ob_side != -1 and ob_side != side_id:
+            continue
+        if rx0 < ox1 and rx1 > ox0 and ry0 < oy1 and ry1 > oy0:
+            return True
+    for o_ref, o_side, bx0, by0, bx1, by1 in body_boxes:
+        if o_ref == ref_name or o_side != side_id:
+            continue
+        if rx0 < bx1 and rx1 > bx0 and ry0 < by1 and ry1 > by0:
+            return True
+    return False
+
+for fp in board.GetFootprints():
+    ref_field = fp.Reference()
+    if hasattr(ref_field, "GetTextThickness") and ref_field.GetTextThickness() < min_stroke:
+        ref_field.SetTextThickness(min_stroke)
+    if hasattr(ref_field, "GetTextSize"):
+        sz = ref_field.GetTextSize()
+        if sz.x < min_height or sz.y < min_height:
+            ref_field.SetTextSize(pcbnew.VECTOR2I(max(sz.x, min_height), max(sz.y, min_height)))
+
+    side_id = 1 if fp.GetLayer() == pcbnew.B_Cu else 0
+    rb = ref_field.GetBoundingBox()
+    if not _collides(fp.GetReference(), side_id, rb.GetX(), rb.GetY(), rb.GetRight(), rb.GetBottom()):
+        continue
+
+    cur_pos = ref_field.GetPosition()
+    pos = fp.GetPosition()
+    bb = fp.GetBoundingBox(False, False)
+    hw = max(bb.GetWidth() // 2, pcbnew.FromMM(0.8))
+    hh = max(bb.GetHeight() // 2, pcbnew.FromMM(0.8))
+    rw = max(rb.GetWidth() // 2, pcbnew.FromMM(0.6))
+    rh = max(rb.GetHeight() // 2, pcbnew.FromMM(0.4))
+    ox = hw + rw + pcbnew.FromMM(0.4)
+    oy = hh + rh + pcbnew.FromMM(0.4)
+    candidates = [
+        (pos.x, pos.y - oy),
+        (pos.x, pos.y + oy),
+        (pos.x - ox, pos.y),
+        (pos.x + ox, pos.y),
+        (pos.x, pos.y - int(oy * 1.6)),
+        (pos.x, pos.y + int(oy * 1.6)),
+        (pos.x - int(ox * 1.6), pos.y),
+        (pos.x + int(ox * 1.6), pos.y),
+        (pos.x + ox, pos.y - oy),
+        (pos.x - ox, pos.y - oy),
+        (pos.x + ox, pos.y + oy),
+        (pos.x - ox, pos.y + oy),
+    ]
+    for cx, cy in candidates:
+        dx = cx - cur_pos.x
+        dy = cy - cur_pos.y
+        if not _collides(fp.GetReference(), side_id, rb.GetX() + dx, rb.GetY() + dy, rb.GetRight() + dx, rb.GetBottom() + dy):
+            ref_field.SetPosition(pcbnew.VECTOR2I(cx, cy))
+            silkscreen_moved += 1
+            break
+
+pcbnew.SaveBoard(cfg["pcb_path"], board)
+print(json.dumps({"teardrops_enabled": teardrops_enabled, "silkscreen_moved": silkscreen_moved}))
+"""
+
 _PCBNEW_PRE_FANOUT_SCRIPT = """
 import json, sys
 import os, re
@@ -921,6 +1049,30 @@ def add_stitching_vias(pcb_path: Path, vias: list[dict[str, Any]]) -> int:
     return int(res.get("added", 0))
 
 
+def polish_board_dfm(pcb_path: Path) -> dict[str, int]:
+    """Enable KiCad teardrops on pads/vias and move silkscreen labels clear of pads/vias (`dfm-003`)."""
+    pcb_file = Path(pcb_path).resolve()
+    if not pcb_file.is_file():
+        return {"teardrops_enabled": 0, "silkscreen_moved": 0}
+    _, kicad_python, _ = _require_kicad_tools()
+    dfm_003 = get_rule_thresholds(
+        "dfm-003", {"silkscreen_min_stroke_mm": 0.15, "silkscreen_min_height_mm": 0.80}
+    )
+    res = _run_kicad_python(
+        kicad_python,
+        _PCBNEW_POLISH_DFM_SCRIPT,
+        {
+            "pcb_path": str(pcb_file),
+            "min_stroke_mm": float(dfm_003.get("silkscreen_min_stroke_mm", 0.15)),
+            "min_height_mm": float(dfm_003.get("silkscreen_min_height_mm", 0.80)),
+        },
+    )
+    return {
+        "teardrops_enabled": int(res.get("teardrops_enabled", 0)),
+        "silkscreen_moved": int(res.get("silkscreen_moved", 0)),
+    }
+
+
 def run_drc(pcb_path: Path, report_path: Path) -> DrcReport:
     """Run `kicad-cli pcb drc --format json` and parse violation/unconnected counts."""
     kicad_cli, _, _ = _require_kicad_tools()
@@ -980,7 +1132,7 @@ def parse_drc_repair_targets(
                 if not isinstance(item, dict):
                     continue
                 desc = str(item.get("description", ""))
-                for layer_name in ("In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu"):
+                for layer_name in ("F.Cu", "B.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu"):
                     if layer_name in desc:
                         thermal_layers.add(layer_name)
 
@@ -1006,6 +1158,58 @@ def parse_drc_repair_targets(
                             vias_to_remove.append(key)
 
     return vias_to_remove, thermal_layers
+
+
+_REROUTE_DRC_TYPES = frozenset(
+    {
+        "clearance",
+        "shorting_items",
+        "tracks_crossing",
+        "track_dangling",
+        "via_dangling",
+        "unconnected",
+        "unconnected_items",
+        "microvia_drill_too_small",
+        "hole_clearance",
+    }
+)
+_NET_BRACKET_RE = re.compile(r"\[([^\]]+)\]")
+
+
+def parse_drc_reroute_nets(drc_report_path: Path) -> set[str]:
+    """Extract net names implicated in routing-fixable DRC violations or unconnected items."""
+    data = json.loads(Path(drc_report_path).read_text(encoding="utf-8"))
+    nets: set[str] = set()
+
+    def _collect_items(items: list[Any], *, require_track_or_via: bool = False) -> None:
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            desc = str(item.get("description", ""))
+            if require_track_or_via and not any(
+                tok in desc.lower() for tok in ("track", "piste", "via", "segment")
+            ):
+                continue
+            for m in _NET_BRACKET_RE.finditer(desc):
+                net_name = m.group(1).strip()
+                if net_name and not net_name.startswith("<"):
+                    nets.add(net_name)
+
+    for viol in data.get("violations", []):
+        if not isinstance(viol, dict):
+            continue
+        vtype = str(viol.get("type", "")).lower()
+        items = viol.get("items") or []
+        if vtype in _REROUTE_DRC_TYPES:
+            _collect_items(items)
+        elif vtype == "copper_edge_clearance":
+            _collect_items(items, require_track_or_via=True)
+
+    for unc in data.get("unconnected_items", []):
+        if isinstance(unc, dict):
+            _collect_items(unc.get("items") or [])
+
+    return nets
 
 
 def repair_drc_violations(
@@ -1207,6 +1411,8 @@ __all__ = [
     "extract_board_geometry",
     "import_ses",
     "parse_drc_repair_targets",
+    "parse_drc_reroute_nets",
+    "polish_board_dfm",
     "repair_drc_violations",
     "rotate_vector",
     "run_drc",
