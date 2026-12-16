@@ -1408,6 +1408,10 @@ def test_pipeline2_restores_best_attempt_when_best_has_zero_overlaps(tmp_path: P
         patch("prompt2gerber.pipeline2.import_ses", side_effect=_mock_import_ses),
         patch("prompt2gerber.pipeline2.add_stitching_vias", return_value=0),
         patch(
+            "prompt2gerber.pipeline2.polish_board_dfm",
+            return_value={"teardrops_enabled": 0, "silkscreen_moved": 0},
+        ),
+        patch(
             "prompt2gerber.pipeline2.run_drc",
             return_value=DrcReport(
                 ok=True, violations_count=0, unconnected_count=0, raw_report_path=ws / "drc.json"
