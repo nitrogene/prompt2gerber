@@ -269,7 +269,24 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
             )
         )
 
-    # 4. Fine-pitch QFN/BGA vs wide default net_classes (KB: rules-003)
+    # 4. Validate explicit high_speed_nets against netlist (KB: si-005)
+    hs_list = constraints_data.get("high_speed_nets") or []
+    if isinstance(hs_list, list) and net_names:
+        unknown_hs = sorted(str(n) for n in hs_list if str(n) not in net_names)
+        if unknown_hs:
+            items.append(
+                MigrationAuditItem(
+                    severity="warn",
+                    code="unknown_high_speed_net",
+                    rule_id="si-005",
+                    message=(
+                        f"constraints.json high_speed_nets references net(s) not in netlist.json: "
+                        f"{', '.join(unknown_hs)}"
+                    ),
+                )
+            )
+
+    # 5. Fine-pitch QFN/BGA vs wide default net_classes (KB: rules-003)
     rules_003 = get_rule_thresholds(
         "rules-003",
         {

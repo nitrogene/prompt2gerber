@@ -25,6 +25,7 @@ from prompt2gerber.engines.placer.geometry import (
 from prompt2gerber.fabricators import FabricatorProfile, get_fabricator_profile
 from prompt2gerber.kb import get_rule_thresholds
 from prompt2gerber.schemas import BoardConstraints, PcbManifest
+from prompt2gerber.schemas.constraints import collect_high_speed_nets
 
 _DFM_002 = get_rule_thresholds(
     "dfm-002",
@@ -39,6 +40,25 @@ class _EmcTargets:
     decoupling_pairs: list[tuple[str, str]]
     inductor_pairs: list[tuple[str, str]]
     separation_rules: list[tuple[str, str, float]]
+    pad_offsets: dict[tuple[str, str, int], tuple[float, float]]
+    net_weights: dict[str, float]
+
+
+def _compute_net_weights(
+    snapshot: BoardGeometrySnapshot,
+    constraints: BoardConstraints,
+) -> dict[str, float]:
+    """Assign HPWL weights (5.0 for diff-pairs/high-speed/clocks/SMPS-SW/FB, 1.0 otherwise)."""
+    critical_nets = collect_high_speed_nets(constraints, snapshot.nets.keys())
+    smps_tokens = ("_SW", "SW_", "_FB", "FB_")
+    weights: dict[str, float] = {}
+    for net_name in snapshot.nets:
+        upper = net_name.upper()
+        if net_name in critical_nets or any(tok in upper for tok in smps_tokens):
+            weights[net_name] = 5.0
+        else:
+            weights[net_name] = 1.0
+    return weights
 
 
 def _extract_emc_targets(
@@ -84,10 +104,20 @@ def _extract_emc_targets(
         if a and b and str(a) in snapshot.components and str(b) in snapshot.components:
             sep_rules.append((str(a), str(b), float(min_d if min_d is not None else 10.0)))
 
+    pad_offsets: dict[tuple[str, str, int], tuple[float, float]] = {}
+    for ref, comp in snapshot.components.items():
+        for pad in comp.pads:
+            for r_deg in (0, 90, 180, 270):
+                pad_offsets[(ref, str(pad.number), r_deg)] = rotate_vector(
+                    pad.dx_0_mm, pad.dy_0_mm, float(r_deg)
+                )
+
     return _EmcTargets(
         decoupling_pairs=decoupling_pairs,
         inductor_pairs=inductor_pairs,
         separation_rules=sep_rules,
+        pad_offsets=pad_offsets,
+        net_weights=_compute_net_weights(snapshot, constraints),
     )
 
 
@@ -547,20 +577,32 @@ def _evaluate(
                     overlaps += 1
                     overlap_area += dx * dy
 
-    # Half-Perimeter Wire Length (HPWL) + coarse 5mm grid congestion over signal nets
+    # Pad-to-pad Half-Perimeter Wire Length (HPWL) + weighted cost + 5mm grid congestion
     plane_nets = set(constraints.plane_nets)
+    pad_offsets = emc_targets.pad_offsets if emc_targets is not None else {}
+    net_weights = emc_targets.net_weights if emc_targets is not None else {}
     hpwl = 0.0
+    weighted_hpwl = 0.0
     cell_size = 5.0
     grid_counts: dict[tuple[int, int], int] = {}
     for net_name, conns in snapshot.nets.items():
         if net_name in plane_nets or len(conns) < 2:
             continue
-        xs = [state[ref][0] for ref, _ in conns if ref in state]
-        ys = [state[ref][1] for ref, _ in conns if ref in state]
+        xs: list[float] = []
+        ys: list[float] = []
+        for ref, pin in conns:
+            if ref not in state:
+                continue
+            rx, ry, rrot = state[ref]
+            dx, dy = pad_offsets.get((ref, str(pin), round(rrot) % 360), (0.0, 0.0))
+            xs.append(rx + dx)
+            ys.append(ry + dy)
         if len(xs) >= 2:
             min_x, max_x = min(xs), max(xs)
             min_y, max_y = min(ys), max(ys)
-            hpwl += (max_x - min_x) + (max_y - min_y)
+            net_hpwl = (max_x - min_x) + (max_y - min_y)
+            hpwl += net_hpwl
+            weighted_hpwl += net_weights.get(net_name, 1.0) * net_hpwl
             gx0, gx1 = int(min_x // cell_size), int(max_x // cell_size)
             gy0, gy1 = int(min_y // cell_size), int(max_y // cell_size)
             for gx in range(gx0, gx1 + 1):
@@ -597,7 +639,7 @@ def _evaluate(
                     )
 
     cost = (
-        hpwl
+        weighted_hpwl
         + 2000.0 * overlap_area
         + 200.0 * overlaps
         + 1000.0 * oob_penalty

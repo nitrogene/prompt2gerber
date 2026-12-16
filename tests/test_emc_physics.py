@@ -174,3 +174,53 @@ def test_compute_post_routing_emc_metrics_reports_decoupling_esd_and_loop() -> N
     assert metrics["esd_inline"][0]["is_ordered"] is True
     assert len(metrics["smps_loops"]) == 1
     assert metrics["smps_loops"][0]["loop_inductance_nh"] > 0.0
+
+
+def test_annealer_pad_to_pad_and_weighted_hpwl() -> None:
+    """Pad-to-pad HPWL responds to component rotation and weights critical nets higher."""
+    from prompt2gerber.engines.placer.annealer import _evaluate, _extract_emc_targets
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    # Pad 1 on U1 is at dx=+5mm at rot=0, or dx=-5mm at rot=180
+    u1_pads = [PadGeometry("1", "CLK_50M", 15.0, 20.0, 5.0, 0.0, 0.5, 0.5)]
+    u2_pads = [PadGeometry("1", "CLK_50M", 30.0, 20.0, 0.0, 0.0, 0.5, 0.5)]
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-16T00:00:00Z",
+        components_count=2,
+        pads_count=2,
+        nets_count=1,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 60.0, "height_mm": 40.0},
+        components={
+            "U1": ComponentGeometry("U1", "U1", "QFN", 10.0, 20.0, 0.0, 1, False, pads=u1_pads),
+            "U2": ComponentGeometry("U2", "U2", "QFN", 30.0, 20.0, 0.0, 1, False, pads=u2_pads),
+        },
+        nets={"CLK_50M": [("U1", "1"), ("U2", "1")]},
+    )
+    constraints = BoardConstraints.model_validate(
+        {"project": "PadHpwl", "board": {"width_mm": 60.0, "height_mm": 40.0, "layers": 2}}
+    )
+    targets = _extract_emc_targets(snap, constraints)
+    assert targets.net_weights["CLK_50M"] == 5.0
+
+    cost_facing, hpwl_facing, _, _ = _evaluate(
+        {"U1": (10.0, 20.0, 0.0), "U2": (30.0, 20.0, 0.0)},
+        snap,
+        constraints,
+        None,
+        emc_targets=targets,
+    )
+    cost_away, hpwl_away, _, _ = _evaluate(
+        {"U1": (10.0, 20.0, 180.0), "U2": (30.0, 20.0, 0.0)},
+        snap,
+        constraints,
+        None,
+        emc_targets=targets,
+    )
+    assert hpwl_facing == pytest.approx(15.0)
+    assert hpwl_away == pytest.approx(25.0)
+    assert cost_away - cost_facing == pytest.approx(50.0)

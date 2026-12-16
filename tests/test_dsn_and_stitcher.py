@@ -344,3 +344,68 @@ def test_dsn_patcher_preserves_fine_track_width_for_fabricator() -> None:
     patched = DsnPatcher(constraints).patch(sample_dsn)
     # 0.15mm = 150um, 0.127mm = 127um (in resolution um 10 -> 150.00, 127.00)
     assert "(rule (width 150.00) (clearance 127.00))" in patched
+
+
+def test_compute_stitching_vias_places_return_gnd_via_near_high_speed_via() -> None:
+    """`si-005`: high-speed signal via receives a nearby GND return via within 2.0 mm."""
+    import math
+
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-16T00:00:00Z",
+        components_count=0,
+        pads_count=0,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={},
+        nets={},
+        routed_vias=[(20.0, 15.0, 0.6, "USB_DP")],
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "ReturnVia",
+            "version": "0.1.0",
+            "board": {"width_mm": 40.0, "height_mm": 30.0, "layers": 4},
+            "plane_nets": ["GND"],
+            "differential_pairs": [{"p": "USB_DP", "n": "USB_DM"}],
+        }
+    )
+
+    vias = compute_stitching_vias(snapshot, constraints, grid_step_mm=15.0)
+    assert any(math.hypot(v.x_mm - 20.0, v.y_mm - 15.0) <= 2.0 for v in vias)
+
+
+def test_explicit_high_speed_nets_and_net_class_flag_drive_weights_and_return_vias() -> None:
+    """`high_speed_nets` and `net_classes.*.high_speed` drive both HPWL weights and `si-005` vias."""
+    import math
+
+    from prompt2gerber.engines.placer.annealer import _compute_net_weights
+
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-16T00:00:00Z",
+        components_count=0,
+        pads_count=0,
+        nets_count=3,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={},
+        nets={"SIG_FAST_A": [], "SIG_FAST_B": [], "GPIO_SLOW": []},
+        routed_vias=[(20.0, 15.0, 0.6, "SIG_FAST_A"), (10.0, 15.0, 0.6, "SIG_FAST_B")],
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "ExplicitHS",
+            "version": "0.1.0",
+            "board": {"width_mm": 40.0, "height_mm": 30.0, "layers": 4},
+            "plane_nets": ["GND"],
+            "high_speed_nets": ["SIG_FAST_A"],
+            "net_classes": {"FAST": {"nets": ["SIG_FAST_B"], "high_speed": True}},
+        }
+    )
+
+    weights = _compute_net_weights(snap, constraints)
+    assert weights["SIG_FAST_A"] == 5.0
+    assert weights["SIG_FAST_B"] == 5.0
+    assert weights["GPIO_SLOW"] == 1.0
+
+    vias = compute_stitching_vias(snap, constraints, grid_step_mm=20.0)
+    assert any(math.hypot(v.x_mm - 20.0, v.y_mm - 15.0) <= 2.0 for v in vias)
+    assert any(math.hypot(v.x_mm - 10.0, v.y_mm - 15.0) <= 2.0 for v in vias)

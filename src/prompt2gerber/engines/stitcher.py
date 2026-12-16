@@ -1,6 +1,6 @@
 """Multi-layer ground plane stitching via planner (inspired by OBD2 pcb-stitcher).
 
-KB references: `si-006` (stitching grid & clearances), `dfm-004` (mounting-hole/keepout clearance).
+KB references: `si-005` (return vias near high-speed signal transitions), `si-006` (stitching grid & clearances), `dfm-004` (mounting-hole/keepout clearance).
 """
 
 from __future__ import annotations
@@ -15,7 +15,12 @@ from prompt2gerber.engines.placer.geometry import (
 )
 from prompt2gerber.kb import get_rule_thresholds
 from prompt2gerber.schemas import BoardConstraints
+from prompt2gerber.schemas.constraints import collect_high_speed_nets
 
+_SI_005 = get_rule_thresholds(
+    "si-005",
+    {"max_vias_per_hs_net": 4, "return_via_max_dist_mm": 2.0},
+)
 _SI_006 = get_rule_thresholds(
     "si-006",
     {
@@ -98,7 +103,9 @@ def compute_stitching_vias(
         t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / seg_sq))
         return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
 
-    def _is_clear(x: float, y: float, placed: list[StitchingVia]) -> bool:
+    def _is_clear(
+        x: float, y: float, placed: list[StitchingVia], min_via_spacing: float | None = None
+    ) -> bool:
         if use_poly and outline_poly is not None:
             if not point_in_polygon(x, y, outline_poly):
                 return False
@@ -120,12 +127,57 @@ def compute_stitching_vias(
                 continue
             if _point_to_seg_dist(x, y, tx1, ty1, tx2, ty2) < (tw / 2.0 + via_radius + trace_clearance_mm):
                 return False
+        sep = grid_step_mm * 0.6 if min_via_spacing is None else min_via_spacing
         for v in placed:
-            if math.hypot(x - v.x_mm, y - v.y_mm) < grid_step_mm * 0.6:
+            if math.hypot(x - v.x_mm, y - v.y_mm) < sep:
                 return False
         return True
 
     vias: list[StitchingVia] = []
+    # 1. High-speed signal return-path GND vias (KB: si-005)
+    hs_nets = collect_high_speed_nets(
+        constraints, (vnet for _, _, _, vnet in snapshot.routed_vias)
+    )
+    return_max_dist = float(_SI_005.get("return_via_max_dist_mm", 2.0))
+    existing_gnd_pts: list[tuple[float, float]] = [
+        (vx, vy) for vx, vy, _vd, vnet in snapshot.routed_vias if vnet == target_net
+    ]
+    for comp in snapshot.components.values():
+        for pad in comp.pads:
+            if pad.net == target_net:
+                existing_gnd_pts.append((pad.x_mm, pad.y_mm))
+
+    for vx, vy, vdiam, vnet in snapshot.routed_vias:
+        if vnet == target_net or vnet not in hs_nets:
+            continue
+        has_nearby_gnd = any(
+            math.hypot(vx - gx, vy - gy) <= return_max_dist for gx, gy in existing_gnd_pts
+        ) or any(math.hypot(vx - v.x_mm, vy - v.y_mm) <= return_max_dist for v in vias)
+        if has_nearby_gnd:
+            continue
+        min_r = vdiam / 2.0 + via_radius + trace_clearance_mm + 0.15
+        placed_return = False
+        for dist in (max(min_r, 0.9), min(return_max_dist * 0.8, max(min_r + 0.4, 1.4))):
+            for angle_idx in range(8):
+                ang = angle_idx * (math.pi / 4.0)
+                cx = round(vx + dist * math.cos(ang), 2)
+                cy = round(vy + dist * math.sin(ang), 2)
+                if _is_clear(cx, cy, vias, min_via_spacing=diameter_mm * 1.5):
+                    vias.append(
+                        StitchingVia(
+                            x_mm=cx,
+                            y_mm=cy,
+                            net_name=target_net,
+                            drill_mm=drill_mm,
+                            diameter_mm=diameter_mm,
+                        )
+                    )
+                    placed_return = True
+                    break
+            if placed_return:
+                break
+
+    # 2. Uniform ground-plane stitching grid (KB: si-006)
     x = edge_margin
     while x <= w_mm - edge_margin + 1e-6:
         y = edge_margin

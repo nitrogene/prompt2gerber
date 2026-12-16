@@ -267,15 +267,16 @@ targeted for JLCPCB fabrication, with:
 - an RJ45 jack with integrated magnetics (and separate 75-ohm termination to chassis ground
   through a 1nF/2kV cap),
 - a 50 MHz oscillator for RMII reference clock, routed with minimal length to both PHY and MCU,
-- a 24V industrial input protected by a TVS diode and a reverse-polarity MOSFET,
-  with a 5V buck regulator and a 3.3V LDO,
-- a CAN transceiver (TJA1051) with a 4-pin screw terminal,
-- an RS485 transceiver with a second screw terminal.
+- a 24V industrial input protected by an in-line TVS diode and a reverse-polarity MOSFET,
+  with two cascaded buck regulators (24V -> 5V buck and 5V -> 3.3V buck),
+- a CAN transceiver (TJA1051) with in-line ESD protection and a 4-pin screw terminal,
+- an RS485 transceiver with in-line ESD protection and a second screw terminal.
 Anchor only the RJ45 jack and both screw terminals on the board edges.
-Keep the RMII clock and bus traces shorter than 25 mm.
+Keep both switching buck stages physically separated from the 50 MHz oscillator and Ethernet PHY,
+and keep the RMII clock and bus traces shorter than 25 mm.
 ```
 
-**What to observe:** `RMII_CLK` trace length, RJ45 chassis termination placement, and 24V power-stage protection.
+**What to observe:** `RMII_CLK` (`high_speed_nets` + `si-005` GND return vias), dual-buck inductor spacing/orientation (`magnetic_field_coupling` + `smps_loops`), `separation_rules` between bucks and PHY/oscillator, in-line ESD topology (`if-002`), and RJ45 chassis termination placement.
 
 ---
 

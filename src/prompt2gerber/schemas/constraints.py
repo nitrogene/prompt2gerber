@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -89,4 +90,44 @@ class BoardConstraints(BaseModel):
     net_classes: dict[str, Any] = Field(default_factory=dict)
     differential_pairs: list[DifferentialPairSpec] = Field(default_factory=list)
     length_matching_groups: list[LengthMatchingGroup] = Field(default_factory=list)
+    high_speed_nets: list[str] = Field(default_factory=list)
     no_neckdown_classes: list[str] = Field(default_factory=list)
+
+
+_HIGH_SPEED_NAME_TOKENS = (
+    "CLK",
+    "OSC",
+    "XTAL",
+    "SCK",
+    "SCLK",
+    "BCK",
+    "LRCK",
+    "RMII",
+    "TMDS",
+    "USB_D",
+    "LVDS",
+    "MIPI",
+    "QSPI",
+)
+
+
+def collect_high_speed_nets(
+    constraints: BoardConstraints,
+    candidate_net_names: Iterable[str] = (),
+) -> set[str]:
+    """Collect explicit high-speed/critical nets from `constraints` plus name-heuristic fallback."""
+    hs: set[str] = set(constraints.high_speed_nets)
+    for dp in constraints.differential_pairs:
+        hs.add(dp.p)
+        hs.add(dp.n)
+    for grp in constraints.length_matching_groups:
+        hs.update(grp.nets)
+    for cfg in constraints.net_classes.values():
+        if isinstance(cfg, dict) and (cfg.get("high_speed") or cfg.get("critical")):
+            for net_name in cfg.get("nets", []) or []:
+                hs.add(str(net_name))
+    for net_name in candidate_net_names:
+        upper = net_name.upper()
+        if any(tok in upper for tok in _HIGH_SPEED_NAME_TOKENS):
+            hs.add(net_name)
+    return hs
