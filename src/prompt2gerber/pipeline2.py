@@ -264,6 +264,7 @@ def run_pipeline2(
         }
         if component_blocks:
             place_kwargs["component_blocks"] = component_blocks
+        place_kwargs["portfolio_seeds"] = 4 if is_complex_board else 2
         placement = place_board(
             snapshot=snapshot,
             constraints=constraints,

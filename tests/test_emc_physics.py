@@ -588,3 +588,47 @@ def test_polish_board_dfm_script_and_wrapper(monkeypatch: pytest.MonkeyPatch, tm
     pcb_file.write_text("", encoding="utf-8")
     res = pcb_adapter.polish_board_dfm(pcb_file)
     assert res == {"teardrops_enabled": 12, "silkscreen_moved": 3}
+
+
+def test_place_board_portfolio_selects_best_seed() -> None:
+    """`place_board_portfolio` evaluates multiple seeds and picks the lowest-cost placement."""
+    from prompt2gerber.engines.placer import place_board, place_board_portfolio
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    def _pads(n: int) -> list[PadGeometry]:
+        return [PadGeometry(str(i + 1), "", float(i), 0.0, float(i), 0.0, 0.5, 0.5) for i in range(n)]
+
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-16T00:00:00Z",
+        components_count=4,
+        pads_count=10,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "U1": ComponentGeometry("U1", "MCU", "QFN", 10.0, 10.0, 0.0, 1, False, pads=_pads(4)),
+            "R1": ComponentGeometry("R1", "10k", "0603", 15.0, 10.0, 0.0, 1, False, pads=_pads(2)),
+            "R2": ComponentGeometry("R2", "10k", "0603", 20.0, 10.0, 0.0, 1, False, pads=_pads(2)),
+            "C1": ComponentGeometry("C1", "100nF", "0603", 25.0, 10.0, 0.0, 1, False, pads=_pads(2)),
+        },
+        nets={"SIG": [("U1", "1"), ("R1", "1"), ("R2", "1")], "VCC": [("U1", "2"), ("C1", "1")]},
+    )
+    constraints = BoardConstraints.model_validate(
+        {"project": "Portfolio", "board": {"width_mm": 40.0, "height_mm": 30.0, "layers": 2}}
+    )
+    singles = [
+        place_board(snap, constraints, iterations=200, seed=10 + i, portfolio_seeds=1)
+        for i in range(4)
+    ]
+    best_single = min(singles, key=lambda r: (r.overlaps, r.out_of_bounds, r.cost, r.hpwl_mm))
+    port = place_board_portfolio(snap, constraints, iterations=200, seed=10, num_seeds=4)
+    assert (port.overlaps, port.out_of_bounds, port.cost, port.hpwl_mm) == (
+        best_single.overlaps,
+        best_single.out_of_bounds,
+        best_single.cost,
+        best_single.hpwl_mm,
+    )

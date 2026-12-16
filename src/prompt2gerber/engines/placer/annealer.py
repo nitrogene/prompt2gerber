@@ -6,7 +6,9 @@ KB references: `dfm-001` (edge clearance), `dfm-002` (courtyard margin), `dfm-00
 from __future__ import annotations
 
 import math
+import os
 import random
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
@@ -296,6 +298,7 @@ class PlacementResult:
     hpwl_mm: float
     overlaps: int
     out_of_bounds: int
+    cost: float = 0.0
 
 
 def _component_half_extents(
@@ -1493,8 +1496,23 @@ def place_board(
     auto_scale_iterations: bool = True,
     allow_bottom_passives: bool = False,
     component_blocks: dict[str, str] | None = None,
+    portfolio_seeds: int = 1,
 ) -> PlacementResult:
     """Optimize non-locked component coordinates using simulated annealing."""
+    if portfolio_seeds > 1 and len(snapshot.components) > 2:
+        return place_board_portfolio(
+            snapshot=snapshot,
+            constraints=constraints,
+            manifest=manifest,
+            iterations=iterations,
+            seed=seed,
+            routing_margin_mm=routing_margin_mm,
+            extra_margins_mm=extra_margins_mm,
+            auto_scale_iterations=auto_scale_iterations,
+            allow_bottom_passives=allow_bottom_passives,
+            component_blocks=component_blocks,
+            num_seeds=portfolio_seeds,
+        )
     rng = random.Random(seed)
     w_mm = constraints.board.width_mm
     h_mm = constraints.board.height_mm
@@ -1651,7 +1669,7 @@ def place_board(
                 best_state = dict(state)
                 best_layers = dict(layers_state)
 
-    _, final_hpwl, overlaps, oob = _evaluate(
+    final_cost, final_hpwl, overlaps, oob = _evaluate(
         best_state,
         snapshot,
         constraints,
@@ -1668,4 +1686,56 @@ def place_board(
         hpwl_mm=round(final_hpwl, 3),
         overlaps=overlaps,
         out_of_bounds=oob,
+        cost=round(final_cost, 3),
     )
+
+
+def place_board_portfolio(
+    snapshot: BoardGeometrySnapshot,
+    constraints: BoardConstraints,
+    manifest: PcbManifest | None = None,
+    iterations: int = 1500,
+    seed: int = 42,
+    routing_margin_mm: float = 0.0,
+    extra_margins_mm: dict[str, float] | None = None,
+    auto_scale_iterations: bool = True,
+    allow_bottom_passives: bool = False,
+    component_blocks: dict[str, str] | None = None,
+    num_seeds: int = 4,
+) -> PlacementResult:
+    """Run `num_seeds` annealing placements in parallel and return the lowest-cost result."""
+    n = max(1, num_seeds)
+    if n == 1:
+        return place_board(
+            snapshot=snapshot,
+            constraints=constraints,
+            manifest=manifest,
+            iterations=iterations,
+            seed=seed,
+            routing_margin_mm=routing_margin_mm,
+            extra_margins_mm=extra_margins_mm,
+            auto_scale_iterations=auto_scale_iterations,
+            allow_bottom_passives=allow_bottom_passives,
+            component_blocks=component_blocks,
+            portfolio_seeds=1,
+        )
+
+    def _run_seed(s: int) -> PlacementResult:
+        return place_board(
+            snapshot=snapshot,
+            constraints=constraints,
+            manifest=manifest,
+            iterations=iterations,
+            seed=s,
+            routing_margin_mm=routing_margin_mm,
+            extra_margins_mm=extra_margins_mm,
+            auto_scale_iterations=auto_scale_iterations,
+            allow_bottom_passives=allow_bottom_passives,
+            component_blocks=component_blocks,
+            portfolio_seeds=1,
+        )
+
+    workers = min(n, os.cpu_count() or 4)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        candidates = list(pool.map(_run_seed, [seed + i for i in range(n)]))
+    return min(candidates, key=lambda r: (r.overlaps, r.out_of_bounds, r.cost, r.hpwl_mm))

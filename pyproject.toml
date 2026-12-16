@@ -4,11 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "prompt2gerber"
-version = "0.1.12"
+version = "0.1.13"
 description = "CLI-first Python toolchain and AI-agent scaffolder turning prompts into KiCad PCB Gerbers"
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 authors = [
     { name = "nitrogene" },
 ]
@@ -21,8 +21,6 @@ classifiers = [
     "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
 ]
@@ -63,9 +61,9 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py313"
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.13"
 ignore_missing_imports = true
 check_untyped_defs = true

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-16
+
+### Added
+- **Parallel Multi-Seed Placement Portfolio (`annealer.py`, `pipeline2.py`):** Added `place_board_portfolio()` running 2–4 seeds in parallel and selecting the best `(overlaps, oob, cost, hpwl)` candidate.
+- **Exact Polyline EMC Metrology & IPC-2221 Sizing (`emc_physics.py`, `pipeline2.py`, `stitcher.py`):** Upgraded `compute_post_routing_emc_metrics()` to use exact `routed_tracks` / `dsn_metrics` lengths and via counts; added `si-005` return vias, explicit `high_speed_nets`, and IPC-2221 `power_rails` trace width auto-sizing.
+- **Domain Partitioning, Bus-Crossing & DFM Polish (`annealer.py`, `pcb_adapter.py`, `router.py`):** Wired `manifest.rigid_groups`, functional-block domain separation, bus/diff-pair crossing penalties, KiCad teardrops and silkscreen-vs-pad/via collision cleanup (`polish_board_dfm`), and post-DRC rerouting.
+- **Pad-to-Pad Weighted HPWL & Incremental $\Delta$-Cost Annealing (`annealer.py`):** Added pad-to-pad weighted HPWL and exact incremental delta-cost evaluation for faster annealing on large boards.
+
+### Changed
+- **Python `>=3.13` & Simplified CI (`.github/workflows/ci.yml`, `pyproject.toml`):** Standardized `requires-python = ">=3.13"`, `ruff`, and `mypy` on Python `3.13`; added CI `concurrency` cancellation, reduced the test matrix to 3 OS runners on `3.13`, and updated `e2e-kicad` actions to `@v7`.
+
+### Fixed
+- **DRC, Fanout, EMC & Test Robustness:** Synced `.kicad_pro` Default netclass, accepted `rotation_deg` alias, fixed nearest-IC decoupling, removed obsolete OBD2 schema fields, and mocked `polish_board_dfm` in `pipeline2` rollback unit tests.
+
 ## [0.1.12] - 2026-12-16
 
 ### Added
