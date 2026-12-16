@@ -584,15 +584,20 @@ def test_place_board_auto_scales_iterations_for_dense_boards() -> None:
         }
     )
 
-    with patch(
-        "prompt2gerber.engines.placer.annealer._evaluate",
-        wraps=__import__("prompt2gerber.engines.placer.annealer", fromlist=["_evaluate"])._evaluate,
+    from prompt2gerber.engines.placer.annealer import _IncrementalEvaluator
+
+    orig_eval = _IncrementalEvaluator.evaluate_move
+    with patch.object(
+        _IncrementalEvaluator,
+        "evaluate_move",
+        autospec=True,
+        side_effect=orig_eval,
     ) as spy_eval:
         res = place_board(snapshot, constraints, iterations=500, seed=42)
 
     assert res.overlaps == 0
-    # 12 movable * 150 = 1800 iterations (+ initial and final evaluations = 1802 calls)
-    assert spy_eval.call_count == 1802
+    # 12 movable * 150 = 1800 incremental move evaluations
+    assert spy_eval.call_count == 1800
 
 
 def test_export_assembly_and_step_writes_grouped_bom_and_calls_kicad_cli(tmp_path: Path) -> None:

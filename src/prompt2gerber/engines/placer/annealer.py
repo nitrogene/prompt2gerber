@@ -471,6 +471,75 @@ def _is_bottom_eligible_passive(
     return ref[:1].upper() in {"R", "C", "L"} or len(comp.pads) == 2
 
 
+def _compute_box_and_oob(
+    ref: str,
+    x: float,
+    y: float,
+    rot: float,
+    comp: ComponentGeometry,
+    manifest: PcbManifest | None,
+    routing_margin_mm: float,
+    extents_cache: dict[tuple[str, int], tuple[float, float]] | None,
+    w_mm: float,
+    h_mm: float,
+    clearance: float,
+    outline_poly: list[list[float]] | None,
+    use_poly: bool,
+) -> tuple[tuple[float, float, float, float], int, float]:
+    """Compute `(box, is_oob, oob_penalty)` for a single component pose."""
+    cache_key = (ref, round(rot) % 360)
+    if extents_cache is not None and cache_key in extents_cache:
+        hx, hy = extents_cache[cache_key]
+    else:
+        hx, hy = _component_half_extents(
+            comp,
+            rot,
+            manifest,
+            routing_margin_mm=max(0.15, routing_margin_mm),
+        )
+    x0, y0, x1, y1 = x - hx, y - hy, x + hx, y + hy
+    box = (x0, y0, x1, y1)
+    if use_poly and outline_poly is not None:
+        corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        corner_penalty = 0.0
+        for cx, cy in corners:
+            if not point_in_polygon(cx, cy, outline_poly):
+                corner_penalty += max(0.5, min_distance_to_polygon_edges(cx, cy, outline_poly))
+            else:
+                edge_dist = min_distance_to_polygon_edges(cx, cy, outline_poly)
+                if edge_dist < clearance:
+                    corner_penalty += clearance - edge_dist
+
+        rx0, ry0, rx1, ry1 = x0 - clearance, y0 - clearance, x1 + clearance, y1 + clearance
+        n_poly = len(outline_poly)
+        edge_crossings = sum(
+            1
+            for i in range(n_poly)
+            if _segment_intersects_rect(
+                outline_poly[i][0],
+                outline_poly[i][1],
+                outline_poly[(i + 1) % n_poly][0],
+                outline_poly[(i + 1) % n_poly][1],
+                rx0,
+                ry0,
+                rx1,
+                ry1,
+            )
+        )
+        if corner_penalty > 0.0 or edge_crossings > 0:
+            return box, 1, corner_penalty + edge_crossings * max(1.0, clearance * 2.0)
+        return box, 0, 0.0
+    if x0 < clearance or y0 < clearance or x1 > w_mm - clearance or y1 > h_mm - clearance:
+        pen = (
+            max(0.0, clearance - x0)
+            + max(0.0, clearance - y0)
+            + max(0.0, x1 - (w_mm - clearance))
+            + max(0.0, y1 - (h_mm - clearance))
+        )
+        return box, 1, pen
+    return box, 0, 0.0
+
+
 def _evaluate(
     state: dict[str, tuple[float, float, float]],
     snapshot: BoardGeometrySnapshot,
@@ -494,57 +563,24 @@ def _evaluate(
     use_poly = bool(outline_poly and len(outline_poly) >= 3)
 
     for ref, (x, y, rot) in state.items():
-        cache_key = (ref, round(rot) % 360)
-        if extents_cache is not None and cache_key in extents_cache:
-            hx, hy = extents_cache[cache_key]
-        else:
-            hx, hy = _component_half_extents(
-                snapshot.components[ref],
-                rot,
-                manifest,
-                routing_margin_mm=max(0.15, routing_margin_mm),
-            )
-        x0, y0, x1, y1 = x - hx, y - hy, x + hx, y + hy
-        boxes[ref] = (x0, y0, x1, y1)
-        if use_poly and outline_poly is not None:
-            corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-            corner_penalty = 0.0
-            for cx, cy in corners:
-                if not point_in_polygon(cx, cy, outline_poly):
-                    corner_penalty += max(0.5, min_distance_to_polygon_edges(cx, cy, outline_poly))
-                else:
-                    edge_dist = min_distance_to_polygon_edges(cx, cy, outline_poly)
-                    if edge_dist < clearance:
-                        corner_penalty += clearance - edge_dist
-
-            # Catch polygon vertices or edges intruding into the clearance-expanded box.
-            rx0, ry0, rx1, ry1 = x0 - clearance, y0 - clearance, x1 + clearance, y1 + clearance
-            n_poly = len(outline_poly)
-            edge_crossings = sum(
-                1
-                for i in range(n_poly)
-                if _segment_intersects_rect(
-                    outline_poly[i][0],
-                    outline_poly[i][1],
-                    outline_poly[(i + 1) % n_poly][0],
-                    outline_poly[(i + 1) % n_poly][1],
-                    rx0,
-                    ry0,
-                    rx1,
-                    ry1,
-                )
-            )
-            if corner_penalty > 0.0 or edge_crossings > 0:
-                out_of_bounds += 1
-                oob_penalty += corner_penalty + edge_crossings * max(1.0, clearance * 2.0)
-        elif x0 < clearance or y0 < clearance or x1 > w_mm - clearance or y1 > h_mm - clearance:
-            out_of_bounds += 1
-            oob_penalty += (
-                max(0.0, clearance - x0)
-                + max(0.0, clearance - y0)
-                + max(0.0, x1 - (w_mm - clearance))
-                + max(0.0, y1 - (h_mm - clearance))
-            )
+        box, is_oob, pen = _compute_box_and_oob(
+            ref,
+            x,
+            y,
+            rot,
+            snapshot.components[ref],
+            manifest,
+            routing_margin_mm,
+            extents_cache,
+            w_mm,
+            h_mm,
+            clearance,
+            outline_poly,
+            use_poly,
+        )
+        boxes[ref] = box
+        out_of_bounds += is_oob
+        oob_penalty += pen
 
     overlaps = 0
     overlap_area = 0.0
@@ -659,6 +695,527 @@ def _evaluate(
         + emc_penalty
     )
     return cost, hpwl, overlaps, out_of_bounds
+
+
+class _IncrementalEvaluator:
+    """Exact O(N + deg) incremental delta-cost evaluator matching `_evaluate()`."""
+
+    def __init__(
+        self,
+        state: dict[str, tuple[float, float, float]],
+        snapshot: BoardGeometrySnapshot,
+        constraints: BoardConstraints,
+        manifest: PcbManifest | None,
+        routing_margin_mm: float,
+        extents_cache: dict[tuple[str, int], tuple[float, float]] | None,
+        layers: dict[str, int],
+        emc_targets: _EmcTargets,
+    ) -> None:
+        self.state = state
+        self.snapshot = snapshot
+        self.constraints = constraints
+        self.manifest = manifest
+        self.routing_margin_mm = routing_margin_mm
+        self.extents_cache = extents_cache
+        self.layers = layers
+        self.emc_targets = emc_targets
+
+        self.w_mm = constraints.board.width_mm
+        self.h_mm = constraints.board.height_mm
+        self.clearance = constraints.board.edge_clearance_mm or 0.5
+        self.outline_poly = constraints.board.outline_polygon_mm
+        self.use_poly = bool(self.outline_poly and len(self.outline_poly) >= 3)
+        self.obstacle_rects = _collect_obstacle_rects(snapshot, constraints)
+        self.bottom_weight = float(_DFM_005.get("bottom_passive_penalty", 5.0))
+        self.max_cap_dist = float(_POWER_001.get("max_trace_to_cap_mm", 3.0))
+
+        self.refs = list(state.keys())
+        self.ref_idx = {ref: idx for idx, ref in enumerate(self.refs)}
+        n = len(self.refs)
+        self.tht = [_is_through_hole(snapshot.components[ref]) for ref in self.refs]
+        self.fixed_obs = [
+            (ref in constraints.anchors or snapshot.components[ref].locked) for ref in self.refs
+        ]
+
+        self.boxes: list[tuple[float, float, float, float]] = [(0.0, 0.0, 0.0, 0.0)] * n
+        self.oob_penalties: list[float] = [0.0] * n
+        self.total_oob_penalty = 0.0
+        for i, ref in enumerate(self.refs):
+            x, y, rot = state[ref]
+            box, _is_oob, pen = _compute_box_and_oob(
+                ref,
+                x,
+                y,
+                rot,
+                snapshot.components[ref],
+                manifest,
+                routing_margin_mm,
+                extents_cache,
+                self.w_mm,
+                self.h_mm,
+                self.clearance,
+                self.outline_poly,
+                self.use_poly,
+            )
+            self.boxes[i] = box
+            self.oob_penalties[i] = pen
+            self.total_oob_penalty += pen
+
+        self.pair_ov_cnt: list[list[int]] = [[0] * n for _ in range(n)]
+        self.pair_ov_area: list[list[float]] = [[0.0] * n for _ in range(n)]
+        self.obs_ov_cnt: list[int] = [0] * n
+        self.obs_ov_area: list[float] = [0.0] * n
+        self.total_overlaps = 0
+        self.total_overlap_area = 0.0
+
+        for i in range(n):
+            ax0, ay0, ax1, ay1 = self.boxes[i]
+            li = layers[self.refs[i]]
+            ti = self.tht[i]
+            for j in range(i + 1, n):
+                if li != layers[self.refs[j]] and not (ti or self.tht[j]):
+                    continue
+                bx0, by0, bx1, by1 = self.boxes[j]
+                dx = min(ax1, bx1) - max(ax0, bx0)
+                dy = min(ay1, by1) - max(ay0, by0)
+                if dx > 0.0 and dy > 0.0:
+                    area = dx * dy
+                    self.pair_ov_cnt[i][j] = self.pair_ov_cnt[j][i] = 1
+                    self.pair_ov_area[i][j] = self.pair_ov_area[j][i] = area
+                    self.total_overlaps += 1
+                    self.total_overlap_area += area
+
+            if self.obstacle_rects and not self.fixed_obs[i]:
+                oc, oa = 0, 0.0
+                for kx0, ky0, kx1, ky1 in self.obstacle_rects:
+                    dx = min(ax1, kx1) - max(ax0, kx0)
+                    dy = min(ay1, ky1) - max(ay0, ky0)
+                    if dx > 0.0 and dy > 0.0:
+                        oc += 1
+                        oa += dx * dy
+                self.obs_ov_cnt[i] = oc
+                self.obs_ov_area[i] = oa
+                self.total_overlaps += oc
+                self.total_overlap_area += oa
+
+        # Signal nets & 5mm congestion grid
+        plane_nets = set(constraints.plane_nets)
+        self.cell_size = 5.0
+        self.cell_capacity = 6 * max(1, constraints.board.layers // 2)
+        self.net_entries: list[tuple[str, float, list[tuple[str, str]]]] = []
+        self.comp_to_nets: dict[str, list[int]] = {ref: [] for ref in self.refs}
+        self.net_weighted_hpwl: list[float] = []
+        self.net_grid_boxes: list[tuple[int, int, int, int] | None] = []
+        self.grid_counts: dict[tuple[int, int], int] = {}
+        self.total_weighted_hpwl = 0.0
+
+        for net_name, conns in snapshot.nets.items():
+            if net_name in plane_nets or len(conns) < 2:
+                continue
+            valid_conns = [(r, str(p)) for r, p in conns if r in state]
+            if len(valid_conns) < 2:
+                continue
+            net_idx = len(self.net_entries)
+            w = emc_targets.net_weights.get(net_name, 1.0)
+            self.net_entries.append((net_name, w, valid_conns))
+            seen_refs: set[str] = set()
+            for r, _ in valid_conns:
+                if r not in seen_refs:
+                    seen_refs.add(r)
+                    self.comp_to_nets[r].append(net_idx)
+            wh, gbox = self._eval_net(valid_conns, w)
+            self.net_weighted_hpwl.append(wh)
+            self.net_grid_boxes.append(gbox)
+            self.total_weighted_hpwl += wh
+            if gbox is not None:
+                gx0, gx1, gy0, gy1 = gbox
+                for gx in range(gx0, gx1 + 1):
+                    for gy in range(gy0, gy1 + 1):
+                        self.grid_counts[(gx, gy)] = self.grid_counts.get((gx, gy), 0) + 1
+
+        self.total_congestion = sum(
+            (cnt - self.cell_capacity) ** 2
+            for cnt in self.grid_counts.values()
+            if cnt > self.cell_capacity
+        )
+        self.total_bottom_penalty = self.bottom_weight * sum(
+            1 for ref, lyr in layers.items() if lyr == 2 and ref not in constraints.anchors
+        )
+
+        # Pre-index EMC items per component
+        self.decoupling_costs: list[float] = []
+        self.comp_to_decoupling: dict[str, list[int]] = {ref: [] for ref in self.refs}
+        for idx, (c_ref, target_ics) in enumerate(emc_targets.decoupling_groups):
+            cost_val = self._eval_decoupling(c_ref, target_ics)
+            self.decoupling_costs.append(cost_val)
+            if c_ref in self.comp_to_decoupling:
+                self.comp_to_decoupling[c_ref].append(idx)
+            for u_ref in target_ics:
+                if u_ref in self.comp_to_decoupling and u_ref != c_ref:
+                    self.comp_to_decoupling[u_ref].append(idx)
+
+        self.inductor_costs: list[float] = []
+        self.comp_to_inductors: dict[str, list[int]] = {ref: [] for ref in self.refs}
+        for idx, (l1, l2) in enumerate(emc_targets.inductor_pairs):
+            cost_val = self._eval_inductor(l1, l2)
+            self.inductor_costs.append(cost_val)
+            if l1 in self.comp_to_inductors:
+                self.comp_to_inductors[l1].append(idx)
+            if l2 in self.comp_to_inductors and l2 != l1:
+                self.comp_to_inductors[l2].append(idx)
+
+        self.sep_costs: list[float] = []
+        self.comp_to_sep: dict[str, list[int]] = {ref: [] for ref in self.refs}
+        for idx, (agg, vic, min_d) in enumerate(emc_targets.separation_rules):
+            cost_val = self._eval_sep(agg, vic, min_d)
+            self.sep_costs.append(cost_val)
+            if agg in self.comp_to_sep:
+                self.comp_to_sep[agg].append(idx)
+            if vic in self.comp_to_sep and vic != agg:
+                self.comp_to_sep[vic].append(idx)
+
+        self.total_emc_penalty = (
+            sum(self.decoupling_costs) + sum(self.inductor_costs) + sum(self.sep_costs)
+        )
+        self.cur_cost = self._compute_total_cost()
+
+    def _compute_total_cost(self) -> float:
+        return (
+            self.total_weighted_hpwl
+            + 2000.0 * self.total_overlap_area
+            + 200.0 * self.total_overlaps
+            + 1000.0 * self.total_oob_penalty
+            + 2.0 * self.total_congestion
+            + self.total_bottom_penalty
+            + self.total_emc_penalty
+        )
+
+    def _eval_net(
+        self,
+        conns: list[tuple[str, str]],
+        weight: float,
+        override_ref: str | None = None,
+        override_pose: tuple[float, float, float] | None = None,
+    ) -> tuple[float, tuple[int, int, int, int] | None]:
+        pad_offsets = self.emc_targets.pad_offsets
+        min_x = float("inf")
+        max_x = float("-inf")
+        min_y = float("inf")
+        max_y = float("-inf")
+        for r, pin in conns:
+            rx, ry, rrot = (
+                override_pose if (override_ref is not None and r == override_ref and override_pose is not None) else self.state[r]
+            )
+            dx, dy = pad_offsets.get((r, pin, round(rrot) % 360), (0.0, 0.0))
+            px = rx + dx
+            py = ry + dy
+            min_x = min(min_x, px)
+            max_x = max(max_x, px)
+            min_y = min(min_y, py)
+            max_y = max(max_y, py)
+        net_hpwl = (max_x - min_x) + (max_y - min_y)
+        cs = self.cell_size
+        gbox = (int(min_x // cs), int(max_x // cs), int(min_y // cs), int(max_y // cs))
+        return weight * net_hpwl, gbox
+
+    def _eval_decoupling(
+        self,
+        c_ref: str,
+        target_ics: list[str],
+        override_ref: str | None = None,
+        override_pose: tuple[float, float, float] | None = None,
+    ) -> float:
+        if c_ref not in self.state:
+            return 0.0
+        cx, cy, _ = (
+            override_pose
+            if (override_ref == c_ref and override_pose is not None)
+            else self.state[c_ref]
+        )
+        best_d = float("inf")
+        for u_ref in target_ics:
+            if u_ref not in self.state:
+                continue
+            ux, uy, _ = (
+                override_pose
+                if (override_ref == u_ref and override_pose is not None)
+                else self.state[u_ref]
+            )
+            d = math.hypot(cx - ux, cy - uy)
+            best_d = min(best_d, d)
+        if best_d < float("inf") and best_d > self.max_cap_dist:
+            return 2.0 * decoupling_effective_inductance_nh(best_d)
+        return 0.0
+
+    def _eval_inductor(
+        self,
+        l1: str,
+        l2: str,
+        override_ref: str | None = None,
+        override_pose: tuple[float, float, float] | None = None,
+    ) -> float:
+        if l1 not in self.state or l2 not in self.state:
+            return 0.0
+        x1, y1, r1 = (
+            override_pose if (override_ref == l1 and override_pose is not None) else self.state[l1]
+        )
+        x2, y2, r2 = (
+            override_pose if (override_ref == l2 and override_pose is not None) else self.state[l2]
+        )
+        return 5.0 * magnetic_field_coupling(math.hypot(x1 - x2, y1 - y2), r1, r2)
+
+    def _eval_sep(
+        self,
+        agg: str,
+        vic: str,
+        min_d: float,
+        override_ref: str | None = None,
+        override_pose: tuple[float, float, float] | None = None,
+    ) -> float:
+        if agg not in self.state or vic not in self.state:
+            return 0.0
+        ax, ay, _ = (
+            override_pose if (override_ref == agg and override_pose is not None) else self.state[agg]
+        )
+        vx, vy, _ = (
+            override_pose if (override_ref == vic and override_pose is not None) else self.state[vic]
+        )
+        d = math.hypot(ax - vx, ay - vy)
+        if d < min_d:
+            return 50.0 * (min_d - d) + 10.0 * electric_field_coupling(d, min_dist_mm=min_d)
+        return 0.0
+
+    def evaluate_move(
+        self,
+        ref: str,
+        new_x: float,
+        new_y: float,
+        new_rot: float,
+        new_layer: int,
+    ) -> tuple[float, tuple[Any, ...]]:
+        """Evaluate candidate move without mutating state; return `(new_cost, commit_token)`."""
+        i = self.ref_idx[ref]
+        old_layer = self.layers[ref]
+        pose = (new_x, new_y, new_rot)
+
+        new_box, _is_oob, new_oob = _compute_box_and_oob(
+            ref,
+            new_x,
+            new_y,
+            new_rot,
+            self.snapshot.components[ref],
+            self.manifest,
+            self.routing_margin_mm,
+            self.extents_cache,
+            self.w_mm,
+            self.h_mm,
+            self.clearance,
+            self.outline_poly,
+            self.use_poly,
+        )
+        delta_oob = new_oob - self.oob_penalties[i]
+
+        ax0, ay0, ax1, ay1 = new_box
+        ti = self.tht[i]
+        new_pair_updates: list[tuple[int, int, float]] = []
+        delta_ov_cnt = 0
+        delta_ov_area = 0.0
+
+        row_cnt = self.pair_ov_cnt[i]
+        row_area = self.pair_ov_area[i]
+        for j in range(len(self.refs)):
+            if j == i:
+                continue
+            if new_layer != self.layers[self.refs[j]] and not (ti or self.tht[j]):
+                nc, na = 0, 0.0
+            else:
+                bx0, by0, bx1, by1 = self.boxes[j]
+                dx = min(ax1, bx1) - max(ax0, bx0)
+                dy = min(ay1, by1) - max(ay0, by0)
+                if dx > 0.0 and dy > 0.0:
+                    nc, na = 1, dx * dy
+                else:
+                    nc, na = 0, 0.0
+            oc = row_cnt[j]
+            oa = row_area[j]
+            if nc != oc or na != oa:
+                new_pair_updates.append((j, nc, na))
+                delta_ov_cnt += nc - oc
+                delta_ov_area += na - oa
+
+        new_obs_cnt, new_obs_area = 0, 0.0
+        if self.obstacle_rects and not self.fixed_obs[i]:
+            for kx0, ky0, kx1, ky1 in self.obstacle_rects:
+                dx = min(ax1, kx1) - max(ax0, kx0)
+                dy = min(ay1, ky1) - max(ay0, ky0)
+                if dx > 0.0 and dy > 0.0:
+                    new_obs_cnt += 1
+                    new_obs_area += dx * dy
+        delta_ov_cnt += new_obs_cnt - self.obs_ov_cnt[i]
+        delta_ov_area += new_obs_area - self.obs_ov_area[i]
+
+        delta_wh = 0.0
+        net_updates: list[tuple[int, float, tuple[int, int, int, int] | None]] = []
+        grid_deltas: dict[tuple[int, int], int] = {}
+        for net_idx in self.comp_to_nets[ref]:
+            _, w, conns = self.net_entries[net_idx]
+            new_wh, new_gbox = self._eval_net(conns, w, override_ref=ref, override_pose=pose)
+            old_wh = self.net_weighted_hpwl[net_idx]
+            old_gbox = self.net_grid_boxes[net_idx]
+            delta_wh += new_wh - old_wh
+            net_updates.append((net_idx, new_wh, new_gbox))
+            if new_gbox != old_gbox:
+                if old_gbox is not None:
+                    gx0, gx1, gy0, gy1 = old_gbox
+                    for gx in range(gx0, gx1 + 1):
+                        for gy in range(gy0, gy1 + 1):
+                            grid_deltas[(gx, gy)] = grid_deltas.get((gx, gy), 0) - 1
+                if new_gbox is not None:
+                    gx0, gx1, gy0, gy1 = new_gbox
+                    for gx in range(gx0, gx1 + 1):
+                        for gy in range(gy0, gy1 + 1):
+                            grid_deltas[(gx, gy)] = grid_deltas.get((gx, gy), 0) + 1
+
+        delta_cong = 0
+        cap = self.cell_capacity
+        for cell, dg in grid_deltas.items():
+            if dg == 0:
+                continue
+            old_c = self.grid_counts.get(cell, 0)
+            new_c = old_c + dg
+            old_p = (old_c - cap) ** 2 if old_c > cap else 0
+            new_p = (new_c - cap) ** 2 if new_c > cap else 0
+            delta_cong += new_p - old_p
+
+        delta_bottom = 0.0
+        if new_layer != old_layer and ref not in self.constraints.anchors:
+            delta_bottom = self.bottom_weight if new_layer == 2 else -self.bottom_weight
+
+        delta_emc = 0.0
+        dec_updates: list[tuple[int, float]] = []
+        for idx in self.comp_to_decoupling[ref]:
+            c_ref, target_ics = self.emc_targets.decoupling_groups[idx]
+            nv = self._eval_decoupling(c_ref, target_ics, override_ref=ref, override_pose=pose)
+            ov = self.decoupling_costs[idx]
+            if nv != ov:
+                delta_emc += nv - ov
+                dec_updates.append((idx, nv))
+
+        ind_updates: list[tuple[int, float]] = []
+        for idx in self.comp_to_inductors[ref]:
+            l1, l2 = self.emc_targets.inductor_pairs[idx]
+            nv = self._eval_inductor(l1, l2, override_ref=ref, override_pose=pose)
+            ov = self.inductor_costs[idx]
+            if nv != ov:
+                delta_emc += nv - ov
+                ind_updates.append((idx, nv))
+
+        sep_updates: list[tuple[int, float]] = []
+        for idx in self.comp_to_sep[ref]:
+            agg, vic, min_d = self.emc_targets.separation_rules[idx]
+            nv = self._eval_sep(agg, vic, min_d, override_ref=ref, override_pose=pose)
+            ov = self.sep_costs[idx]
+            if nv != ov:
+                delta_emc += nv - ov
+                sep_updates.append((idx, nv))
+
+        new_cost = (
+            (self.total_weighted_hpwl + delta_wh)
+            + 2000.0 * (self.total_overlap_area + delta_ov_area)
+            + 200.0 * (self.total_overlaps + delta_ov_cnt)
+            + 1000.0 * (self.total_oob_penalty + delta_oob)
+            + 2.0 * (self.total_congestion + delta_cong)
+            + (self.total_bottom_penalty + delta_bottom)
+            + (self.total_emc_penalty + delta_emc)
+        )
+        token = (
+            i,
+            ref,
+            pose,
+            new_layer,
+            new_box,
+            new_oob,
+            delta_oob,
+            new_pair_updates,
+            new_obs_cnt,
+            new_obs_area,
+            delta_ov_cnt,
+            delta_ov_area,
+            delta_wh,
+            net_updates,
+            grid_deltas,
+            delta_cong,
+            delta_bottom,
+            delta_emc,
+            dec_updates,
+            ind_updates,
+            sep_updates,
+            new_cost,
+        )
+        return new_cost, token
+
+    def commit_move(self, token: tuple[Any, ...]) -> None:
+        """Apply a previously evaluated move in O(incident)."""
+        (
+            i,
+            ref,
+            pose,
+            new_layer,
+            new_box,
+            new_oob,
+            delta_oob,
+            new_pair_updates,
+            new_obs_cnt,
+            new_obs_area,
+            delta_ov_cnt,
+            delta_ov_area,
+            delta_wh,
+            net_updates,
+            grid_deltas,
+            delta_cong,
+            delta_bottom,
+            delta_emc,
+            dec_updates,
+            ind_updates,
+            sep_updates,
+            new_cost,
+        ) = token
+
+        self.state[ref] = pose
+        self.layers[ref] = new_layer
+        self.boxes[i] = new_box
+        self.oob_penalties[i] = new_oob
+        self.total_oob_penalty += delta_oob
+
+        for j, nc, na in new_pair_updates:
+            self.pair_ov_cnt[i][j] = self.pair_ov_cnt[j][i] = nc
+            self.pair_ov_area[i][j] = self.pair_ov_area[j][i] = na
+        self.obs_ov_cnt[i] = new_obs_cnt
+        self.obs_ov_area[i] = new_obs_area
+        self.total_overlaps += delta_ov_cnt
+        self.total_overlap_area += delta_ov_area
+
+        self.total_weighted_hpwl += delta_wh
+        for net_idx, new_wh, new_gbox in net_updates:
+            self.net_weighted_hpwl[net_idx] = new_wh
+            self.net_grid_boxes[net_idx] = new_gbox
+        for cell, dg in grid_deltas.items():
+            if dg != 0:
+                nv = self.grid_counts.get(cell, 0) + dg
+                if nv <= 0:
+                    self.grid_counts.pop(cell, None)
+                else:
+                    self.grid_counts[cell] = nv
+        self.total_congestion += delta_cong
+        self.total_bottom_penalty += delta_bottom
+        self.total_emc_penalty += delta_emc
+        for idx, nv in dec_updates:
+            self.decoupling_costs[idx] = nv
+        for idx, nv in ind_updates:
+            self.inductor_costs[idx] = nv
+        for idx, nv in sep_updates:
+            self.sep_costs[idx] = nv
+        self.cur_cost = new_cost
 
 
 def _format_placements(
@@ -783,16 +1340,17 @@ def place_board(
         max(iterations, len(movable) * 150) if auto_scale_iterations else iterations
     )
 
-    cur_cost, _, _, _ = _evaluate(
-        state,
-        snapshot,
-        constraints,
-        manifest,
+    inc = _IncrementalEvaluator(
+        state=state,
+        snapshot=snapshot,
+        constraints=constraints,
+        manifest=manifest,
         routing_margin_mm=routing_margin_mm,
         extents_cache=extents_cache,
-        layers_override=layers_state,
+        layers=layers_state,
         emc_targets=emc_targets,
     )
+    cur_cost = inc.cur_cost
     best_state = dict(state)
     best_layers = dict(layers_state)
     best_cost = cur_cost
@@ -814,9 +1372,10 @@ def place_board(
         )
 
         move_roll = rng.random()
+        new_layer = old_layer
         if ref in bottom_eligible and move_roll < 0.12:
             new_x, new_y, new_rot = old_x, old_y, old_rot
-            layers_state[ref] = 2 if old_layer == 1 else 1
+            new_layer = 2 if old_layer == 1 else 1
         elif move_roll < 0.25:
             new_rot = rng.choice([0.0, 90.0, 180.0, 270.0])
             new_x, new_y = old_x, old_y
@@ -837,28 +1396,17 @@ def place_board(
             )
             new_rot = old_rot
 
-        state[ref] = (round(new_x, 2), round(new_y, 2), new_rot)
-        new_cost, _, _, _ = _evaluate(
-            state,
-            snapshot,
-            constraints,
-            manifest,
-            routing_margin_mm=routing_margin_mm,
-            extents_cache=extents_cache,
-            layers_override=layers_state,
-            emc_targets=emc_targets,
-        )
+        cand_x, cand_y = round(new_x, 2), round(new_y, 2)
+        new_cost, token = inc.evaluate_move(ref, cand_x, cand_y, new_rot, new_layer)
         delta = new_cost - cur_cost
 
         if delta <= 0.0 or rng.random() < math.exp(-delta / max(1e-6, temp)):
+            inc.commit_move(token)
             cur_cost = new_cost
             if cur_cost < best_cost:
                 best_cost = cur_cost
                 best_state = dict(state)
                 best_layers = dict(layers_state)
-        else:
-            state[ref] = (old_x, old_y, old_rot)
-            layers_state[ref] = old_layer
 
     _, final_hpwl, overlaps, oob = _evaluate(
         best_state,

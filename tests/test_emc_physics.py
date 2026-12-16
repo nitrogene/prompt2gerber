@@ -288,3 +288,93 @@ def test_anchor_rotation_alias_and_nearest_ic_decoupling(tmp_path: Path) -> None
     assert emc["decoupling_pairs_count"] == 1
     assert emc["worst_decoupling_pair"] == "C1->U_NEAR"
     assert emc["max_decoupling_dist_mm"] == 2.0
+
+
+def test_incremental_evaluator_matches_full_evaluate_across_random_moves() -> None:
+    """`_IncrementalEvaluator` matches `_evaluate()` to 1e-9 across moves, rotations, and layer flips."""
+    import random
+
+    from prompt2gerber.engines.placer.annealer import (
+        _evaluate,
+        _extract_emc_targets,
+        _IncrementalEvaluator,
+    )
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    def _pads(n: int) -> list[PadGeometry]:
+        return [PadGeometry(str(i + 1), "", float(i), 0.0, float(i), 0.0, 0.5, 0.5) for i in range(n)]
+
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-16T00:00:00Z",
+        components_count=5,
+        pads_count=18,
+        nets_count=3,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 60.0, "height_mm": 40.0},
+        components={
+            "U1": ComponentGeometry("U1", "MCU", "QFN", 15.0, 20.0, 0.0, 1, False, pads=_pads(8)),
+            "C1": ComponentGeometry("C1", "100nF", "0603", 18.0, 20.0, 0.0, 1, False, pads=_pads(2)),
+            "L1": ComponentGeometry("L1", "4.7uH", "IND", 30.0, 20.0, 0.0, 1, False, pads=_pads(2)),
+            "L2": ComponentGeometry("L2", "4.7uH", "IND", 35.0, 20.0, 90.0, 1, False, pads=_pads(2)),
+            "U_ADC": ComponentGeometry("U_ADC", "ADC", "SOIC", 48.0, 20.0, 0.0, 1, False, pads=_pads(4)),
+        },
+        nets={
+            "CLK_50M": [("U1", "1"), ("U_ADC", "1")],
+            "VCC_3V3": [("U1", "2"), ("C1", "1"), ("L1", "1")],
+            "GND": [("U1", "3"), ("C1", "2")],
+        },
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "IncEq",
+            "board": {
+                "width_mm": 60.0,
+                "height_mm": 40.0,
+                "layers": 4,
+                "mounting_holes": [{"x_mm": 4.0, "y_mm": 4.0, "diameter_mm": 3.2}],
+            },
+            "plane_nets": ["GND"],
+            "separation_rules": [{"aggressor": "U1", "victim": "U_ADC", "min_distance_mm": 15.0}],
+        }
+    )
+    state = {
+        "U1": (15.0, 20.0, 0.0),
+        "C1": (18.0, 20.0, 0.0),
+        "L1": (30.0, 20.0, 0.0),
+        "L2": (35.0, 20.0, 90.0),
+        "U_ADC": (48.0, 20.0, 0.0),
+    }
+    layers = {ref: 1 for ref in state}
+    emc_targets = _extract_emc_targets(snap, constraints)
+    inc = _IncrementalEvaluator(state, snap, constraints, None, 0.0, None, layers, emc_targets)
+
+    rng = random.Random(123)
+    refs = list(state.keys())
+    for step in range(120):
+        ref = rng.choice(refs)
+        old_pose = state[ref]
+        old_lyr = layers[ref]
+        nx = round(rng.uniform(2.0, 58.0), 2)
+        ny = round(rng.uniform(2.0, 38.0), 2)
+        nrot = rng.choice([0.0, 90.0, 180.0, 270.0])
+        nlyr = 2 if (ref in {"C1", "L1", "L2"} and rng.random() < 0.3) else 1
+
+        inc_cost, token = inc.evaluate_move(ref, nx, ny, nrot, nlyr)
+        state[ref] = (nx, ny, nrot)
+        layers[ref] = nlyr
+        full_cost, _, _, _ = _evaluate(
+            state, snap, constraints, None, routing_margin_mm=0.0, extents_cache=None, layers_override=layers, emc_targets=emc_targets
+        )
+        assert inc_cost == pytest.approx(full_cost, rel=1e-9, abs=1e-9)
+
+        if step % 2 == 0:
+            state[ref] = old_pose
+            layers[ref] = old_lyr
+            inc.commit_move(token)
+        else:
+            state[ref] = old_pose
+            layers[ref] = old_lyr
