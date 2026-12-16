@@ -84,7 +84,6 @@ class BoardConstraints(BaseModel):
     board: BoardSpec
     anchors: dict[str, AnchorPlacement] = Field(default_factory=dict)
     keepout_zones: list[dict[str, Any]] = Field(default_factory=list)
-    padstack_overrides: dict[str, Any] = Field(default_factory=dict)
     separation_rules: list[dict[str, Any]] = Field(default_factory=list)
     plane_nets: list[str] = Field(default_factory=list)
     net_classes: dict[str, Any] = Field(default_factory=dict)

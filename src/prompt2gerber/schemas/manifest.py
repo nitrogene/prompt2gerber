@@ -25,7 +25,6 @@ class ComponentManifestEntry(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     package: str
-    cem_target: dict[str, Any] | None = None
     rigid_group: str | None = None
 
 
@@ -43,6 +42,5 @@ class PcbManifest(BaseModel):
     project_profile: dict[str, Any] = Field(default_factory=dict)
     power_nets: list[str] = Field(default_factory=list)
     packages: dict[str, PackageDimensions] = Field(default_factory=dict)
-    placement_constraints: list[dict[str, Any]] = Field(default_factory=list)
     rigid_groups: list[dict[str, Any]] = Field(default_factory=list)
     components: dict[str, ComponentManifestEntry] = Field(default_factory=dict)

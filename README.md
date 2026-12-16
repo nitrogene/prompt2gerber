@@ -80,7 +80,7 @@ User Prompt
 * **Strict LLM Boundary:** The LLM only generates `netlist.json` (components, semantics, and explicit pin-to-pin nets). All schematic generation, placement, routing, and Gerber export are deterministic.
 * **Proven JSON Contracts (Evolved from `OBD2`):**
   * `netlist.json` builds on `bom.schema.json` + `semantics.schema.json` (designators, MPN/LCSC, `power_rails`, `functional_blocks`) and adds explicit `nets` connectivity.
-  * Pipeline 2 consumes `constraints.json` (`board`, `anchors`, `keepout_zones`, `net_classes`, `plane_nets`) and `manifest.json` (`packages`, `placement_constraints`, `rigid_groups`, `cem_target`), directly compatible with the placement/EMC/routing engines ported from `../OBD2`.
+  * Pipeline 2 consumes `constraints.json` (`board`, `anchors`, `keepout_zones`, `separation_rules`, `high_speed_nets`, `net_classes`, `plane_nets`) and `manifest.json` (`packages`, `rigid_groups`), directly compatible with the placement/EMC/routing engines ported from `../OBD2`.
 * **Reusable Algorithmic Engines + KiCad CLI Adapter:**
   * Core engines ported from `../OBD2` (`pcb-placer` simulated annealing & `emc_physics`, `freerouting` FastRoute runner & DSN patcher, `pcb-synthesizer` closed-loop & `dsn_metrics`, `pcb-stitcher`, `buck-compensation`) remain pure, EDA-agnostic Python modules.
   * All KiCad interactions (`kicad-cli`, schematic/PCB generation, DSN/SES exchange, ERC/DRC, Gerber export) are isolated in a dedicated `kicad/` adapter module — replacing the legacy EasyEDA bridge.
@@ -103,7 +103,7 @@ prompt2gerber/
 │   ├── mcp_server.py            # Local JSON-RPC 2.0 stdio MCP server (`prompt2gerber mcp`)
 │   ├── pcb_ui.py                # Local interactive macro PCB layout web/SVG UI (`pcb ui`)
 │   ├── schemas/                 # Pydantic models & JSON schemas (netlist, constraints, manifest)
-│   ├── engines/                 # Pure algorithmic engines ported from OBD2 (placer, emc, dsn, stitcher, dfm)
+│   ├── engines/                 # Pure algorithmic engines ported from OBD2 (placer, emc, dsn, fanout, stitcher)
 │   ├── kicad/                   # Isolated KiCad CLI / file adapter (replaces EasyEDA bridge)
 │   └── templates/               # Packaged PCB workspace & agent templates (--init --agent)
 ├── data/
