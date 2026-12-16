@@ -4,6 +4,9 @@ on:
   push:
     branches: [master, main]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
 
 jobs:
   test:
@@ -50,3 +53,37 @@ jobs:
       - name: Build package
         if: matrix.python-version == '3.13' && (matrix.os == 'windows-latest' || matrix.os == 'ubuntu-latest')
         run: uv build
+
+  e2e-kicad:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.13"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install KiCad
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kicad
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.13
+        run: uv python install 3.13
+
+      - name: Sync dependencies
+        run: uv sync --locked --dev
+
+      - name: Verify toolchain and download FastRoute
+        run: uv run prompt2gerber doctor --setup
+
+      - name: Run KiCad smoke test and minimal unmocked build
+        run: |
+          uv run prompt2gerber smoke --output /tmp/p2g_smoke
+          uv run prompt2gerber --init /tmp/p2g_e2e --agent antigravity --fab jlcpcb
+          uv run prompt2gerber build /tmp/p2g_e2e

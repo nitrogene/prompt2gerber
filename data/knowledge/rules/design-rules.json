@@ -247,7 +247,10 @@
       "title": "Cap-to-Plane Via Inductance",
       "doc_path": "power/README.md",
       "standard": "Wurth ANP098a / Plane Inductance Guidelines",
-      "thresholds": {}
+      "thresholds": {
+        "via_inductance_nh": 0.8,
+        "trace_inductance_nh_per_mm": 0.8
+      }
     },
     "power-004": {
       "topic": "power",

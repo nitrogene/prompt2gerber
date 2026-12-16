@@ -10,6 +10,12 @@ from pathlib import Path
 from platformdirs import user_cache_dir
 
 from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries, get_kicad_version
+from prompt2gerber.kicad.sexp import (
+    extract_symbol_block as _extract_symbol_block,
+)
+from prompt2gerber.kicad.sexp import (
+    find_balanced_block as _find_balanced_block,
+)
 
 _TOP_LEVEL_SYMBOL_RE = re.compile(r'^\s*\(symbol\s+"([^"]+)"', re.MULTILINE)
 
@@ -154,48 +160,6 @@ _PIN_HEADER_RE = re.compile(r"^\(pin\s+([A-Za-z0-9_]+)")
 _PIN_NAME_RE = re.compile(r'\(name\s+"((?:[^"\\]|\\.)*)"')
 _PIN_NUMBER_RE = re.compile(r'\(number\s+"((?:[^"\\]|\\.)*)"')
 _EXTENDS_RE = re.compile(r'\(extends\s+"((?:[^"\\]|\\.)*)"\)')
-
-
-def _find_balanced_block(text: str, start_idx: int) -> tuple[str, int]:
-    """Return the balanced S-expression starting at `start_idx` and its end index."""
-    depth = 0
-    in_string = False
-    escaped = False
-    n = len(text)
-    for i in range(start_idx, n):
-        ch = text[i]
-        if in_string:
-            if escaped:
-                escaped = False
-            elif ch == "\\":
-                escaped = True
-            elif ch == '"':
-                in_string = False
-            continue
-        if ch == '"':
-            in_string = True
-        elif ch == "(":
-            depth += 1
-        elif ch == ")":
-            depth -= 1
-            if depth == 0:
-                return text[start_idx : i + 1], i + 1
-    return text[start_idx:], n
-
-
-def _extract_symbol_block(text: str, symbol_name: str) -> str | None:
-    """Locate the top-level `(symbol "<symbol_name>" ...)` block in a `.kicad_sym` file."""
-    needle = f'(symbol "{symbol_name}"'
-    pos = 0
-    while True:
-        idx = text.find(needle, pos)
-        if idx == -1:
-            return None
-        after_idx = idx + len(needle)
-        if after_idx < len(text) and text[after_idx] in (" ", "\t", "\r", "\n"):
-            block, _ = _find_balanced_block(text, idx)
-            return block
-        pos = after_idx
 
 
 def _natural_pin_sort_key(pin: SymbolPin) -> tuple[int, int, str]:

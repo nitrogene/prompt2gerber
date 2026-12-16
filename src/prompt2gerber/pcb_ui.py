@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 import re
 import threading
@@ -41,6 +42,29 @@ def _estimate_footprint_size_mm(footprint: str, ref: str) -> tuple[float, float]
     return (6.0, 6.0)
 
 
+def _resolve_component_size_mm(
+    ref: str,
+    comp: dict[str, Any],
+    manifest_comps: dict[str, Any],
+    manifest_pkgs: dict[str, Any],
+) -> tuple[float, float]:
+    """Resolve `(width_mm, height_mm)` from `manifest.json` packages or footprint heuristics."""
+    fp = str(comp.get("footprint", ""))
+    pkg_name = ""
+    if isinstance(manifest_comps.get(ref), dict):
+        pkg_name = str(manifest_comps[ref].get("package") or "")
+    if not pkg_name:
+        pkg_name = str(comp.get("package") or "")
+    pkg = manifest_pkgs.get(pkg_name) if pkg_name else None
+    if not isinstance(pkg, dict):
+        pkg = manifest_pkgs.get(ref)
+    if isinstance(pkg, dict) and pkg.get("width_mm"):
+        h_val = pkg.get("length_mm") or pkg.get("height_mm")
+        if h_val:
+            return float(pkg["width_mm"]), float(h_val)
+    return _estimate_footprint_size_mm(fp, ref)
+
+
 def load_macro_layout_state(workspace_dir: Path) -> dict[str, Any]:
     """Load `constraints.json`, `netlist.json`, and `manifest.json` into a macro UI state."""
     ws = Path(workspace_dir).resolve()
@@ -58,10 +82,12 @@ def load_macro_layout_state(workspace_dir: Path) -> dict[str, Any]:
         netlist_data = json.loads(netlist_path.read_text(encoding="utf-8"))
 
     manifest_pkgs: dict[str, Any] = {}
+    manifest_comps: dict[str, Any] = {}
     manifest_path = ws / "manifest.json"
     if manifest_path.is_file():
         manifest_data = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest_pkgs = manifest_data.get("packages", {}) or {}
+        manifest_comps = manifest_data.get("components", {}) or {}
 
     raw_comps = netlist_data.get("components", {})
     comp_map: dict[str, dict[str, Any]] = {}
@@ -76,11 +102,7 @@ def load_macro_layout_state(workspace_dir: Path) -> dict[str, Any]:
     for ref, anchor in constraints.anchors.items():
         comp = comp_map.get(ref, {})
         fp = str(comp.get("footprint", ""))
-        pkg = manifest_pkgs.get(ref, {})
-        if isinstance(pkg, dict) and pkg.get("width_mm") and pkg.get("height_mm"):
-            w_mm, h_mm = float(pkg["width_mm"]), float(pkg["height_mm"])
-        else:
-            w_mm, h_mm = _estimate_footprint_size_mm(fp, ref)
+        w_mm, h_mm = _resolve_component_size_mm(ref, comp, manifest_comps, manifest_pkgs)
         is_edge_conn = ref.upper().startswith("J") or any(
             k in fp.upper() for k in ("USB", "HDMI", "SD", "RJ45", "JACK", "JST")
         )
@@ -103,11 +125,7 @@ def load_macro_layout_state(workspace_dir: Path) -> dict[str, Any]:
         if ref in anchors_out:
             continue
         fp = str(comp.get("footprint", ""))
-        pkg = manifest_pkgs.get(ref, {})
-        if isinstance(pkg, dict) and pkg.get("width_mm") and pkg.get("height_mm"):
-            w_mm, h_mm = float(pkg["width_mm"]), float(pkg["height_mm"])
-        else:
-            w_mm, h_mm = _estimate_footprint_size_mm(fp, ref)
+        w_mm, h_mm = _resolve_component_size_mm(ref, comp, manifest_comps, manifest_pkgs)
         is_edge_conn = ref.upper().startswith("J") or any(
             k in fp.upper() for k in ("USB", "HDMI", "SD", "RJ45", "JACK", "JST")
         )
@@ -195,13 +213,14 @@ def save_macro_layout_state(workspace_dir: Path, payload: dict[str, Any]) -> Pat
 
 def render_macro_ui_html(state: dict[str, Any]) -> str:
     """Render a self-contained HTML5 + interactive SVG macro PCB layout editor."""
-    state_json = json.dumps(state)
+    state_json = json.dumps(state).replace("<", "\\u003c")
+    safe_project = html.escape(str(state["project"]))
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>prompt2gerber — Macro PCB Layout ({state['project']})</title>
+  <title>prompt2gerber — Macro PCB Layout ({safe_project})</title>
   <style>
     :root {{
       --bg: #0f172a; --panel: #1e293b; --border: #334155;
@@ -570,10 +589,10 @@ def render_macro_ui_html(state: dict[str, Any]) -> str:
     function addCornerHoles(drill, pad) {{
       const bw = state.board.width_mm, bh = state.board.height_mm, m = 4.0;
       state.board.mounting_holes = [
-        {{ x_mm: m, y_mm: m, drill_mm: drill, pad_mm: pad }},
-        {{ x_mm: bw - m, y_mm: m, drill_mm: drill, pad_mm: pad }},
-        {{ x_mm: m, y_mm: bh - m, drill_mm: drill, pad_mm: pad }},
-        {{ x_mm: bw - m, y_mm: bh - m, drill_mm: drill, pad_mm: pad }},
+        {{ x_mm: m, y_mm: m, diameter_mm: pad, drill_mm: drill, pad_mm: pad }},
+        {{ x_mm: bw - m, y_mm: m, diameter_mm: pad, drill_mm: drill, pad_mm: pad }},
+        {{ x_mm: m, y_mm: bh - m, diameter_mm: pad, drill_mm: drill, pad_mm: pad }},
+        {{ x_mm: bw - m, y_mm: bh - m, diameter_mm: pad, drill_mm: drill, pad_mm: pad }},
       ];
       render();
     }}
@@ -635,14 +654,14 @@ def launch_macro_ui(
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
                 return
             try:
-                html = render_macro_ui_html(load_macro_layout_state(ws)).encode("utf-8")
+                page_bytes = render_macro_ui_html(load_macro_layout_state(ws)).encode("utf-8")
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(html)))
+                self.send_header("Content-Length", str(len(page_bytes)))
                 self.end_headers()
-                self.wfile.write(html)
+                self.wfile.write(page_bytes)
             except Exception as exc:  # noqa: BLE001
-                err_html = f"<html><body><h1>Error loading PCB UI</h1><pre>{exc}</pre></body></html>".encode()
+                err_html = f"<html><body><h1>Error loading PCB UI</h1><pre>{html.escape(str(exc))}</pre></body></html>".encode()
                 self.send_response(HTTPStatus.INTERNAL_SERVER_ERROR)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(err_html)))

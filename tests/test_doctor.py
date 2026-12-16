@@ -182,3 +182,114 @@ def test_cli_cache_clean(tmp_path: Path) -> None:
         result = runner.invoke(app, ["cache", "clean"])
     assert result.exit_code == 0
     assert "Removed cache directory" in result.stdout
+
+
+def test_fastroute_sha256_and_zip_traversal_guards(tmp_path: Path) -> None:
+    """I5 regression: FastRoute download rejects bad SHA-256 digests and zip path traversal."""
+    import hashlib
+    import io
+    import zipfile
+
+    import pytest
+
+    from prompt2gerber.engines.freerouting.fastroute_manager import (
+        FASTROUTE_SHA256,
+        _platform_asset_name,
+        _safe_extract_zip,
+        _verify_sha256,
+        ensure_fastroute_binary,
+    )
+
+    asset_name, exe_name = _platform_asset_name()
+    assert asset_name in FASTROUTE_SHA256
+
+    bad_file = tmp_path / "bad.bin"
+    bad_file.write_bytes(b"corrupted")
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        _verify_sha256(bad_file, "0" * 64)
+
+    evil_zip = tmp_path / "evil.zip"
+    with zipfile.ZipFile(evil_zip, "w") as zf:
+        zf.writestr("../../outside.txt", "pwned")
+    with pytest.raises(ValueError, match="Unsafe zip entry path"):
+        _safe_extract_zip(evil_zip, tmp_path / "out")
+
+    # Verify clean download + SHA-256 verification path using a mocked urlopen response
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr(exe_name, b"MZ-fake-binary")
+    zip_bytes = buf.getvalue()
+    digest = hashlib.sha256(zip_bytes).hexdigest()
+
+    class _FakeResp:
+        def __init__(self, payload: bytes) -> None:
+            self._payload = payload
+
+        def read(self) -> bytes:
+            return self._payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+    with (
+        patch("prompt2gerber.engines.freerouting.fastroute_manager.shutil.which", return_value=None),
+        patch(
+            "prompt2gerber.engines.freerouting.fastroute_manager._platform_asset_name",
+            return_value=("fastroute-0.2.0-windows-x64.zip", exe_name),
+        ),
+        patch.dict(FASTROUTE_SHA256, {"fastroute-0.2.0-windows-x64.zip": digest}),
+        patch(
+            "prompt2gerber.engines.freerouting.fastroute_manager.urllib.request.urlopen",
+            return_value=_FakeResp(zip_bytes),
+        ),
+    ):
+        exe = ensure_fastroute_binary(runtime_dir=tmp_path / "rt")
+    assert exe.is_file()
+    assert exe.read_bytes() == b"MZ-fake-binary"
+
+
+def test_doctor_checks_kicad_python_and_6layer_gerber_export(tmp_path: Path) -> None:
+    """I6 regression: `run_doctor` checks `kicad-python` and 6-layer Gerbers include `In3.Cu`/`In4.Cu`."""
+    from types import SimpleNamespace
+
+    from prompt2gerber.doctor import _check_kicad_python
+    from prompt2gerber.kicad.pcb_adapter import export_gerbers_and_previews
+
+    with patch("prompt2gerber.doctor.find_kicad_python", return_value=None):
+        res_missing = _check_kicad_python(Path("kicad-cli"))
+    assert res_missing.ok is False
+    assert res_missing.name == "kicad-python"
+
+    fake_py = tmp_path / "python.exe"
+    fake_py.write_text("", encoding="utf-8")
+    with (
+        patch("prompt2gerber.doctor.find_kicad_python", return_value=fake_py),
+        patch(
+            "prompt2gerber.doctor.subprocess.run",
+            return_value=SimpleNamespace(returncode=0, stdout="10.0.0\n", stderr=""),
+        ),
+    ):
+        res_ok = _check_kicad_python(Path("kicad-cli"))
+    assert res_ok.ok is True
+    assert "pcbnew 10.0.0" in res_ok.detail
+
+    pcb_file = tmp_path / "board.kicad_pcb"
+    pcb_file.write_text("(kicad_pcb)", encoding="utf-8")
+    calls: list[list[str]] = []
+
+    def _mock_run(cmd, **_kwargs):
+        calls.append(cmd)
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    with (
+        patch("prompt2gerber.kicad.pcb_adapter._require_kicad_tools", return_value=(Path("kicad-cli"), fake_py, None)),
+        patch("prompt2gerber.kicad.pcb_adapter.subprocess.run", side_effect=_mock_run),
+    ):
+        export_gerbers_and_previews(pcb_file, tmp_path / "gerbers", tmp_path / "reports", layers=6, export_svg=False)
+
+    gerber_cmd = calls[0]
+    layers_arg = gerber_cmd[gerber_cmd.index("--layers") + 1]
+    assert "F.Cu,In1.Cu,In2.Cu,In3.Cu,In4.Cu,B.Cu" in layers_arg

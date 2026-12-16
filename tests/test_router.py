@@ -208,3 +208,34 @@ def test_resolve_ignored_gnd_dsn_classes_and_runner_flags(tmp_path: Path) -> Non
         cmd = runner.build_command()
     assert "--router.neck_width_um=127" in cmd
     assert "--router.autorouter.ignore_net_classes=kicad_default_GND" in cmd
+
+
+def test_fastroute_runner_clears_stale_outputs_and_kills_stalled_stdout(tmp_path: Path) -> None:
+    """I4 regression: stale `.ses`/report are unlinked and `timeout_sec` kills a stalled stdout loop."""
+    import sys
+
+    dsn = tmp_path / "board.dsn"
+    ses = tmp_path / "board.ses"
+    rep = tmp_path / "board.fastroute.json"
+    dsn.write_text("(pcb board)", encoding="utf-8")
+    ses.write_text("(stale ses)", encoding="utf-8")
+    rep.write_text('{"stats": {"unrouted": 0, "violations": 0}}', encoding="utf-8")
+
+    # Spawn a Python child that sleeps without closing stdout (never emits EOF)
+    with patch(
+        "prompt2gerber.engines.freerouting.router.ensure_fastroute_binary",
+        return_value=Path(sys.executable),
+    ):
+        runner = FastRouteRunner(dsn, ses, timeout_sec=1)
+        with patch.object(
+            runner,
+            "build_command",
+            return_value=[sys.executable, "-c", "import time; time.sleep(10)"],
+        ):
+            metrics = runner.run()
+
+    assert not ses.exists()
+    assert not rep.exists()
+    assert metrics["timed_out"] is True
+    assert metrics["success"] is False
+    assert metrics["output_ses_exists"] is False

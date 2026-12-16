@@ -61,6 +61,8 @@ def _run_kicad_python(kicad_python: Path, script: str, payload: dict[str, Any]) 
         input=json.dumps(payload),
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     if proc.returncode != 0:
@@ -78,7 +80,6 @@ def _run_kicad_python(kicad_python: Path, script: str, payload: dict[str, Any]) 
 
 
 _PCBNEW_BUILD_SCRIPT = """
-import csv
 import json, sys
 from pathlib import Path
 import os, re
@@ -263,13 +264,19 @@ for net_spec in nets_cfg:
     for conn in net_spec["connections"]:
         fp = fp_by_ref.get(conn["ref"])
         if fp is None:
-            continue
+            raise ValueError(f"Net '{net_spec['name']}': component '{conn['ref']}' not found on PCB")
         pin_s = str(conn["pin"])
-        for pad in fp.Pads():
-            if pad.GetNumber() == pin_s:
-                pad.SetNet(net_item)
+        matched = [pad for pad in fp.Pads() if str(pad.GetNumber()) == pin_s]
+        if not matched:
+            available = sorted({str(p.GetNumber()) for p in fp.Pads()})
+            raise ValueError(
+                f"Net '{net_spec['name']}': pad '{pin_s}' not found on {conn['ref']} "
+                f"(available pads: {available})"
+            )
+        for pad in matched:
+            pad.SetNet(net_item)
 
-# Copper plane zones are added after Specctra SES import so FreeRouting
+# Copper plane zones are added after Specctra SES import so FastRoute
 # does not crash on pre-existing inner-layer zones (SearchTreeObject.shapeLayer).
 pcbnew.SaveBoard(pcb_path, board)
 print(json.dumps({"saved": pcb_path, "footprints": len(fp_by_ref)}))
@@ -277,7 +284,6 @@ print(json.dumps({"saved": pcb_path, "footprints": len(fp_by_ref)}))
 
 
 _PCBNEW_EXTRACT_SCRIPT = """
-import csv
 import json, math, sys
 import os, re
 import pcbnew
@@ -422,7 +428,6 @@ print(json.dumps({
 
 
 _PCBNEW_APPLY_PLACEMENT_SCRIPT = """
-import csv
 import json, sys
 import os, re
 import pcbnew
@@ -492,7 +497,6 @@ print(json.dumps({"updated": updated}))
 
 
 _PCBNEW_DSN_EXPORT_SCRIPT = """
-import csv
 import json, sys
 import os, re
 import pcbnew
@@ -505,7 +509,6 @@ print(json.dumps({"ok": bool(ok)}))
 
 
 _PCBNEW_SES_IMPORT_SCRIPT = """
-import csv
 import json, sys
 import os, re
 import pcbnew
@@ -519,29 +522,34 @@ if ok:
         w_mm = float(cfg["width_mm"])
         h_mm = float(cfg["height_mm"])
         layers = int(cfg["layers"])
-        target_net_name = sorted(plane_nets)[0]
-        net_info = board.FindNet(target_net_name)
-        if net_info is not None:
-            zone_layers = [pcbnew.B_Cu]
+
+        def _add_plane_zone(z_layer, net_obj):
+            zone = pcbnew.ZONE(board)
+            zone.SetLayer(z_layer)
+            zone.SetNet(net_obj)
+            poly = zone.Outline()
+            poly.NewOutline()
+            outline_poly = cfg.get("outline_polygon_mm") or []
+            if len(outline_poly) >= 3:
+                for pt in outline_poly:
+                    poly.Append(pcbnew.FromMM(float(pt[0])), pcbnew.FromMM(float(pt[1])))
+            else:
+                margin = 0.3
+                poly.Append(pcbnew.FromMM(margin), pcbnew.FromMM(margin))
+                poly.Append(pcbnew.FromMM(w_mm - margin), pcbnew.FromMM(margin))
+                poly.Append(pcbnew.FromMM(w_mm - margin), pcbnew.FromMM(h_mm - margin))
+                poly.Append(pcbnew.FromMM(margin), pcbnew.FromMM(h_mm - margin))
+            board.Add(zone)
+
+        primary_net = board.FindNet(plane_nets[0])
+        if primary_net is not None:
+            _add_plane_zone(pcbnew.B_Cu, primary_net)
             if layers >= 4:
-                zone_layers.append(pcbnew.In1_Cu)
-            for z_layer in zone_layers:
-                zone = pcbnew.ZONE(board)
-                zone.SetLayer(z_layer)
-                zone.SetNet(net_info)
-                poly = zone.Outline()
-                poly.NewOutline()
-                outline_poly = cfg.get("outline_polygon_mm") or []
-                if len(outline_poly) >= 3:
-                    for pt in outline_poly:
-                        poly.Append(pcbnew.FromMM(float(pt[0])), pcbnew.FromMM(float(pt[1])))
-                else:
-                    margin = 0.3
-                    poly.Append(pcbnew.FromMM(margin), pcbnew.FromMM(margin))
-                    poly.Append(pcbnew.FromMM(w_mm - margin), pcbnew.FromMM(margin))
-                    poly.Append(pcbnew.FromMM(w_mm - margin), pcbnew.FromMM(h_mm - margin))
-                    poly.Append(pcbnew.FromMM(margin), pcbnew.FromMM(h_mm - margin))
-                board.Add(zone)
+                _add_plane_zone(pcbnew.In1_Cu, primary_net)
+        if layers >= 4 and len(plane_nets) >= 2:
+            secondary_net = board.FindNet(plane_nets[1])
+            if secondary_net is not None:
+                _add_plane_zone(pcbnew.In2_Cu, secondary_net)
     filler = pcbnew.ZONE_FILLER(board)
     filler.Fill(board.Zones())
     pcbnew.SaveBoard(cfg["pcb_path"], board)
@@ -550,7 +558,6 @@ print(json.dumps({"ok": bool(ok)}))
 
 
 _PCBNEW_STITCH_VIAS_SCRIPT = """
-import csv
 import json, sys
 import os, re
 import pcbnew
@@ -903,6 +910,8 @@ def run_drc(pcb_path: Path, report_path: Path) -> DrcReport:
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     if not out_file.is_file():
         raise RuntimeError(f"DRC report was not generated at {out_file}")
@@ -1006,7 +1015,11 @@ def export_gerbers_and_previews(
     g_dir.mkdir(parents=True, exist_ok=True)
     r_dir.mkdir(parents=True, exist_ok=True)
 
-    copper_layers = "F.Cu,B.Cu" if layers <= 2 else "F.Cu,In1.Cu,In2.Cu,B.Cu"
+    copper_layers = (
+        ",".join(["F.Cu", *(f"In{i}.Cu" for i in range(1, layers - 1)), "B.Cu"])
+        if layers >= 2
+        else "F.Cu"
+    )
     gerber_layers = f"{copper_layers},F.Mask,B.Mask,F.SilkS,B.SilkS,Edge.Cuts"
 
     subprocess.run(
@@ -1024,6 +1037,8 @@ def export_gerbers_and_previews(
         check=True,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
 
     subprocess.run(
@@ -1039,6 +1054,8 @@ def export_gerbers_and_previews(
         check=True,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
 
     svg_path: Path | None = None
@@ -1118,6 +1135,8 @@ def export_assembly_and_step(
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     out_cpl = cpl_csv if pos_proc.returncode == 0 and cpl_csv.is_file() else None
 
@@ -1137,6 +1156,8 @@ def export_assembly_and_step(
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     out_step = step_file if step_proc.returncode == 0 and step_file.is_file() else None
 

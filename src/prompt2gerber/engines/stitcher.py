@@ -66,9 +66,10 @@ def compute_stitching_vias(
     for hole in constraints.board.mounting_holes:
         hx = hole.get("x_mm")
         hy = hole.get("y_mm")
-        hd = hole.get("diameter_mm", 3.0)
+        vals = [float(hole[k]) for k in ("diameter_mm", "pad_mm", "drill_mm") if hole.get(k) is not None]
+        hd = max(vals) if vals else 3.0
         if hx is not None and hy is not None:
-            pad_obstacles.append((float(hx), float(hy), float(hd) / 2.0 + via_radius + pad_clearance_mm))
+            pad_obstacles.append((float(hx), float(hy), hd / 2.0 + via_radius + pad_clearance_mm))
 
     keepout_rects: list[tuple[float, float, float, float]] = list(snapshot.keepout_rects)
     for kz in constraints.keepout_zones:

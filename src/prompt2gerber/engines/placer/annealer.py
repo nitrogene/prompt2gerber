@@ -8,7 +8,13 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass
+from typing import Any
 
+from prompt2gerber.engines.placer.emc_physics import (
+    decoupling_effective_inductance_nh,
+    electric_field_coupling,
+    magnetic_field_coupling,
+)
 from prompt2gerber.engines.placer.geometry import (
     BoardGeometrySnapshot,
     ComponentGeometry,
@@ -25,6 +31,64 @@ _DFM_002 = get_rule_thresholds(
     {"default_courtyard_margin_mm": 0.25, "min_courtyard_gap_mm": 0.15},
 )
 _DFM_005 = get_rule_thresholds("dfm-005", {"bottom_passive_penalty": 5.0})
+_POWER_001 = get_rule_thresholds("power-001", {"max_trace_to_cap_mm": 3.0})
+
+
+@dataclass(frozen=True)
+class _EmcTargets:
+    decoupling_pairs: list[tuple[str, str]]
+    inductor_pairs: list[tuple[str, str]]
+    separation_rules: list[tuple[str, str, float]]
+
+
+def _extract_emc_targets(
+    snapshot: BoardGeometrySnapshot,
+    constraints: BoardConstraints,
+) -> _EmcTargets:
+    """Precompute decoupling, inductor, and separation-rule pairs for fast annealing."""
+    comp_nets: dict[str, set[str]] = {}
+    for net_name, conns in snapshot.nets.items():
+        for ref, _ in conns:
+            comp_nets.setdefault(ref, set()).add(net_name)
+
+    plane_set = {n.upper() for n in constraints.plane_nets} or {"GND"}
+    ic_refs = [ref for ref, comp in snapshot.components.items() if len(comp.pads) >= 4]
+    decoupling_pairs: list[tuple[str, str]] = []
+    for ref, comp in snapshot.components.items():
+        if not ref.upper().startswith("C") or len(comp.pads) != 2:
+            continue
+        nets = comp_nets.get(ref, set())
+        has_gnd = any(n.upper() in plane_set or n.upper() == "GND" for n in nets)
+        rail_nets = [n for n in nets if n.upper() not in plane_set and n.upper() != "GND"]
+        if not has_gnd or len(rail_nets) != 1:
+            continue
+        rail = rail_nets[0]
+        for ic in ic_refs:
+            if ic != ref and rail in comp_nets.get(ic, set()):
+                decoupling_pairs.append((ref, ic))
+
+    inductors = sorted(ref for ref in snapshot.components if ref.upper().startswith("L"))
+    inductor_pairs = [
+        (inductors[i], inductors[j])
+        for i in range(len(inductors))
+        for j in range(i + 1, len(inductors))
+    ]
+
+    sep_rules: list[tuple[str, str, float]] = []
+    for rule in constraints.separation_rules:
+        if not isinstance(rule, dict):
+            continue
+        a = rule.get("aggressor") or rule.get("source") or rule.get("a")
+        b = rule.get("victim") or rule.get("target") or rule.get("b")
+        min_d = rule.get("min_distance_mm", 10.0)
+        if a and b and str(a) in snapshot.components and str(b) in snapshot.components:
+            sep_rules.append((str(a), str(b), float(min_d if min_d is not None else 10.0)))
+
+    return _EmcTargets(
+        decoupling_pairs=decoupling_pairs,
+        inductor_pairs=inductor_pairs,
+        separation_rules=sep_rules,
+    )
 
 
 @dataclass(frozen=True)
@@ -80,6 +144,12 @@ def _component_half_extents(
     return w / 2.0, h / 2.0
 
 
+def _hole_diameter_mm(hole: dict[str, Any]) -> float:
+    """Return effective mounting-hole keepout diameter from `diameter_mm`, `pad_mm`, or `drill_mm`."""
+    vals = [float(hole[k]) for k in ("diameter_mm", "pad_mm", "drill_mm") if hole.get(k) is not None]
+    return max(vals) if vals else 3.0
+
+
 def _collect_obstacle_rects(
     snapshot: BoardGeometrySnapshot,
     constraints: BoardConstraints,
@@ -98,9 +168,8 @@ def _collect_obstacle_rects(
     for hole in constraints.board.mounting_holes:
         hx = hole.get("x_mm")
         hy = hole.get("y_mm")
-        hd = hole.get("diameter_mm", 3.0)
         if hx is not None and hy is not None:
-            r = float(hd) / 2.0 + 0.5
+            r = _hole_diameter_mm(hole) / 2.0 + 0.5
             rects.append((float(hx) - r, float(hy) - r, float(hx) + r, float(hy) + r))
     return rects
 
@@ -308,10 +377,9 @@ def find_fixed_constraint_conflicts(
     for idx, hole in enumerate(constraints.board.mounting_holes, start=1):
         raw_x = hole.get("x_mm")
         raw_y = hole.get("y_mm")
-        raw_d = hole.get("diameter_mm", 3.0)
         if raw_x is None or raw_y is None:
             continue
-        fx, fy, fd = float(raw_x), float(raw_y), float(raw_d if raw_d is not None else 3.0)
+        fx, fy, fd = float(raw_x), float(raw_y), _hole_diameter_mm(hole)
         hr = fd / 2.0
         hole_label = str(hole.get("id") or f"MH{idx}")
         if use_poly and outline_poly is not None:
@@ -377,6 +445,7 @@ def _evaluate(
     routing_margin_mm: float = 0.0,
     extents_cache: dict[tuple[str, int], tuple[float, float]] | None = None,
     layers_override: dict[str, int] | None = None,
+    emc_targets: _EmcTargets | None = None,
 ) -> tuple[float, float, int, int]:
     """Evaluate `(cost, hpwl_mm, overlaps, out_of_bounds)` for a placement state."""
     w_mm = constraints.board.width_mm
@@ -507,6 +576,26 @@ def _evaluate(
         1 for ref, lyr in layers.items() if lyr == 2 and ref not in constraints.anchors
     )
 
+    emc_penalty = 0.0
+    if emc_targets is not None:
+        max_cap_dist = float(_POWER_001.get("max_trace_to_cap_mm", 3.0))
+        for c_ref, u_ref in emc_targets.decoupling_pairs:
+            if c_ref in state and u_ref in state:
+                d = math.hypot(state[c_ref][0] - state[u_ref][0], state[c_ref][1] - state[u_ref][1])
+                if d > max_cap_dist:
+                    emc_penalty += 2.0 * decoupling_effective_inductance_nh(d)
+        for l1, l2 in emc_targets.inductor_pairs:
+            if l1 in state and l2 in state:
+                d = math.hypot(state[l1][0] - state[l2][0], state[l1][1] - state[l2][1])
+                emc_penalty += 5.0 * magnetic_field_coupling(d, state[l1][2], state[l2][2])
+        for agg, vic, min_d in emc_targets.separation_rules:
+            if agg in state and vic in state:
+                d = math.hypot(state[agg][0] - state[vic][0], state[agg][1] - state[vic][1])
+                if d < min_d:
+                    emc_penalty += 50.0 * (min_d - d) + 10.0 * electric_field_coupling(
+                        d, min_dist_mm=min_d
+                    )
+
     cost = (
         hpwl
         + 2000.0 * overlap_area
@@ -514,6 +603,7 @@ def _evaluate(
         + 1000.0 * oob_penalty
         + 2.0 * congestion_penalty
         + bottom_penalty
+        + emc_penalty
     )
     return cost, hpwl, overlaps, out_of_bounds
 
@@ -616,6 +706,8 @@ def place_board(
         if allow_bottom_passives and _is_bottom_eligible_passive(ref, comp, constraints)
     }
 
+    emc_targets = _extract_emc_targets(snapshot, constraints)
+
     if not movable:
         _, hpwl, overlaps, oob = _evaluate(
             state,
@@ -625,6 +717,7 @@ def place_board(
             routing_margin_mm=routing_margin_mm,
             extents_cache=extents_cache,
             layers_override=layers_state,
+            emc_targets=emc_targets,
         )
         return PlacementResult(
             placements=_format_placements(state, snapshot, constraints, layers_override=layers_state),
@@ -645,6 +738,7 @@ def place_board(
         routing_margin_mm=routing_margin_mm,
         extents_cache=extents_cache,
         layers_override=layers_state,
+        emc_targets=emc_targets,
     )
     best_state = dict(state)
     best_layers = dict(layers_state)
@@ -699,6 +793,7 @@ def place_board(
             routing_margin_mm=routing_margin_mm,
             extents_cache=extents_cache,
             layers_override=layers_state,
+            emc_targets=emc_targets,
         )
         delta = new_cost - cur_cost
 
@@ -720,6 +815,7 @@ def place_board(
         routing_margin_mm=routing_margin_mm,
         extents_cache=extents_cache,
         layers_override=best_layers,
+        emc_targets=emc_targets,
     )
     return PlacementResult(
         placements=_format_placements(

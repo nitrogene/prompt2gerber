@@ -80,6 +80,7 @@ def write_build_reports(
         "svg_preview": str(p2.svg_preview) if p2.svg_preview else None,
         "pipeline1_sec": pipeline1_sec,
         "stage_timings_sec": p2.stage_timings_sec,
+        "emc_metrics": p2.emc_metrics,
         "bom": bom_rows,
     }
 
@@ -106,6 +107,21 @@ def write_build_reports(
         else ""
     )
 
+    emc = p2.emc_metrics or {}
+    emc_parts: list[str] = []
+    if emc.get("decoupling_pairs_count"):
+        worst = f" ({emc['worst_decoupling_pair']})" if emc.get("worst_decoupling_pair") else ""
+        emc_parts.append(
+            f"max_decoupling={emc['max_decoupling_nh']} nH / {emc['max_decoupling_dist_mm']} mm{worst}"
+        )
+    if emc.get("esd_inline"):
+        bad_esd = [e["esd"] for e in emc["esd_inline"] if not e.get("is_ordered", True)]
+        emc_parts.append("ESD in-line=PASS" if not bad_esd else f"ESD in-line=WARN({','.join(bad_esd)})")
+    if emc.get("smps_loops"):
+        max_loop = max(float(lp["loop_inductance_nh"]) for lp in emc["smps_loops"])
+        emc_parts.append(f"max_smps_loop={max_loop} nH")
+    emc_line = f"- **EMC Metrology:** {', '.join(emc_parts)}\n" if emc_parts else ""
+
     bom_md = "\n".join(
         f"| `{r['ref']}` | {r['value']} | {r['mpn']} | `{r['footprint']}` | {r['role']} |"
         for r in bom_rows
@@ -121,6 +137,7 @@ def write_build_reports(
         f"- **Stitching:** {p2.stitching_vias_added} GND vias\n"
         f"- **Outputs:** {len(p2.gerber_files)} Gerber files, {len(p2.drill_files)} drill file(s)\n"
         f"- **Preview:** `{p2.svg_preview.name if p2.svg_preview else 'skipped'}`\n"
+        f"{emc_line}"
         f"{timings_line}\n"
         "## Bill of Materials (BOM)\n\n"
         "| Ref | Value | MPN | Footprint | Role |\n"

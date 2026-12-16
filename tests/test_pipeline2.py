@@ -1332,3 +1332,99 @@ def test_require_initialized_workspace_suggests_child_projects(tmp_path: Path) -
     res_empty = cli_runner.invoke(app, ["pcb", "build", str(empty_dir)])
     assert res_empty.exit_code == 1
     assert "--init" in res_empty.output
+
+
+def test_pipeline2_restores_best_attempt_when_best_has_zero_overlaps(tmp_path: Path) -> None:
+    """B1 regression: best attempt (overlaps=0, unrouted=2) is restored if retry is worse (unrouted=5)."""
+    from prompt2gerber.kicad.pcb_adapter import DrcReport
+    from prompt2gerber.pipeline2 import run_pipeline2
+
+    ws, _ = scaffold_project(tmp_path / "RollbackPCB", agent="antigravity")
+    pcb_file = ws / "RollbackPCB.kicad_pcb"
+    dsn_file = ws / "routing" / "RollbackPCB.dsn"
+    pcb_file.write_text("(kicad_pcb)", encoding="utf-8")
+
+    fake_snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-15T00:00:00Z",
+        components_count=1,
+        pads_count=2,
+        nets_count=1,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={"R1": ComponentGeometry("R1", "R1", "R_0603", 10.0, 10.0, 0.0, 1, False)},
+        nets={"SIG": [("R1", "1")]},
+    )
+
+    place_calls: list[dict] = []
+
+    def _mock_place_board(**kwargs):
+        seed = kwargs.get("seed", 42)
+        x_val = 11.0 if seed == 42 else 22.0
+        return PlacementResult(
+            placements={"R1": {"x_mm": x_val, "y_mm": 10.0, "rot_deg": 0.0}},
+            hpwl_mm=5.0,
+            overlaps=0,
+            out_of_bounds=0,
+        )
+
+    def _mock_apply_placement(_pcb: Path, placements: dict) -> int:
+        place_calls.append(placements)
+        return 1
+
+    runner_attempt = 0
+
+    class _WorseRetryRunner:
+        def __init__(self, dsn_path: Path, ses_path: Path, **_kwargs) -> None:
+            self.ses_path = ses_path
+
+        def run(self, **_kwargs) -> dict:
+            nonlocal runner_attempt
+            runner_attempt += 1
+            self.ses_path.parent.mkdir(parents=True, exist_ok=True)
+            if runner_attempt == 1:
+                self.ses_path.write_text("(session attempt0)", encoding="utf-8")
+                return {"success": False, "unrouted_items": 2, "violations": 0, "summary": "2 unrouted"}
+            self.ses_path.write_text("(session attempt1)", encoding="utf-8")
+            return {"success": False, "unrouted_items": 5, "violations": 0, "summary": "5 unrouted"}
+
+    imported_ses_contents: list[str] = []
+
+    def _mock_import_ses(pcb_p: Path, ses_p: Path, **_kwargs) -> Path:
+        imported_ses_contents.append(ses_p.read_text(encoding="utf-8"))
+        return pcb_p
+
+    with (
+        patch("prompt2gerber.pipeline2.build_pcb_from_netlist", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.extract_board_geometry", return_value=fake_snapshot),
+        patch("prompt2gerber.pipeline2.place_board", side_effect=_mock_place_board),
+        patch("prompt2gerber.pipeline2.apply_placement", side_effect=_mock_apply_placement),
+        patch("prompt2gerber.pipeline2.export_dsn", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.patch_dsn_file", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.FastRouteRunner", _WorseRetryRunner),
+        patch("prompt2gerber.pipeline2.import_ses", side_effect=_mock_import_ses),
+        patch("prompt2gerber.pipeline2.add_stitching_vias", return_value=0),
+        patch(
+            "prompt2gerber.pipeline2.run_drc",
+            return_value=DrcReport(
+                ok=True, violations_count=0, unconnected_count=0, raw_report_path=ws / "drc.json"
+            ),
+        ),
+        patch("prompt2gerber.pipeline2.export_gerbers_and_previews", return_value=([], [], None)),
+        patch("prompt2gerber.pipeline2.export_assembly_and_step", return_value=(None, None, None)),
+    ):
+        res = run_pipeline2(ws, place_iterations=100, route_passes=2, layout_retries=2)
+
+    assert len(place_calls) == 3
+    assert place_calls[-1]["R1"]["x_mm"] == 11.0
+    assert imported_ses_contents == ["(session attempt0)"]
+    assert res.routing_metrics["unrouted_items"] == 2
+
+
+def test_pcbnew_build_and_plane_scripts_enforce_pads_and_plane_order() -> None:
+    """B2 & B3 regression: unknown pads raise ValueError and `plane_nets[0]` is never re-sorted."""
+    from prompt2gerber.kicad.pcb_adapter import _PCBNEW_BUILD_SCRIPT, _PCBNEW_SES_IMPORT_SCRIPT
+
+    assert "not found on PCB" in _PCBNEW_BUILD_SCRIPT
+    assert "available pads:" in _PCBNEW_BUILD_SCRIPT
+    assert "sorted(plane_nets)" not in _PCBNEW_SES_IMPORT_SCRIPT
+    assert "plane_nets[0]" in _PCBNEW_SES_IMPORT_SCRIPT
+    assert "pcbnew.In2_Cu" in _PCBNEW_SES_IMPORT_SCRIPT

@@ -65,3 +65,112 @@ def test_decoupling_and_inline_metrics() -> None:
     assert ordered is True
     assert detour == pytest.approx(0.0)
     assert violation == pytest.approx(0.0)
+
+
+def test_annealer_enforces_emc_decoupling_inductor_and_separation_rules() -> None:
+    """Annealer `_evaluate` penalizes far decoupling caps, parallel close inductors, and violated separation rules."""
+    from prompt2gerber.engines.placer.annealer import _evaluate, _extract_emc_targets
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    def _pads(n: int) -> list[PadGeometry]:
+        return [PadGeometry(str(i + 1), "", float(i), 0.0, float(i), 0.0, 0.5, 0.5) for i in range(n)]
+
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-15T00:00:00Z",
+        components_count=5,
+        pads_count=14,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 60.0, "height_mm": 40.0},
+        components={
+            "U1": ComponentGeometry("U1", "U1", "SOIC-8", 10.0, 20.0, 0.0, 1, False, pads=_pads(8)),
+            "C1": ComponentGeometry("C1", "C1", "0603", 12.0, 20.0, 0.0, 1, False, pads=_pads(2)),
+            "L1": ComponentGeometry("L1", "L1", "IND", 20.0, 20.0, 0.0, 1, False, pads=_pads(2)),
+            "L2": ComponentGeometry("L2", "L2", "IND", 23.0, 20.0, 0.0, 1, False, pads=_pads(2)),
+            "U_ADC": ComponentGeometry("U_ADC", "U_ADC", "SOIC-8", 50.0, 20.0, 0.0, 1, False, pads=_pads(4)),
+        },
+        nets={
+            "VCC_3V3": [("U1", "1"), ("C1", "1")],
+            "GND": [("U1", "2"), ("C1", "2")],
+        },
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "EmcTest",
+            "board": {"width_mm": 60.0, "height_mm": 40.0, "layers": 2},
+            "plane_nets": ["GND"],
+            "separation_rules": [{"aggressor": "U1", "victim": "U_ADC", "min_distance_mm": 15.0}],
+        }
+    )
+    targets = _extract_emc_targets(snap, constraints)
+    assert targets.decoupling_pairs == [("C1", "U1")]
+    assert targets.inductor_pairs == [("L1", "L2")]
+    assert targets.separation_rules == [("U1", "U_ADC", 15.0)]
+
+    good_state = {
+        "U1": (10.0, 20.0, 0.0),
+        "C1": (12.0, 20.0, 0.0),
+        "L1": (20.0, 20.0, 0.0),
+        "L2": (24.0, 20.0, 90.0),
+        "U_ADC": (50.0, 20.0, 0.0),
+    }
+    bad_state = {
+        "U1": (10.0, 20.0, 0.0),
+        "C1": (30.0, 20.0, 0.0),
+        "L1": (20.0, 20.0, 0.0),
+        "L2": (24.0, 20.0, 0.0),
+        "U_ADC": (14.0, 20.0, 0.0),
+    }
+    good_cost, _, _, _ = _evaluate(good_state, snap, constraints, None, emc_targets=targets)
+    bad_cost, _, _, _ = _evaluate(bad_state, snap, constraints, None, emc_targets=targets)
+    assert bad_cost > good_cost + 500.0
+
+
+def test_compute_post_routing_emc_metrics_reports_decoupling_esd_and_loop() -> None:
+    """Post-routing EMC metrology reports decoupling ESL, ESD in-line order, and SMPS loop."""
+    from prompt2gerber.engines.placer.emc_physics import compute_post_routing_emc_metrics
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    def _pads(n: int) -> list[PadGeometry]:
+        return [PadGeometry(str(i + 1), "", float(i), 0.0, float(i), 0.0, 0.5, 0.5) for i in range(n)]
+
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-16T00:00:00Z",
+        components_count=5,
+        pads_count=16,
+        nets_count=3,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 60.0, "height_mm": 40.0},
+        components={
+            "J1": ComponentGeometry("J1", "USB", "USB_C", 5.0, 20.0, 0.0, 1, True, pads=_pads(4)),
+            "D_ESD1": ComponentGeometry("D_ESD1", "USBLC6", "SOT23", 10.0, 20.0, 0.0, 1, False, pads=_pads(4)),
+            "U1": ComponentGeometry("U1", "MCU", "QFN", 25.0, 20.0, 0.0, 1, False, pads=_pads(8)),
+            "C1": ComponentGeometry("C1", "100nF", "0603", 31.0, 20.0, 0.0, 1, False, pads=_pads(2)),
+            "L1": ComponentGeometry("L1", "4.7uH", "IND", 25.0, 26.0, 0.0, 1, False, pads=_pads(2)),
+        },
+        nets={
+            "USB_DP": [("J1", "1"), ("D_ESD1", "1"), ("U1", "1")],
+            "VCC_3V3": [("U1", "2"), ("C1", "1"), ("L1", "1")],
+            "GND": [("U1", "3"), ("C1", "2")],
+        },
+    )
+    constraints = BoardConstraints.model_validate(
+        {"project": "PostEmc", "board": {"width_mm": 60.0, "height_mm": 40.0, "layers": 2}, "plane_nets": ["GND"]}
+    )
+    metrics = compute_post_routing_emc_metrics(snap, constraints)
+    assert metrics["decoupling_pairs_count"] == 1
+    assert metrics["worst_decoupling_pair"] == "C1->U1"
+    assert metrics["max_decoupling_dist_mm"] == 6.0
+    assert len(metrics["decoupling_over_limit"]) == 1
+    assert len(metrics["esd_inline"]) == 1
+    assert metrics["esd_inline"][0]["is_ordered"] is True
+    assert len(metrics["smps_loops"]) == 1
+    assert metrics["smps_loops"][0]["loop_inductance_nh"] > 0.0

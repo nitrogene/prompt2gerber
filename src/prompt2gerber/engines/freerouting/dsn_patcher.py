@@ -1,4 +1,4 @@
-"""Specctra DSN constraint patcher for FreeRouting (ported from OBD2).
+"""Specctra DSN constraint patcher for FastRoute (ported from OBD2).
 
 KB references: `rules-001` (voltage clearances), `rules-002` (fab minimums), `rules-003` (no 0.20mm clamp on fine-pitch), `rules-005` (via padstacks), `si-002` (diff pairs & no-neckdown), `si-004` (separation rules).
 """

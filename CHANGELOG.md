@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-16
+
+### Added
+- **FastRoute `v0.2.0` with Pinned SHA-256 & Safe Extraction (`fastroute_manager.py`):** Upgraded default FastRoute binary to `v0.2.0` (3-6% faster routing, T-joint connectivity fix), replaced `urlretrieve` with `urlopen(..., timeout=60)`, enforced pinned SHA-256 verification per OS/arch, and added `tarfile(..., filter="data")` + zip path-traversal guards.
+- **EMC Placement & Post-Routing Metrology (`annealer.py`, `emc_physics.py`, `pipeline2.py`, `orchestrator.py`):** Wired `decoupling_effective_inductance_nh` (`power-001` / `power-003`), inductor `magnetic_field_coupling`, and `constraints.separation_rules` (`electric_field_coupling`) into simulated annealing; added `compute_post_routing_emc_metrics()` reporting decoupling ESL, ESD in-line order, and SMPS loop inductance to `build_report.json`, `build_report.md`, and console hints; documented `separation_rules` aggressor/victim guidance in `agent_instructions.md.tmpl`.
+- **Shared KiCad S-Expression Module (`kicad/sexp.py`) & `doctor` `pcbnew` Check:** Extracted `find_balanced_block` / `extract_symbol_block` into `kicad/sexp.py`, added `_check_kicad_python()` (`pcbnew` import check) to `run_doctor()`, and added explicit `encoding="utf-8", errors="replace"` to KiCad `subprocess.run` calls.
+- **MCP Observability & Release/CI E2E Gates:** Added `layout_retries` / `max_time_sec` to `MCP_TOOLS` schemas and `append_build_history()` to MCP build tools; added `src/prompt2gerber/__init__.py` `__version__` verification to `.github/workflows/release.yml` and a scheduled/manual `e2e-kicad` Linux CI job in `.github/workflows/ci.yml`.
+
+### Fixed
+- **Pipeline 2 Retry Rollback Guard (`pipeline2.py`):** Replaced inverted `best_rank[0] != 0` guard with `best_attempt != last_applied_attempt` so a worse retry never corrupts the final PCB/SES.
+- **Strict Pad Assignment (`pcb_adapter.py`):** `_PCBNEW_BUILD_SCRIPT` now raises `ValueError` with available pad numbers when a `netlist.json` component or pin is missing instead of silently dropping connections.
+- **Copper Plane Net Order & 6+ Layer Gerbers (`pcb_adapter.py`):** `_PCBNEW_SES_IMPORT_SCRIPT` uses `plane_nets[0]` (matching `stitcher.py`) instead of `sorted(plane_nets)[0]`, pours `plane_nets[1]` on `In2.Cu` on 4+ layer boards, and `export_gerbers_and_previews()` dynamically exports all inner copper layers (`In1.Cu..In(N-2).Cu`).
+- **FastRoute Timeout & Stale Artifacts (`router.py`):** Unlinks stale `.ses`/`.fastroute.json` files before each run and enforces `timeout_sec` via `threading.Timer` even if stdout stalls.
+- **`pcb_ui.py` Schema & Escaping:** Resolves `manifest.json` package dimensions via `manifest.components[ref].package` (`width_mm`/`length_mm`), emits `diameter_mm` on mounting holes (honored by `annealer.py`/`stitcher.py`), and escapes HTML/script interpolations.
+- **Code & Doc Cleanup:** Removed dead `_write_label_schematic_fallback` and unused `import csv` in embedded scripts, updated legacy `FreeRouting` references to `FastRoute`, and synchronized `review/guidelines.md`, `README.md`, and `TODO.md`.
+
 ## [0.1.11] - 2026-12-14
 
 ### Added

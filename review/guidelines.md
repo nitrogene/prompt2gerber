@@ -41,25 +41,25 @@ Every review **must begin** with this metadata block to guarantee full audit tra
 - Cross-check documentation claims against actual implementation and authoritative references before raising an alert.
 
 ### 2.1 Project Context & Known Constraints
-- **Target Environment & Scope:** `prompt2gerber` is a `uv tool`-installable Python 3.11+ CLI package (Windows-first, KiCad 9/10 `kicad-cli` + `pcbnew` + portable JRE 25 + FreeRouting 2.4.1 JAR). It scaffolds standalone PCB workspaces (`--init <Project> --agent <Agent>`) and compiles `netlist.json` + `constraints.json` into ERC-checked `.kicad_sch` (Pipeline 1) and placed/routed/DRC-checked `.kicad_pcb` + Gerber/Excellon/SVG outputs (Pipeline 2).
+- **Target Environment & Scope:** `prompt2gerber` is a `uv tool`-installable Python 3.11+ CLI package (Windows, macOS, and Linux; KiCad 9/10 `kicad-cli` + `pcbnew` + cached portable native Rust FastRoute CLI). It scaffolds standalone PCB workspaces (`--init <Project> --agent <Agent>`) and compiles `netlist.json` + `constraints.json` into ERC-checked `.kicad_sch` (Pipeline 1) and placed/routed/DRC-checked `.kicad_pcb` + Gerber/Excellon/SVG/PCBA/STEP outputs (Pipeline 2), alongside `kb.py`, `pcb_ui.py`, and `mcp_server.py`.
 - **Core Stack & Architecture:**
   - `src/prompt2gerber/schemas/`: Strict Pydantic v2 contracts (`Netlist`, `BoardConstraints`, `PcbManifest`, `ComponentDefinition`).
-  - `src/prompt2gerber/engines/`: Pure EDA-agnostic algorithms (simulated annealing placer, EMC physics, DSN patcher/metrics, FreeRouting runner, GND stitcher, group rules, analog buck sizing). Must remain free of KiCad/project-specific hardcoding.
-  - `src/prompt2gerber/kicad/`: Isolated KiCad CLI / `pcbnew` / SKiDL adapters (`sch_compiler.py`, `pcb_adapter.py`, `indexer.py`, `discovery.py`).
+  - `src/prompt2gerber/engines/`: Pure EDA-agnostic algorithms (simulated annealing placer, EMC physics, DSN patcher/metrics, FastRoute runner, GND stitcher, group rules, analog buck sizing). Must remain free of KiCad/project-specific hardcoding.
+  - `src/prompt2gerber/kicad/`: Isolated KiCad CLI / `pcbnew` / SKiDL adapters (`sch_compiler.py`, `sch_layout.py`, `pcb_adapter.py`, `indexer.py`, `discovery.py`, `sexp.py`).
   - `src/prompt2gerber/templates/`: Packaged workspace & agent adapter templates (`importlib.resources`).
-- **Current Progress State:** See `TODO.md` and `ROADMAP.md` (Steps 1–6 complete; optional GitHub PR workflow in backlog). All code, docs, and identifiers must be in English (`AGENTS.md`).
+- **Current Progress State:** See `TODO.md` and `CHANGELOG.md` (Steps 1–6 complete; optional backlog items open). All code, docs, and identifiers must be in English (`AGENTS.md`).
 
 ### 2.2 Domain-Specific Audit Axes
 - **Axis 1 — Electrical & EDA Safety / Invariants:** Pydantic validation, group rules, KiCad ERC/DRC accuracy, keepout/mounting-hole/polygon boundary enforcement, and no silent fallbacks that hide broken netlists or overlapping placements.
-- **Axis 2 — Determinism & Solver Quality:** Reproducibility (seeded simulated annealing, `threads=1` for FreeRouting), closed-loop placement/routing guardrails (`overlaps > 0` abort before FreeRouting), and DSN unit/class patching fidelity.
-- **Axis 3 — Toolchain & Cross-Version Compatibility:** KiCad 9/10 discovery, FreeRouting CLI headless flags (`--gui.enabled=false`), O(N) S-expression parsing without regex backtracking, and Windows path/encoding handling (`UTF-8`).
-- **Axis 4 — Packaging, Templates & Agent UX:** `uv tool` editable/wheel packaging (`data/components/`, `templates/`), accurate `AGENTS.md` / `datasheet-extract` instructions, live progress reporting, and `build_history.jsonl` observability.
-- **Axis 5 — Code Quality, Testing & Documentation:** No duplicated logic, shallow helpers, `ruff check src tests` clean, comprehensive `pytest` unit/integration coverage (without polluting repo root), and `TODO.md`/`ROADMAP.md` synchronization.
+- **Axis 2 — Determinism & Solver Quality:** Reproducibility (seeded simulated annealing, adaptive `multi_start` and wall-clock caps for FastRoute), closed-loop placement/routing guardrails (`overlaps > 0` abort before FastRoute), and DSN unit/class patching fidelity.
+- **Axis 3 — Toolchain & Cross-Version Compatibility:** KiCad 9/10 discovery, FastRoute CLI headless flags (`--optimizer-mode=parallel`, `--max-time`, `--diagnose`), O(N) S-expression parsing without regex backtracking, and Windows path/encoding handling (`UTF-8`).
+- **Axis 4 — Packaging, Templates & Agent UX:** `uv tool` editable/wheel packaging (`data/components/`, `data/knowledge/`, `templates/`), accurate `AGENTS.md` / `datasheet-extract` instructions, live progress reporting, and `build_history.jsonl` observability.
+- **Axis 5 — Code Quality, Testing & Documentation:** No duplicated logic, shallow helpers, `ruff check src tests` and `mypy src/prompt2gerber` clean, comprehensive `pytest` unit/integration coverage (without polluting repo root), and `TODO.md`/`CHANGELOG.md` synchronization.
 
 ### 2.3 Known Design Decisions (Do Not Flag)
-- **Single-threaded FreeRouting (`threads=1`):** Intentional to avoid non-determinism and race conditions in FreeRouting's optimizer.
-- **Label-based `.kicad_sch` fallback (`_write_label_schematic_fallback`):** Intentional replacement for `skidl.generate_schematic()`, which hangs on dense nets like `GND`.
-- **Copper plane zones added post-SES (`import_ses`):** Intentional to prevent FreeRouting `NullPointerException (SearchTreeObject.shapeLayer)` on pre-existing inner-layer zones (`layers >= 4`).
+- **Adaptive FastRoute `multi_start` and attempt budget (`pipeline2.py`):** Simple boards start fast (`multi_start=1`, 180 s) and complex boards start at `(2, 240 s)`, escalating to `multi_start=4` and full adaptive time on retries.
+- **Hierarchical block-per-sheet schematics (`write_hierarchical_schematic`):** Intentional replacement for `skidl.generate_schematic()`, which hangs on dense nets like `GND`.
+- **Copper plane zones added post-SES (`import_ses`):** Intentional to prevent autorouter issues on pre-existing inner-layer zones (`layers >= 4`).
 - **No post-annealing legalization move:** Placement optimization stays strictly inside simulated annealing so EMC/cost invariants are not silently broken afterward.
 
 ---

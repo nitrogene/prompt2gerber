@@ -72,7 +72,7 @@ User Prompt
    Pipeline 2: Schematic + constraints.json / manifest.json
                ──► KiCad PCB (.kicad_pcb)
                ──► EMC Simulated Annealing Placer + FastRoute CLI + DSN Metrology + Stitching
-               ──► Gerber / Excellon + DRC + SVG/PNG
+               ──► Gerber / Excellon + DRC + SVG
 ```
 
 ### Key Design Principles

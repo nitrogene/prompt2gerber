@@ -172,7 +172,7 @@ def doctor(
     ),
 ) -> None:
     """Audit local dependencies (Python, skidl, kicad-cli, KiCad libraries, FastRoute)."""
-    results = run_doctor(setup_freerouting=setup)
+    results = run_doctor(setup_fastroute=setup)
     all_ok = all(item.ok for item in results)
 
     if json_output:

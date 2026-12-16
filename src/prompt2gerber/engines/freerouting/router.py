@@ -5,10 +5,12 @@ KB references: `bga-004` (SMD fanout), `bga-005` (GND class skipping guard), `ru
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import re
 import subprocess
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -291,6 +293,9 @@ class FastRouteRunner:
             "summary": "",
         }
 
+        self.ses_path.unlink(missing_ok=True)
+        self.report_path.unlink(missing_ok=True)
+
         proc = subprocess.Popen(
             cmd,
             stdout=subprocess.PIPE,
@@ -300,6 +305,19 @@ class FastRouteRunner:
             errors="replace",
             bufsize=1,
         )
+        timed_out = False
+
+        def _on_timeout() -> None:
+            nonlocal timed_out
+            timed_out = True
+            logger.error("FastRoute timed out after %ss; terminating.", self.timeout_sec)
+            with contextlib.suppress(OSError):
+                proc.kill()
+
+        timer = threading.Timer(self.timeout_sec, _on_timeout) if self.timeout_sec > 0 else None
+        if timer is not None:
+            timer.daemon = True
+            timer.start()
         try:
             assert proc.stdout is not None
             for line in proc.stdout:
@@ -320,14 +338,18 @@ class FastRouteRunner:
                             f"      [Routing] Pass {p_num}/{self.max_passes}: "
                             f"unrouted={unrouted}, violations={viols}, score={score:.1f}"
                         )
-            proc.wait(timeout=self.timeout_sec)
+            proc.wait(timeout=self.timeout_sec if self.timeout_sec > 0 else None)
         except subprocess.TimeoutExpired:
-            logger.error("FastRoute timed out after %ds; terminating.", self.timeout_sec)
-            proc.kill()
+            _on_timeout()
             proc.wait()
+        finally:
+            if timer is not None:
+                timer.cancel()
 
         duration = round(time.time() - start_time, 2)
         metrics["duration_sec"] = duration
+        metrics["timed_out"] = timed_out
+        metrics["returncode"] = proc.returncode
 
         if self.report_path.is_file():
             try:
@@ -351,7 +373,12 @@ class FastRouteRunner:
         if self.ses_path.exists():
             metrics["output_ses_exists"] = True
             metrics["output_ses_size_bytes"] = self.ses_path.stat().st_size
-            if metrics["unrouted_items"] == 0 and metrics["violations"] == 0:
+            if (
+                not timed_out
+                and proc.returncode in (0, None)
+                and metrics["unrouted_items"] == 0
+                and metrics["violations"] == 0
+            ):
                 metrics["success"] = True
                 metrics["summary"] = (
                     f"100% routed with 0 fixable violations "

@@ -7,6 +7,20 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
+from typing import TYPE_CHECKING, Any
+
+from prompt2gerber.kb import get_rule_thresholds
+
+if TYPE_CHECKING:
+    from prompt2gerber.engines.placer.geometry import BoardGeometrySnapshot
+    from prompt2gerber.schemas import BoardConstraints
+
+_POWER_001 = get_rule_thresholds("power-001", {"max_trace_to_cap_mm": 3.0})
+
+_POWER_003 = get_rule_thresholds(
+    "power-003",
+    {"via_inductance_nh": 0.8, "trace_inductance_nh_per_mm": 0.8},
+)
 
 # Vacuum permeability in H/m and converted to nH/mm
 MU_0 = 4.0 * math.pi * 1e-7
@@ -101,12 +115,22 @@ def electric_field_coupling(dist_mm: float, min_dist_mm: float = 1.0) -> float:
 def decoupling_effective_inductance_nh(
     dist_mm: float,
     via_count: int = 2,
-    via_inductance_nh: float = 0.8,
-    trace_inductance_nh_per_mm: float = 0.8,
+    via_inductance_nh: float | None = None,
+    trace_inductance_nh_per_mm: float | None = None,
 ) -> float:
     """Estimate parasitic connection inductance of a decoupling capacitor in nH."""
-    l_trace = trace_inductance_nh_per_mm * max(0.0, dist_mm)
-    l_vias = (via_inductance_nh / max(1, via_count)) * 2.0
+    v_nh = (
+        float(_POWER_003.get("via_inductance_nh", 0.8))
+        if via_inductance_nh is None
+        else via_inductance_nh
+    )
+    t_nh = (
+        float(_POWER_003.get("trace_inductance_nh_per_mm", 0.8))
+        if trace_inductance_nh_per_mm is None
+        else trace_inductance_nh_per_mm
+    )
+    l_trace = t_nh * max(0.0, dist_mm)
+    l_vias = (v_nh / max(1, via_count)) * 2.0
     return round(l_trace + l_vias, 3)
 
 
@@ -124,3 +148,136 @@ def in_line_path_metrics(
     order_violation_mm = max(0.0, d_sp - d_st)
     is_ordered = d_sp <= d_st + 0.5
     return is_ordered, round(detour_mm, 3), round(order_violation_mm, 3)
+
+
+def compute_post_routing_emc_metrics(
+    snapshot: BoardGeometrySnapshot,
+    constraints: BoardConstraints,
+) -> dict[str, Any]:
+    """Compute post-routing EMC metrology (decoupling ESL, ESD in-line, SMPS loops)."""
+    comp_nets: dict[str, set[str]] = {}
+    for net_name, conns in snapshot.nets.items():
+        for ref, _ in conns:
+            comp_nets.setdefault(ref, set()).add(net_name)
+
+    plane_set = {n.upper() for n in constraints.plane_nets} or {"GND"}
+    max_cap_dist = float(_POWER_001.get("max_trace_to_cap_mm", 3.0))
+    ic_refs = [ref for ref, comp in snapshot.components.items() if len(comp.pads) >= 4]
+
+    # 1. Decoupling capacitor effective inductance
+    max_decoupling_nh = 0.0
+    max_decoupling_dist_mm = 0.0
+    worst_pair: str | None = None
+    decoupling_count = 0
+    over_limit: list[dict[str, Any]] = []
+
+    for ref, comp in sorted(snapshot.components.items()):
+        if not ref.upper().startswith("C") or len(comp.pads) != 2:
+            continue
+        nets = comp_nets.get(ref, set())
+        has_gnd = any(n.upper() in plane_set or n.upper() == "GND" for n in nets)
+        rail_nets = [n for n in nets if n.upper() not in plane_set and n.upper() != "GND"]
+        if not has_gnd or len(rail_nets) != 1:
+            continue
+        rail = rail_nets[0]
+        for ic in ic_refs:
+            if ic == ref or rail not in comp_nets.get(ic, set()):
+                continue
+            u_comp = snapshot.components[ic]
+            dist_mm = round(math.hypot(comp.x_mm - u_comp.x_mm, comp.y_mm - u_comp.y_mm), 2)
+            l_nh = decoupling_effective_inductance_nh(dist_mm)
+            decoupling_count += 1
+            pair_name = f"{ref}->{ic}"
+            if l_nh > max_decoupling_nh:
+                max_decoupling_nh = l_nh
+                max_decoupling_dist_mm = dist_mm
+                worst_pair = pair_name
+            if dist_mm > max_cap_dist:
+                over_limit.append({"pair": pair_name, "dist_mm": dist_mm, "inductance_nh": l_nh})
+
+    # 2. In-line ESD / TVS protection topology
+    esd_inline: list[dict[str, Any]] = []
+    conn_refs = [ref for ref in snapshot.components if ref.upper().startswith("J")]
+    for ref, comp in sorted(snapshot.components.items()):
+        tag = f"{ref} {comp.footprint}".upper()
+        if not any(tok in tag for tok in ("ESD", "TVS")):
+            continue
+        for net_name in sorted(comp_nets.get(ref, set())):
+            if net_name.upper() in plane_set or net_name.upper() == "GND":
+                continue
+            j_matches = [j for j in conn_refs if j != ref and net_name in comp_nets.get(j, set())]
+            u_matches = [
+                u
+                for u in ic_refs
+                if u != ref
+                and not u.upper().startswith("J")
+                and not any(tok in f"{u} {snapshot.components[u].footprint}".upper() for tok in ("ESD", "TVS"))
+                and net_name in comp_nets.get(u, set())
+            ]
+            if not j_matches or not u_matches:
+                continue
+            j_comp = snapshot.components[j_matches[0]]
+            u_comp = snapshot.components[u_matches[0]]
+            ordered, detour, violation = in_line_path_metrics(
+                (j_comp.x_mm, j_comp.y_mm),
+                (comp.x_mm, comp.y_mm),
+                (u_comp.x_mm, u_comp.y_mm),
+            )
+            esd_inline.append(
+                {
+                    "esd": ref,
+                    "connector": j_matches[0],
+                    "ic": u_matches[0],
+                    "net": net_name,
+                    "is_ordered": ordered,
+                    "detour_mm": detour,
+                    "order_violation_mm": violation,
+                }
+            )
+
+    # 3. Switching / power inductor loop inductance estimate
+    smps_loops: list[dict[str, Any]] = []
+    for l_ref, l_comp in sorted(snapshot.components.items()):
+        if not l_ref.upper().startswith("L"):
+            continue
+        l_rails = [
+            n for n in comp_nets.get(l_ref, set()) if n.upper() not in plane_set and n.upper() != "GND"
+        ]
+        if not l_rails:
+            continue
+        for u_ref in ic_refs:
+            if not any(r in comp_nets.get(u_ref, set()) for r in l_rails):
+                continue
+            u_comp = snapshot.components[u_ref]
+            caps = [
+                c_ref
+                for c_ref, c_comp in sorted(snapshot.components.items())
+                if c_ref.upper().startswith("C")
+                and len(c_comp.pads) == 2
+                and any(r in comp_nets.get(c_ref, set()) for r in l_rails)
+            ]
+            if not caps:
+                continue
+            c_comp = snapshot.components[caps[0]]
+            l_nh = estimate_loop_inductance_nh(
+                [(c_comp.x_mm, c_comp.y_mm), (u_comp.x_mm, u_comp.y_mm), (l_comp.x_mm, l_comp.y_mm)]
+            )
+            smps_loops.append(
+                {
+                    "ic": u_ref,
+                    "inductor": l_ref,
+                    "cap": caps[0],
+                    "loop_inductance_nh": l_nh,
+                }
+            )
+            break
+
+    return {
+        "decoupling_pairs_count": decoupling_count,
+        "max_decoupling_nh": max_decoupling_nh,
+        "max_decoupling_dist_mm": max_decoupling_dist_mm,
+        "worst_decoupling_pair": worst_pair,
+        "decoupling_over_limit": over_limit,
+        "esd_inline": esd_inline,
+        "smps_loops": smps_loops,
+    }

@@ -101,3 +101,77 @@ def test_macro_ui_load_render_save_and_http_roundtrip(tmp_path: Path) -> None:
     saved_after_unfix = json.loads((ws / "constraints.json").read_text(encoding="utf-8"))
     assert saved_after_unfix["board"]["width_mm"] == 85.0
     assert list(saved_after_unfix["anchors"].keys()) == ["SW1"]
+
+
+def test_pcb_ui_resolves_manifest_package_dimensions_and_hole_diameter(tmp_path: Path) -> None:
+    """I2/M3 regression: manifest package `width_mm`/`length_mm` and `pad_mm` hole keepouts are honored."""
+    from prompt2gerber.engines.placer.annealer import _collect_obstacle_rects
+    from prompt2gerber.engines.placer.geometry import BoardGeometrySnapshot
+    from prompt2gerber.pcb_ui import load_macro_layout_state, render_macro_ui_html
+    from prompt2gerber.schemas import BoardConstraints
+
+    ws = tmp_path / "PkgWs"
+    ws.mkdir()
+    (ws / "netlist.json").write_text(
+        json.dumps(
+            {
+                "project": "Pkg<Test>",
+                "components": {
+                    "U1": {
+                        "symbol": "MCU:RP2040",
+                        "footprint": "Package_DFN_QFN:QFN-56",
+                        "package": "QFN56",
+                    }
+                },
+                "nets": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (ws / "constraints.json").write_text(
+        json.dumps(
+            {
+                "project": "Pkg<Test>",
+                "board": {
+                    "width_mm": 50.0,
+                    "height_mm": 40.0,
+                    "layers": 2,
+                    "mounting_holes": [{"x_mm": 4.0, "y_mm": 4.0, "drill_mm": 3.2, "pad_mm": 6.0}],
+                },
+                "anchors": {"U1": {"x_mm": 25.0, "y_mm": 20.0, "rot_deg": 0.0}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    (ws / "manifest.json").write_text(
+        json.dumps(
+            {
+                "project": "Pkg<Test>",
+                "packages": {"QFN56": {"width_mm": 7.5, "length_mm": 8.2}},
+                "components": {"U1": {"package": "QFN56"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    state = load_macro_layout_state(ws)
+    assert state["anchors"]["U1"]["width_mm"] == 7.5
+    assert state["anchors"]["U1"]["height_mm"] == 8.2
+
+    html_doc = render_macro_ui_html(state)
+    assert "Pkg&lt;Test&gt;" in html_doc
+    assert "diameter_mm: pad" in html_doc
+
+    c = BoardConstraints.model_validate(json.loads((ws / "constraints.json").read_text(encoding="utf-8")))
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-15T00:00:00Z",
+        components_count=0,
+        pads_count=0,
+        nets_count=0,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 50.0, "height_mm": 40.0},
+        components={},
+        nets={},
+    )
+    rects = _collect_obstacle_rects(snap, c)
+    # radius = 6.0 / 2 + 0.5 = 3.5 -> box [0.5, 0.5, 7.5, 7.5]
+    assert rects == [(0.5, 0.5, 7.5, 7.5)]

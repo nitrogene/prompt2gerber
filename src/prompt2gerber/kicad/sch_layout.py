@@ -15,6 +15,12 @@ import textwrap
 import uuid
 from pathlib import Path
 
+from prompt2gerber.kicad.sexp import (
+    extract_symbol_block as _extract_symbol_block,
+)
+from prompt2gerber.kicad.sexp import (
+    find_balanced_block as _find_balanced_block,
+)
 from prompt2gerber.schemas import Netlist
 
 _GRID_MM = 2.54
@@ -55,45 +61,6 @@ _CENTER_ROLES = {
 def _snap(val: float) -> float:
     """Snap coordinate (mm) to KiCad's 2.54 mm schematic grid."""
     return round(round(val / _GRID_MM) * _GRID_MM, 4)
-
-
-def _find_balanced_block(text: str, start_idx: int) -> tuple[str, int]:
-    depth = 0
-    in_string = False
-    escaped = False
-    for idx in range(start_idx, len(text)):
-        ch = text[idx]
-        if in_string:
-            if escaped:
-                escaped = False
-            elif ch == "\\":
-                escaped = True
-            elif ch == '"':
-                in_string = False
-            continue
-        if ch == '"':
-            in_string = True
-        elif ch == "(":
-            depth += 1
-        elif ch == ")":
-            depth -= 1
-            if depth == 0:
-                return text[start_idx : idx + 1], idx + 1
-    raise ValueError("Unbalanced S-expression block in .kicad_sym")
-
-
-def _extract_symbol_block(lib_text: str, symbol_name: str) -> str | None:
-    needle = f'(symbol "{symbol_name}"'
-    pos = 0
-    while True:
-        idx = lib_text.find(needle, pos)
-        if idx == -1:
-            return None
-        next_ch = lib_text[idx + len(needle) : idx + len(needle) + 1]
-        if next_ch in ("", " ", "\n", "\r", "\t"):
-            block, _ = _find_balanced_block(lib_text, idx)
-            return block
-        pos = idx + len(needle)
 
 
 def _extract_pin_positions(symbol_block: str) -> dict[str, tuple[float, float, float]]:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
@@ -11,6 +12,7 @@ from typing import Any, TextIO
 
 from prompt2gerber import __version__
 from prompt2gerber.cli.common import resolve_build_preset
+from prompt2gerber.history import append_build_history
 from prompt2gerber.kb import get_kb_rule, search_kb
 from prompt2gerber.kicad.indexer import (
     get_or_build_kicad_index,
@@ -69,7 +71,25 @@ def _tool_pins(args: dict[str, Any]) -> dict[str, Any]:
 
 def _tool_sch_build(args: dict[str, Any]) -> dict[str, Any]:
     workspace = Path(str(args.get("workspace", ".")))
-    res = run_pipeline1(workspace)
+    t0 = time.monotonic()
+    try:
+        res = run_pipeline1(workspace)
+    except Exception as exc:
+        append_build_history(workspace, "mcp:sch_build", "error", time.monotonic() - t0, error=str(exc))
+        raise
+    append_build_history(
+        workspace,
+        "mcp:sch_build",
+        "ok" if res.erc.ok else "erc_fail",
+        time.monotonic() - t0,
+        details={
+            "erc": {
+                "ok": res.erc.ok,
+                "errors": res.erc.errors_count,
+                "warnings": res.erc.warnings_count,
+            }
+        },
+    )
     return {
         "ok": res.erc.ok,
         "net_file": str(res.net_file),
@@ -93,18 +113,48 @@ def _tool_pcb_build(args: dict[str, Any]) -> dict[str, Any]:
             iterations=args.get("iterations"),
             passes=args.get("passes"),
             layout_retries=args.get("layout_retries"),
+            max_time_sec=args.get("max_time_sec"),
         )
     )
-    res = run_pipeline2(
+    t0 = time.monotonic()
+    try:
+        res = run_pipeline2(
+            workspace,
+            place_iterations=iters,
+            route_passes=passes,
+            layout_retries=retries,
+            fab=str(fab) if fab is not None else None,
+            export_svg=export_svg,
+            multi_start=multi_start,
+            max_time_sec=max_time_sec,
+            max_bend_angle=max_bend_angle,
+        )
+    except Exception as exc:
+        append_build_history(
+            workspace,
+            "mcp:pcb_build",
+            "error",
+            time.monotonic() - t0,
+            details={"iterations": iters, "passes": passes, "layout_retries": retries},
+            error=str(exc),
+        )
+        raise
+    append_build_history(
         workspace,
-        place_iterations=iters,
-        route_passes=passes,
-        layout_retries=retries,
-        fab=str(fab) if fab is not None else None,
-        export_svg=export_svg,
-        multi_start=multi_start,
-        max_time_sec=max_time_sec,
-        max_bend_angle=max_bend_angle,
+        "mcp:pcb_build",
+        "ok" if res.drc.ok else "drc_fail",
+        time.monotonic() - t0,
+        details={
+            "iterations": iters,
+            "passes": passes,
+            "layout_retries": retries,
+            "stage_timings_sec": res.stage_timings_sec,
+            "drc": {
+                "ok": res.drc.ok,
+                "violations": res.drc.violations_count,
+                "unconnected": res.drc.unconnected_count,
+            },
+        },
     )
     return {
         "ok": res.drc.ok,
@@ -134,18 +184,46 @@ def _tool_build(args: dict[str, Any]) -> dict[str, Any]:
         resolve_build_preset(
             iterations=args.get("iterations"),
             passes=args.get("passes"),
+            layout_retries=args.get("layout_retries"),
+            max_time_sec=args.get("max_time_sec"),
         )
     )
-    res = run_full_build(
+    t0 = time.monotonic()
+    try:
+        res = run_full_build(
+            workspace,
+            place_iterations=iters,
+            route_passes=passes,
+            fab=str(fab) if fab is not None else None,
+            layout_retries=retries,
+            export_svg=export_svg,
+            multi_start=multi_start,
+            max_time_sec=max_time_sec,
+            max_bend_angle=max_bend_angle,
+        )
+    except Exception as exc:
+        append_build_history(
+            workspace,
+            "mcp:build",
+            "error",
+            time.monotonic() - t0,
+            details={"iterations": iters, "passes": passes, "layout_retries": retries},
+            error=str(exc),
+        )
+        raise
+    append_build_history(
         workspace,
-        place_iterations=iters,
-        route_passes=passes,
-        fab=str(fab) if fab is not None else None,
-        layout_retries=retries,
-        export_svg=export_svg,
-        multi_start=multi_start,
-        max_time_sec=max_time_sec,
-        max_bend_angle=max_bend_angle,
+        "mcp:build",
+        "ok" if (res.pipeline1.erc.ok and res.pipeline2.drc.ok) else "failed",
+        time.monotonic() - t0,
+        details={
+            "erc_ok": res.pipeline1.erc.ok,
+            "drc_ok": res.pipeline2.drc.ok,
+            "drc_violations": res.pipeline2.drc.violations_count,
+            "drc_unconnected": res.pipeline2.drc.unconnected_count,
+            "pipeline1_sec": res.pipeline1_sec,
+            "stage_timings_sec": res.pipeline2.stage_timings_sec,
+        },
     )
     return {
         "ok": res.pipeline1.erc.ok and res.pipeline2.drc.ok,
@@ -224,6 +302,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "fab": {"type": "string", "enum": ["jlcpcb", "pcbway", "oshpark"]},
                 "iterations": {"type": "integer"},
                 "passes": {"type": "integer"},
+                "layout_retries": {"type": "integer"},
+                "max_time_sec": {"type": "integer"},
             },
         },
     },
@@ -237,6 +317,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "fab": {"type": "string", "enum": ["jlcpcb", "pcbway", "oshpark"]},
                 "iterations": {"type": "integer"},
                 "passes": {"type": "integer"},
+                "layout_retries": {"type": "integer"},
+                "max_time_sec": {"type": "integer"},
             },
         },
     },

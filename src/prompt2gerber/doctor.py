@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.metadata
+import subprocess
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -16,6 +17,7 @@ from prompt2gerber.engines.freerouting.fastroute_manager import (
 from prompt2gerber.kicad.discovery import (
     find_kicad_cli,
     find_kicad_libraries,
+    find_kicad_python,
     get_kicad_version,
 )
 
@@ -83,6 +85,48 @@ def _check_kicad(kicad_cli: Path | None) -> CheckResult:
     )
 
 
+def _check_kicad_python(kicad_cli: Path | None) -> CheckResult:
+    py_path = find_kicad_python(kicad_cli) if kicad_cli is not None else None
+    if py_path is None:
+        return CheckResult(
+            name="kicad-python",
+            ok=False,
+            detail="bundled KiCad Python / pcbnew not found",
+            hint="Ensure KiCad is installed with its Python/pcbnew scripting runtime.",
+        )
+    try:
+        proc = subprocess.run(
+            [str(py_path), "-c", "import pcbnew; print(pcbnew.Version())"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return CheckResult(
+            name="kicad-python",
+            ok=False,
+            detail=f"failed to run {py_path}: {exc}",
+            hint="Verify KiCad Python permissions and installation.",
+        )
+    if proc.returncode != 0:
+        err = (proc.stderr or proc.stdout or "").strip() or f"exit code {proc.returncode}"
+        return CheckResult(
+            name="kicad-python",
+            ok=False,
+            detail=f"pcbnew import failed ({py_path}): {err}",
+            hint="Ensure KiCad's `pcbnew` module is installed and importable.",
+        )
+    ver = (proc.stdout or "").strip() or "ok"
+    return CheckResult(
+        name="kicad-python",
+        ok=True,
+        detail=f"pcbnew {ver} ({py_path})",
+    )
+
+
 def _check_kicad_libraries(kicad_cli: Path | None) -> CheckResult:
     libs = find_kicad_libraries(kicad_cli)
     if libs.symbols_dir and libs.footprints_dir:
@@ -135,13 +179,14 @@ def _check_fastroute(setup_runtime: bool, runtime_dir: Path | None = None) -> Ch
     )
 
 
-def run_doctor(setup_freerouting: bool = False, runtime_dir: Path | None = None) -> list[CheckResult]:
+def run_doctor(setup_fastroute: bool = False, runtime_dir: Path | None = None) -> list[CheckResult]:
     """Audit all external and Python dependencies required by `prompt2gerber`."""
     kicad_cli = find_kicad_cli()
     return [
         _check_python(),
         _check_skidl(),
         _check_kicad(kicad_cli),
+        _check_kicad_python(kicad_cli),
         _check_kicad_libraries(kicad_cli),
-        _check_fastroute(setup_runtime=setup_freerouting, runtime_dir=runtime_dir),
+        _check_fastroute(setup_runtime=setup_fastroute, runtime_dir=runtime_dir),
     ]

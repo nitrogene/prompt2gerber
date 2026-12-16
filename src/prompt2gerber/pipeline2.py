@@ -1,4 +1,4 @@
-"""Pipeline 2 orchestrator: netlist.json + constraints.json -> PCB -> FreeRouting -> Gerber + DRC."""
+"""Pipeline 2 orchestrator: netlist.json + constraints.json -> PCB -> FastRoute -> Gerber + DRC."""
 
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ from prompt2gerber.engines.freerouting.router import (
 )
 from prompt2gerber.engines.placer import PlacementResult, place_board
 from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
+from prompt2gerber.engines.placer.emc_physics import compute_post_routing_emc_metrics
 from prompt2gerber.engines.stitcher import compute_stitching_vias
 from prompt2gerber.fabricators import apply_fabricator_profile, resolve_layer_heights_mm
 from prompt2gerber.kb import get_rule_thresholds
@@ -64,6 +65,7 @@ class Pipeline2Result:
     bom_file: Path | None = None
     step_file: Path | None = None
     stage_timings_sec: dict[str, Any] = field(default_factory=dict)
+    emc_metrics: dict[str, Any] = field(default_factory=dict)
 
 
 def _is_complex_board(
@@ -187,6 +189,7 @@ def run_pipeline2(
     best_rank: tuple[int, int, int] = (999999, 999999, 999999)
     best_ses_bytes: bytes | None = None
     best_attempt = -1
+    last_applied_attempt: int | None = None
 
     movable_count = sum(
         1
@@ -266,6 +269,7 @@ def run_pipeline2(
 
         t_fanout = time.monotonic()
         apply_placement(pcb_file, placement.placements)
+        last_applied_attempt = attempt
 
         placed_snapshot = snapshot_with_placement(snapshot, placement.placements)
         fanout_plan = compute_pre_fanout(placed_snapshot, constraints)
@@ -434,7 +438,7 @@ def run_pipeline2(
         )
     placement = best_placement
     routing_metrics = best_metrics
-    if best_attempt != attempts - 1 and best_rank[0] != 0:
+    if best_attempt != last_applied_attempt:
         apply_placement(pcb_file, placement.placements)
         if best_fanout_plan is not None and (
             best_fanout_plan.stubs or best_fanout_plan.vias or has_pre_fanout
@@ -459,6 +463,18 @@ def run_pipeline2(
     # 4. Compute and inject ground-plane stitching vias (after placement & routing)
     t_stitch = time.monotonic()
     post_snapshot = extract_board_geometry(pcb_file)
+    emc_metrics = compute_post_routing_emc_metrics(post_snapshot, constraints)
+    for over in emc_metrics.get("decoupling_over_limit", [])[:3]:
+        _emit(
+            f"      [Hint] (power-001) Decoupling {over['pair']} distance is {over['dist_mm']}mm "
+            f"({over['inductance_nh']} nH); keep <= 3.0mm where possible."
+        )
+    for esd in emc_metrics.get("esd_inline", []):
+        if not esd.get("is_ordered", True):
+            _emit(
+                f"      [Hint] (if-002) ESD {esd['esd']} on {esd['net']} is off-line "
+                f"(detour={esd['detour_mm']}mm)."
+            )
     vias = compute_stitching_vias(post_snapshot, constraints)
     stitching_vias_added = add_stitching_vias(pcb_file, [asdict(v) for v in vias])
     stitching_sec = round(time.monotonic() - t_stitch, 3)
@@ -535,4 +551,5 @@ def run_pipeline2(
         bom_file=bom_file,
         step_file=step_file,
         stage_timings_sec=stage_timings_sec,
+        emc_metrics=emc_metrics,
     )
