@@ -27,6 +27,7 @@ from prompt2gerber.kicad.discovery import (
     find_kicad_python,
 )
 from prompt2gerber.schemas import BoardConstraints, Netlist
+from prompt2gerber.schemas.component_db import get_builtin_footprints_dir
 
 
 @dataclass(frozen=True)
@@ -916,6 +917,9 @@ def build_pcb_from_netlist(
     fp_dirs = [str(std_fp_dir)]
     if local_footprints_dir and local_footprints_dir.is_dir():
         fp_dirs.insert(0, str(local_footprints_dir))
+    builtin_fp_dir = get_builtin_footprints_dir()
+    if builtin_fp_dir and builtin_fp_dir.is_dir():
+        fp_dirs.append(str(builtin_fp_dir))
 
     pcb_file = Path(pcb_path).resolve()
     pcb_file.parent.mkdir(parents=True, exist_ok=True)

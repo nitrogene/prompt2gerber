@@ -1,0 +1,196 @@
+{
+  "mpn": "AD9226ARSZ",
+  "manufacturer": "Analog Devices",
+  "role": "12-Bit, 65 MSPS (operated at 32 MSPS) Single-Supply Analog-to-Digital Converter",
+  "package": "28-SSOP (5.3x10.2mm, 0.65mm pitch)",
+  "footprint": "Package_SO:SSOP-28_5.3x10.2mm_P0.65mm",
+  "symbol": "Custom_MixedSignal:AD9226ARSZ",
+  "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/AD9226.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "avdd_typ_v": 5.0,
+    "drvdd_min_v": 2.7,
+    "drvdd_max_v": 5.25,
+    "sample_rate_max_msps": 65,
+    "resolution_bits": 12
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "CLK",
+      "type": "input",
+      "description": "Clock Input"
+    },
+    {
+      "number": "2",
+      "name": "BIT12_LSB",
+      "type": "output",
+      "description": "Data Output Bit 12 (LSB)"
+    },
+    {
+      "number": "3",
+      "name": "BIT11",
+      "type": "output",
+      "description": "Data Output Bit 11"
+    },
+    {
+      "number": "4",
+      "name": "BIT10",
+      "type": "output",
+      "description": "Data Output Bit 10"
+    },
+    {
+      "number": "5",
+      "name": "BIT9",
+      "type": "output",
+      "description": "Data Output Bit 9"
+    },
+    {
+      "number": "6",
+      "name": "BIT8",
+      "type": "output",
+      "description": "Data Output Bit 8"
+    },
+    {
+      "number": "7",
+      "name": "BIT7",
+      "type": "output",
+      "description": "Data Output Bit 7"
+    },
+    {
+      "number": "8",
+      "name": "BIT6",
+      "type": "output",
+      "description": "Data Output Bit 6"
+    },
+    {
+      "number": "9",
+      "name": "BIT5",
+      "type": "output",
+      "description": "Data Output Bit 5"
+    },
+    {
+      "number": "10",
+      "name": "BIT4",
+      "type": "output",
+      "description": "Data Output Bit 4"
+    },
+    {
+      "number": "11",
+      "name": "BIT3",
+      "type": "output",
+      "description": "Data Output Bit 3"
+    },
+    {
+      "number": "12",
+      "name": "BIT2",
+      "type": "output",
+      "description": "Data Output Bit 2"
+    },
+    {
+      "number": "13",
+      "name": "BIT1_MSB",
+      "type": "output",
+      "description": "Data Output Bit 1 (MSB)"
+    },
+    {
+      "number": "14",
+      "name": "OTR",
+      "type": "output",
+      "description": "Out-of-Range Indicator"
+    },
+    {
+      "number": "15",
+      "name": "AVDD",
+      "type": "power_in",
+      "description": "5V Analog Supply"
+    },
+    {
+      "number": "16",
+      "name": "AVSS",
+      "type": "passive",
+      "description": "Analog Ground"
+    },
+    {
+      "number": "17",
+      "name": "SENSE",
+      "type": "input",
+      "description": "Reference Mode Select"
+    },
+    {
+      "number": "18",
+      "name": "VREF",
+      "type": "bidirectional",
+      "description": "Voltage Reference I/O"
+    },
+    {
+      "number": "19",
+      "name": "REFCOM",
+      "type": "passive",
+      "description": "Reference Common Ground"
+    },
+    {
+      "number": "20",
+      "name": "CAPB",
+      "type": "passive",
+      "description": "Reference Bottom Decoupling"
+    },
+    {
+      "number": "21",
+      "name": "CAPT",
+      "type": "passive",
+      "description": "Reference Top Decoupling"
+    },
+    {
+      "number": "22",
+      "name": "MODE",
+      "type": "input",
+      "description": "Data Format and DCS Mode Select"
+    },
+    {
+      "number": "23",
+      "name": "VINA",
+      "type": "input",
+      "description": "Analog Input A (+)"
+    },
+    {
+      "number": "24",
+      "name": "VINB",
+      "type": "input",
+      "description": "Analog Input B (-) / CML Bias"
+    },
+    {
+      "number": "25",
+      "name": "AVSS",
+      "type": "passive",
+      "description": "Analog Ground"
+    },
+    {
+      "number": "26",
+      "name": "AVDD",
+      "type": "power_in",
+      "description": "5V Analog Supply"
+    },
+    {
+      "number": "27",
+      "name": "DRVSS",
+      "type": "passive",
+      "description": "Output Driver Ground"
+    },
+    {
+      "number": "28",
+      "name": "DRVDD",
+      "type": "power_in",
+      "description": "Output Driver Supply (3.3V)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Supply AVDD (pins 15, 26) with clean filtered +5V; supply DRVDD (pin 28) with 3.3V for 3.3V FPGA I/O.",
+    "Tie SENSE (pin 17) to VREF (pin 18) for internal 2.0V reference (2 Vpp span); decouple VREF, CAPT, CAPB with 100nF + 10uF to AGND.",
+    "Use input attenuator and anti-aliasing low-pass filter on VINA/VINB with 33 Ohm series isolation resistors."
+  ],
+  "pcb_guidelines": [
+    "Place AD9226 over isolated AGND section connected to main GND at a single star-point resistor adjacent to the ADC.",
+    "Tie AVSS, REFCOM, and DRVSS to AGND directly at the package."
+  ]
+}

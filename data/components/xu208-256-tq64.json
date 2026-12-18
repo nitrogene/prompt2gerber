@@ -1,0 +1,422 @@
+{
+  "mpn": "XU208-256-TQ64",
+  "manufacturer": "XMOS",
+  "role": "8-Core 32-bit xCORE-200 USB 2.0 Audio Controller (256KB SRAM)",
+  "package": "TQFP-64-1EP",
+  "footprint": "Package_QFP:TQFP-64-1EP_10x10mm_P0.5mm_EP5.305x5.305mm_ThermalVias",
+  "symbol": "XMOS:XU208-256-TQ64",
+  "datasheet_url": "https://www.xmos.com/download/XU208-256-TQ64-Datasheet(1.16).pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vdd_core_nom_v": 1.0,
+    "vdd_core_min_v": 0.95,
+    "vdd_core_max_v": 1.05,
+    "vddio_nom_v": 3.3,
+    "usb_vdd33_nom_v": 3.3,
+    "usb_vdd_nom_v": 1.0
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "X0D36",
+      "type": "bidirectional",
+      "description": "Port 1M0 / 8D0 / 16B8"
+    },
+    {
+      "number": "2",
+      "name": "X0D38",
+      "type": "bidirectional",
+      "description": "Port 1O0 / 8D2 / 16B10"
+    },
+    {
+      "number": "3",
+      "name": "VDDIOL",
+      "type": "power_in",
+      "description": "Left I/O bank 3.3V supply"
+    },
+    {
+      "number": "4",
+      "name": "X0D39",
+      "type": "bidirectional",
+      "description": "Port 1P0 / 8D3 / 16B11"
+    },
+    {
+      "number": "5",
+      "name": "X0D40",
+      "type": "bidirectional",
+      "description": "Port 8D4 / 16B12"
+    },
+    {
+      "number": "6",
+      "name": "X0D41",
+      "type": "bidirectional",
+      "description": "Port 8D5 / 16B13"
+    },
+    {
+      "number": "7",
+      "name": "X0D42",
+      "type": "bidirectional",
+      "description": "Port 8D6 / 16B14"
+    },
+    {
+      "number": "8",
+      "name": "X0D43",
+      "type": "bidirectional",
+      "description": "Port 8D7 / 16B15"
+    },
+    {
+      "number": "9",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "1.0V core supply"
+    },
+    {
+      "number": "10",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "1.0V core supply"
+    },
+    {
+      "number": "11",
+      "name": "X0D01",
+      "type": "bidirectional",
+      "description": "Port 1B0 / QSPI_CS_N"
+    },
+    {
+      "number": "12",
+      "name": "X0D10",
+      "type": "bidirectional",
+      "description": "Port 1C0 / QSPI_CLK"
+    },
+    {
+      "number": "13",
+      "name": "VDDIOL",
+      "type": "power_in",
+      "description": "Left I/O bank 3.3V supply"
+    },
+    {
+      "number": "14",
+      "name": "X0D00",
+      "type": "bidirectional",
+      "description": "Port 1A0 / QSPI_IO0"
+    },
+    {
+      "number": "15",
+      "name": "X0D04",
+      "type": "bidirectional",
+      "description": "Port 4A0 / QSPI_IO1"
+    },
+    {
+      "number": "16",
+      "name": "X0D11",
+      "type": "bidirectional",
+      "description": "Port 1D0"
+    },
+    {
+      "number": "17",
+      "name": "X0D05",
+      "type": "bidirectional",
+      "description": "Port 4A1 / QSPI_IO2"
+    },
+    {
+      "number": "18",
+      "name": "X0D06",
+      "type": "bidirectional",
+      "description": "Port 4A2 / QSPI_IO3"
+    },
+    {
+      "number": "19",
+      "name": "X0D07",
+      "type": "bidirectional",
+      "description": "Port 4A3"
+    },
+    {
+      "number": "20",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "1.0V core supply"
+    },
+    {
+      "number": "21",
+      "name": "USB_ID",
+      "type": "input",
+      "description": "USB OTG ID (unused in device mode)"
+    },
+    {
+      "number": "22",
+      "name": "USB_VDD33",
+      "type": "power_in",
+      "description": "USB PHY 3.3V supply"
+    },
+    {
+      "number": "23",
+      "name": "USB_VBUS",
+      "type": "input",
+      "description": "USB VBUS sense input"
+    },
+    {
+      "number": "24",
+      "name": "USB_RTUNE",
+      "type": "passive",
+      "description": "USB PHY impedance calibration (43.2 ohm 1% to GND)"
+    },
+    {
+      "number": "25",
+      "name": "USB_DP",
+      "type": "bidirectional",
+      "description": "USB 2.0 High-Speed D+"
+    },
+    {
+      "number": "26",
+      "name": "USB_DM",
+      "type": "bidirectional",
+      "description": "USB 2.0 High-Speed D-"
+    },
+    {
+      "number": "27",
+      "name": "USB_VDD",
+      "type": "power_in",
+      "description": "USB PHY 1.0V supply"
+    },
+    {
+      "number": "28",
+      "name": "X0D14",
+      "type": "bidirectional",
+      "description": "Port 4B0 / 8B0"
+    },
+    {
+      "number": "29",
+      "name": "X0D15",
+      "type": "bidirectional",
+      "description": "Port 4B1 / 8B1"
+    },
+    {
+      "number": "30",
+      "name": "X0D20",
+      "type": "bidirectional",
+      "description": "Port 4B2 / 8B6"
+    },
+    {
+      "number": "31",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "1.0V core supply"
+    },
+    {
+      "number": "32",
+      "name": "X0D21",
+      "type": "bidirectional",
+      "description": "Port 4B3 / 8B7"
+    },
+    {
+      "number": "33",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "No connect"
+    },
+    {
+      "number": "34",
+      "name": "VDDIOR",
+      "type": "power_in",
+      "description": "Right I/O bank 3.3V supply"
+    },
+    {
+      "number": "35",
+      "name": "X0D16",
+      "type": "bidirectional",
+      "description": "Port 4D0 / 8B2"
+    },
+    {
+      "number": "36",
+      "name": "X0D17",
+      "type": "bidirectional",
+      "description": "Port 4D1 / 8B3"
+    },
+    {
+      "number": "37",
+      "name": "X0D18",
+      "type": "bidirectional",
+      "description": "Port 4D2 / 8B4"
+    },
+    {
+      "number": "38",
+      "name": "X0D19",
+      "type": "bidirectional",
+      "description": "Port 4D3 / 8B5"
+    },
+    {
+      "number": "39",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "1.0V core supply"
+    },
+    {
+      "number": "40",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "1.0V core supply"
+    },
+    {
+      "number": "41",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "1.0V core supply"
+    },
+    {
+      "number": "42",
+      "name": "X0D35",
+      "type": "bidirectional",
+      "description": "Port 1L0"
+    },
+    {
+      "number": "43",
+      "name": "X0D26",
+      "type": "bidirectional",
+      "description": "Port 4E0"
+    },
+    {
+      "number": "44",
+      "name": "VDDIOR",
+      "type": "power_in",
+      "description": "Right I/O bank 3.3V supply"
+    },
+    {
+      "number": "45",
+      "name": "X0D27",
+      "type": "bidirectional",
+      "description": "Port 4E1"
+    },
+    {
+      "number": "46",
+      "name": "X0D32",
+      "type": "bidirectional",
+      "description": "Port 4E2"
+    },
+    {
+      "number": "47",
+      "name": "X0D28",
+      "type": "bidirectional",
+      "description": "Port 4F0"
+    },
+    {
+      "number": "48",
+      "name": "X0D33",
+      "type": "bidirectional",
+      "description": "Port 4E3"
+    },
+    {
+      "number": "49",
+      "name": "X0D29",
+      "type": "bidirectional",
+      "description": "Port 4F1"
+    },
+    {
+      "number": "50",
+      "name": "X0D30",
+      "type": "bidirectional",
+      "description": "Port 4F2"
+    },
+    {
+      "number": "51",
+      "name": "X0D31",
+      "type": "bidirectional",
+      "description": "Port 4F3"
+    },
+    {
+      "number": "52",
+      "name": "PLL_AVDD",
+      "type": "power_in",
+      "description": "PLL analog 1.0V supply (RC filtered from 1.0V)"
+    },
+    {
+      "number": "53",
+      "name": "PLL_AGND",
+      "type": "power_in",
+      "description": "PLL analog ground"
+    },
+    {
+      "number": "54",
+      "name": "OTP_VCC",
+      "type": "power_in",
+      "description": "OTP 3.3V supply"
+    },
+    {
+      "number": "55",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "1.0V core supply"
+    },
+    {
+      "number": "56",
+      "name": "RST_N",
+      "type": "input",
+      "description": "Active-low system reset"
+    },
+    {
+      "number": "57",
+      "name": "CLK",
+      "type": "input",
+      "description": "24 MHz reference clock input"
+    },
+    {
+      "number": "58",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "1.0V core supply"
+    },
+    {
+      "number": "59",
+      "name": "TMS",
+      "type": "input",
+      "description": "JTAG Test Mode Select"
+    },
+    {
+      "number": "60",
+      "name": "TCK",
+      "type": "input",
+      "description": "JTAG Test Clock"
+    },
+    {
+      "number": "61",
+      "name": "TDI",
+      "type": "input",
+      "description": "JTAG Test Data In"
+    },
+    {
+      "number": "62",
+      "name": "TDO",
+      "type": "output",
+      "description": "JTAG Test Data Out"
+    },
+    {
+      "number": "63",
+      "name": "X0D37",
+      "type": "bidirectional",
+      "description": "Port 1N0"
+    },
+    {
+      "number": "64",
+      "name": "NC_64",
+      "type": "no_connect",
+      "description": "Reserved / No connect"
+    },
+    {
+      "number": "65",
+      "name": "EP",
+      "type": "power_in",
+      "description": "Exposed thermal/ground paddle (GND)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Connect USB_RTUNE (pin 24) to GND via a 43.2 ohm 1% precision resistor.",
+    "Use external QSPI flash (W25Q128JVS or W25Q16JVSS) on X0D01 (CS_N with 10k pull-up), X0D10 (CLK), X0D00/X0D04/X0D05/X0D06 (IO0-IO3).",
+    "Supply 3.3V to VDDIOL, VDDIOR, USB_VDD33, and OTP_VCC; supply 1.0V to VDD, USB_VDD, and RC-filtered (4.7 ohm + 100nF) PLL_AVDD.",
+    "Ensure 3.3V I/O rail ramps before 1.0V core rail and hold RST_N low via RC delay or supervisor until rails stabilize.",
+    "Provide a dedicated 24 MHz CMOS oscillator to CLK (pin 57) and a separate 24.576 MHz audio master clock oscillator to DAC/XMOS I2S clock."
+  ],
+  "pcb_guidelines": [
+    "Place 43.2 ohm USB_RTUNE resistor as close as possible to pin 24 with direct GND return.",
+    "Place 100nF ceramic decoupling capacitors at every VDD, VDDIOL, VDDIOR, USB_VDD, USB_VDD33, and PLL_AVDD pin.",
+    "Solder exposed thermal pad (pin 65) to solid GND plane with thermal via array."
+  ]
+}

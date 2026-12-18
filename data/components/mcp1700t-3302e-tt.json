@@ -1,0 +1,42 @@
+{
+  "mpn": "MCP1700T-3302E/TT",
+  "manufacturer": "Microchip Technology",
+  "role": "250 mA Low Quiescent Current 3.3V LDO Linear Regulator",
+  "package": "SOT-23-3",
+  "footprint": "Package_TO_SOT_SMD:SOT-23",
+  "symbol": "Regulator_Linear:MCP1700x-330xxTT",
+  "datasheet_url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vout_v": 3.3,
+    "vin_min_v": 2.3,
+    "vin_max_v": 6.0,
+    "iout_max_a": 0.25,
+    "dropout_v": 0.178,
+    "iq_typ_ua": 1.6
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "2",
+      "name": "VO",
+      "type": "power_out"
+    },
+    {
+      "number": "3",
+      "name": "VI",
+      "type": "power_in"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place a 1.0 uF ceramic (X5R/X7R) input capacitor close to VI (pin 3) and GND (pin 1).",
+    "Place a 1.0 uF ceramic (X5R/X7R) output capacitor close to VO (pin 2) and GND (pin 1) for LDO loop stability."
+  ],
+  "pcb_guidelines": [
+    "Keep input and output 1 uF ceramic capacitors directly adjacent to the SOT-23 pads with short return paths to GND."
+  ]
+}

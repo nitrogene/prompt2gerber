@@ -47,19 +47,29 @@ class ComponentDefinition(BaseModel):
     pcb_guidelines: list[str] = Field(default_factory=list)
 
 
-def get_builtin_components_dir() -> Path | None:
-    """Locate `data/components/` from repo root or packaged wheel resources."""
-    repo_candidate = Path(__file__).resolve().parents[3] / "data" / "components"
+def _get_builtin_data_subdir(name: str) -> Path | None:
+    """Locate `data/<name>/` from repo root or packaged wheel resources."""
+    repo_candidate = Path(__file__).resolve().parents[3] / "data" / name
     if repo_candidate.is_dir():
         return repo_candidate
 
     try:
-        pkg_candidate = Path(str(importlib.resources.files("prompt2gerber") / "data" / "components"))
+        pkg_candidate = Path(str(importlib.resources.files("prompt2gerber") / "data" / name))
         if pkg_candidate.is_dir():
             return pkg_candidate
     except (ModuleNotFoundError, TypeError):
         pass
     return None
+
+
+def get_builtin_components_dir() -> Path | None:
+    """Locate `data/components/` from repo root or packaged wheel resources."""
+    return _get_builtin_data_subdir("components")
+
+
+def get_builtin_footprints_dir() -> Path | None:
+    """Locate `data/footprints/` from repo root or packaged wheel resources."""
+    return _get_builtin_data_subdir("footprints")
 
 
 def get_cached_components_dir() -> Path:
