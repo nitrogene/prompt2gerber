@@ -827,6 +827,17 @@ def test_find_fixed_constraint_conflicts_checks_anchor_pad_edge_clearance() -> N
     )
     assert find_fixed_constraint_conflicts(snapshot, flush_ok) == []
 
+    flush_outside = BoardConstraints.model_validate(
+        {
+            "project": "EdgeDemo",
+            "board": {"width_mm": 50.0, "height_mm": 40.0, "layers": 2, "edge_clearance_mm": 0.6},
+            "anchors": {"U4": {"x_mm": 10.0, "y_mm": 0.2, "rot_deg": 0.0, "edge_flush": "top"}},
+        }
+    )
+    assert any(
+        "outside board outline" in c for c in find_fixed_constraint_conflicts(snapshot, flush_outside)
+    )
+
 
 def test_evaluate_catches_long_polygon_edge_crossing_box() -> None:
     """`_evaluate` flags `out_of_bounds` when a long polygon edge crosses a component box."""

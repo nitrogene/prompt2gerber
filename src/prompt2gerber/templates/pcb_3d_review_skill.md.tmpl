@@ -36,7 +36,10 @@ Open each PNG with your file/image viewer (`read_file`) and inspect all four ang
 5. **Silkscreen & Polarity Markings:**
    - Confirm reference designators (`U1`, `J1`, `D1`), pin-1 dots, and polarity/switch labels are legible and not clipped over copper pads or vias.
 
-## 3. Action on Findings
+## 3. Reporting Findings (Read-Only)
 
-- If you spot a mechanical or orientation defect, fix `constraints.json` (e.g., `rotation_deg`, `anchors`, `edge_flush`, `side`) or `netlist.json`, re-run `prompt2gerber pcb build .`, and re-inspect the updated renders.
-- Summarize your 3D visual check (pass/findings) alongside `fab/reports/build_report.md` when requesting final human sign-off.
+- **Do not** automatically edit files or re-run `pcb build` on your own from visual inspection.
+- Summarize your 3D visual check (pass/findings per checklist item) alongside `fab/reports/build_report.md` and ask the user to either sign off for fabrication or choose one of:
+  1. **Fix manually** (in KiCad or `prompt2gerber pcb ui .`),
+  2. **Update pipeline inputs** (`constraints.json` / `netlist.json` / `libs/footprints/`) and re-run `prompt2gerber pcb build .` (recommended — preserves all deterministic pipeline rules and DRC guarantees), or
+  3. **Request a surgical post-pipeline edit** (explicitly noting that manual edits bypass pipeline constraints and will be overwritten by the next `pcb build`).

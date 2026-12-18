@@ -527,8 +527,7 @@ def find_fixed_constraint_conflicts(
         if "mountinghole" in comp.footprint.lower() or not comp.pads:
             continue
         anchor = constraints.anchors.get(ref)
-        if anchor is not None and anchor.edge_flush:
-            continue
+        is_edge_flush = bool(anchor is not None and anchor.edge_flush)
         cx = anchor.x_mm if anchor is not None else comp.x_mm
         cy = anchor.y_mm if anchor is not None else comp.y_mm
         rot = anchor.rot_deg if anchor is not None else comp.rotation
@@ -536,6 +535,19 @@ def find_fixed_constraint_conflicts(
         for pad in comp.pads:
             dx, dy = rotate_vector(pad.dx_0_mm, pad.dy_0_mm, rot)
             px, py = cx + dx, cy + dy
+            if is_edge_flush:
+                outside = (
+                    not point_in_polygon(px, py, outline_poly)
+                    if (use_poly and outline_poly is not None)
+                    else (px < -1e-4 or py < -1e-4 or px > w_mm + 1e-4 or py > h_mm + 1e-4)
+                )
+                if outside:
+                    conflicts.append(
+                        f"edge_flush anchor '{ref}' has pad '{pad.number}' outside board outline "
+                        f"({px:.2f}, {py:.2f})"
+                    )
+                    break
+                continue
             pw_h = (pad.height_mm if swap_axes else pad.width_mm) / 2.0
             ph_h = (pad.width_mm if swap_axes else pad.height_mm) / 2.0
             if use_poly and outline_poly is not None:
