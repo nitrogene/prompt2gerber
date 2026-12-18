@@ -257,6 +257,20 @@ def _tool_kb_show(args: dict[str, Any]) -> dict[str, Any]:
     return entry
 
 
+def _tool_pcb_inspect(args: dict[str, Any]) -> dict[str, Any]:
+    from prompt2gerber.pcb_inspect import inspect_pcb_workspace
+
+    workspace = Path(args.get("workspace", "."))
+    return inspect_pcb_workspace(
+        workspace,
+        ref=str(args["ref"]).strip() if args.get("ref") else None,
+        x_mm=float(args["x_mm"]) if args.get("x_mm") is not None else None,
+        y_mm=float(args["y_mm"]) if args.get("y_mm") is not None else None,
+        radius_mm=float(args.get("radius_mm", 2.5)),
+        include_drc=bool(args.get("drc", False)),
+    )
+
+
 MCP_TOOLS: list[dict[str, Any]] = [
     {
         "name": "search",
@@ -299,7 +313,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "workspace": {"type": "string"},
-                "fab": {"type": "string", "enum": ["jlcpcb", "pcbway", "oshpark"]},
+                "fab": {"type": "string", "enum": ["jlcpcb", "jlcpcb-hdi", "pcbway", "oshpark"]},
                 "iterations": {"type": "integer"},
                 "passes": {"type": "integer"},
                 "layout_retries": {"type": "integer"},
@@ -314,7 +328,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "workspace": {"type": "string"},
-                "fab": {"type": "string", "enum": ["jlcpcb", "pcbway", "oshpark"]},
+                "fab": {"type": "string", "enum": ["jlcpcb", "jlcpcb-hdi", "pcbway", "oshpark"]},
                 "iterations": {"type": "integer"},
                 "passes": {"type": "integer"},
                 "layout_retries": {"type": "integer"},
@@ -345,6 +359,21 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "required": ["rule_id"],
         },
     },
+    {
+        "name": "pcb_inspect",
+        "description": "Inspect local pads, vias, tracks, and DRC findings in a `.kicad_pcb` region (replaces ad-hoc pcbnew scripts).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workspace": {"type": "string"},
+                "ref": {"type": "string"},
+                "x_mm": {"type": "number"},
+                "y_mm": {"type": "number"},
+                "radius_mm": {"type": "number"},
+                "drc": {"type": "boolean"},
+            },
+        },
+    },
 ]
 
 _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
@@ -355,6 +384,7 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "build": _tool_build,
     "kb_search": _tool_kb_search,
     "kb_show": _tool_kb_show,
+    "pcb_inspect": _tool_pcb_inspect,
 }
 
 

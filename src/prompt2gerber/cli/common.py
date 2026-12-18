@@ -74,3 +74,9 @@ def print_full_build_summary(res: FullBuildResult) -> None:
     typer.echo(f"Report    : {res.report_md}")
     if res.bringup_md is not None:
         typer.echo(f"Bring-Up  : {res.bringup_md}")
+    if res.pipeline2.render_3d_files:
+        names = ", ".join(p.name for p in res.pipeline2.render_3d_files)
+        typer.echo(f"3D Renders: {names} (in fab/reports/)")
+        typer.echo(
+            "Tip       : Inspect the 3D renders (or run skill pcb-3d-review) before fabrication."
+        )

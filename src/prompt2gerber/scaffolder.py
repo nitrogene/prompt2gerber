@@ -176,6 +176,8 @@ def _write_agent_tooling(project_root: Path, project_name: str, adapter: AgentAd
     skill_rel_path = f"{adapter.skills_dir}/datasheet-extract/SKILL.md"
     review_skill_dir = f"{adapter.skills_dir}/review"
     review_skill_rel_path = f"{review_skill_dir}/SKILL.md"
+    pcb_3d_review_skill_dir = f"{adapter.skills_dir}/pcb-3d-review"
+    pcb_3d_review_skill_rel_path = f"{pcb_3d_review_skill_dir}/SKILL.md"
 
     agent_file = project_root / adapter.relative_path
     agent_file.parent.mkdir(parents=True, exist_ok=True)
@@ -184,6 +186,7 @@ def _write_agent_tooling(project_root: Path, project_name: str, adapter: AgentAd
         agent_name=adapter.name,
         skill_rel_path=skill_rel_path,
         review_skill_rel_path=review_skill_rel_path,
+        pcb_3d_review_skill_rel_path=pcb_3d_review_skill_rel_path,
     )
     agent_file.write_text(f"{adapter.frontmatter}{rendered}", encoding="utf-8")
 
@@ -191,6 +194,13 @@ def _write_agent_tooling(project_root: Path, project_name: str, adapter: AgentAd
     skill_file.parent.mkdir(parents=True, exist_ok=True)
     skill_file.write_text(
         _load_template("datasheet_extract_skill.md.tmpl").format(project_name=project_name),
+        encoding="utf-8",
+    )
+
+    pcb_3d_skill_file = project_root / pcb_3d_review_skill_rel_path
+    pcb_3d_skill_file.parent.mkdir(parents=True, exist_ok=True)
+    pcb_3d_skill_file.write_text(
+        _load_template("pcb_3d_review_skill.md.tmpl").format(project_name=project_name),
         encoding="utf-8",
     )
 

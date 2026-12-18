@@ -1,0 +1,121 @@
+"""Tests for `prompt2gerber.pcb_inspect` and `prompt2gerber pcb inspect`."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+from typer.testing import CliRunner
+
+from prompt2gerber.cli import app
+from prompt2gerber.engines.placer.geometry import (
+    BoardGeometrySnapshot,
+    ComponentGeometry,
+    PadGeometry,
+)
+from prompt2gerber.pcb_inspect import inspect_pcb_workspace, inspect_snapshot_region
+from prompt2gerber.scaffolder import scaffold_project
+
+
+def _sample_snapshot() -> BoardGeometrySnapshot:
+    return BoardGeometrySnapshot(
+        extracted_at="2026-12-18T00:00:00Z",
+        components_count=2,
+        pads_count=2,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 50.0, "height_mm": 40.0},
+        components={
+            "U2": ComponentGeometry(
+                designator="U2",
+                primitive_id="U2",
+                footprint="BGA-285",
+                x_mm=15.0,
+                y_mm=50.0,
+                rotation=0.0,
+                layer=1,
+                locked=False,
+                pads=[PadGeometry("N6", "VCC_2V5", 14.45, 51.2, -0.55, 1.2, 0.25, 0.25)],
+                courtyard_w_mm=10.0,
+                courtyard_h_mm=10.0,
+            ),
+            "R1": ComponentGeometry(
+                designator="R1",
+                primitive_id="R1",
+                footprint="0603",
+                x_mm=40.0,
+                y_mm=10.0,
+                rotation=0.0,
+                layer=1,
+                locked=False,
+                pads=[PadGeometry("1", "SIG_A", 39.2, 10.0, -0.8, 0.0, 0.8, 0.9)],
+                courtyard_w_mm=2.5,
+                courtyard_h_mm=1.5,
+            ),
+        },
+        nets={"VCC_2V5": [("U2", "N6")], "SIG_A": [("R1", "1")]},
+        routed_tracks=[
+            [14.0, 51.0, 16.0, 51.0, 0.15, "VCC_2V5"],
+            [39.0, 10.0, 42.0, 10.0, 0.20, "SIG_A"],
+        ],
+        routed_vias=[
+            [14.6, 51.1, 0.25, "VCC_2V5"],
+            [40.0, 10.0, 0.45, "GND"],
+        ],
+    )
+
+
+def test_inspect_snapshot_region_filters_by_radius() -> None:
+    snap = _sample_snapshot()
+    region = inspect_snapshot_region(snap, x_mm=14.45, y_mm=51.2, radius_mm=1.5)
+    assert [p["ref"] for p in region["pads"]] == ["U2"]
+    assert region["pads"][0]["pad"] == "N6"
+    assert [v["net"] for v in region["vias"]] == ["VCC_2V5"]
+    assert [t["net"] for t in region["tracks"]] == ["VCC_2V5"]
+
+
+def test_inspect_pcb_workspace_and_cli_drc(tmp_path: Path) -> None:
+    ws, _ = scaffold_project(tmp_path / "InspectProj", agent="antigravity")
+    (ws / "InspectProj.kicad_pcb").write_text("(kicad_pcb)", encoding="utf-8")
+    drc_path = ws / "fab" / "reports" / "drc.json"
+    drc_path.parent.mkdir(parents=True, exist_ok=True)
+    drc_path.write_text(
+        json.dumps(
+            {
+                "violations": [
+                    {
+                        "type": "clearance",
+                        "severity": "error",
+                        "description": "Clearance violation",
+                        "items": [{"description": "Via [VCC_2V5]", "pos": {"x": 14.5, "y": 51.1}}],
+                    }
+                ],
+                "unconnected_items": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    snap = _sample_snapshot()
+    with patch("prompt2gerber.pcb_inspect.extract_board_geometry", return_value=snap):
+        report = inspect_pcb_workspace(ws, ref="U2", radius_mm=2.0, include_drc=True)
+        assert report["component"]["ref"] == "U2"
+        assert len(report["region"]["pads"]) == 1
+        assert report["drc"]["violations_total"] == 1
+        assert report["drc"]["violations"][0]["nearby"]["vias"][0]["net"] == "VCC_2V5"
+
+        runner = CliRunner()
+        res = runner.invoke(app, ["pcb", "inspect", str(ws), "--drc"])
+        assert res.exit_code == 0, res.output
+        parsed = json.loads(res.output)
+        assert parsed["drc"]["violations_total"] == 1
+
+
+def test_pcbnew_build_script_emits_npth_mounting_holes() -> None:
+    """`_PCBNEW_BUILD_SCRIPT` drills NPTH footprints for `board.mounting_holes`."""
+    from prompt2gerber.kicad import pcb_adapter
+
+    script = pcb_adapter._PCBNEW_BUILD_SCRIPT
+    assert "PAD_ATTRIB_NPTH" in script
+    assert 'board_cfg.get("mounting_holes")' in script
+    assert "SetExcludedFromBOM(True)" in script

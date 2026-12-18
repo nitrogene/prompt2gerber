@@ -40,6 +40,18 @@ FABRICATOR_PROFILES: dict[str, FabricatorProfile] = {
         min_annular_ring_mm=0.075,
         min_edge_clearance_mm=0.30,
     ),
+    "jlcpcb-hdi": FabricatorProfile(
+        name="jlcpcb-hdi",
+        display_name="JLCPCB 6L+ HDI",
+        min_track_width_mm=0.09,
+        min_clearance_mm=0.09,
+        min_via_drill_mm=0.15,
+        min_via_diameter_mm=0.25,
+        min_annular_ring_mm=0.05,
+        min_edge_clearance_mm=0.30,
+        default_track_width_mm=0.15,
+        default_clearance_mm=0.15,
+    ),
     "pcbway": FabricatorProfile(
         name="pcbway",
         display_name="PCBWay",

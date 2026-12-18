@@ -99,7 +99,7 @@ def main(
         str | None,
         typer.Option(
             "--fab",
-            help="Target PCB fabricator profile (jlcpcb, pcbway, oshpark).",
+            help="Target PCB fabricator profile (jlcpcb, jlcpcb-hdi, pcbway, oshpark).",
         ),
     ] = None,
 ) -> None:
@@ -204,7 +204,7 @@ def build(
     ] = None,
     fab: Annotated[
         str | None,
-        typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
+        typer.Option("--fab", help="Override fabricator profile (jlcpcb, jlcpcb-hdi, pcbway, oshpark)."),
     ] = None,
     max_time: Annotated[
         int | None,

@@ -21,6 +21,11 @@ def test_get_fabricator_profile_and_unknown() -> None:
     assert jlcpcb.name == "jlcpcb"
     assert jlcpcb.min_track_width_mm == pytest.approx(0.127)
 
+    jlcpcb_hdi = get_fabricator_profile("jlcpcb-hdi")
+    assert jlcpcb_hdi.min_track_width_mm == pytest.approx(0.09)
+    assert jlcpcb_hdi.min_via_drill_mm == pytest.approx(0.15)
+    assert jlcpcb_hdi.min_via_diameter_mm == pytest.approx(0.25)
+
     pcbway = get_fabricator_profile("pcbway")
     assert pcbway.min_clearance_mm == pytest.approx(0.15)
 

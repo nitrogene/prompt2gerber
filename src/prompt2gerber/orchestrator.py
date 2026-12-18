@@ -78,6 +78,7 @@ def write_build_reports(
         "bom_file": str(p2.bom_file) if p2.bom_file else None,
         "step_file": str(p2.step_file) if p2.step_file else None,
         "svg_preview": str(p2.svg_preview) if p2.svg_preview else None,
+        "render_3d_files": [str(p) for p in p2.render_3d_files],
         "pipeline1_sec": pipeline1_sec,
         "stage_timings_sec": p2.stage_timings_sec,
         "emc_metrics": p2.emc_metrics,
@@ -137,7 +138,12 @@ def write_build_reports(
         f"- **Stitching:** {p2.stitching_vias_added} GND vias\n"
         f"- **Outputs:** {len(p2.gerber_files)} Gerber files, {len(p2.drill_files)} drill file(s)\n"
         f"- **Preview:** `{p2.svg_preview.name if p2.svg_preview else 'skipped'}`\n"
-        f"{emc_line}"
+        + (
+            f"- **3D Renders:** {', '.join(f'`{p.name}`' for p in p2.render_3d_files)}\n"
+            if p2.render_3d_files
+            else ""
+        )
+        + f"{emc_line}"
         f"{timings_line}\n"
         "## Bill of Materials (BOM)\n\n"
         "| Ref | Value | MPN | Footprint | Role |\n"

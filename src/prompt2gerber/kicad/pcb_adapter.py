@@ -278,6 +278,49 @@ for net_spec in nets_cfg:
         for pad in matched:
             pad.SetNet(net_item)
 
+# Add NPTH mounting holes declared in constraints.board.mounting_holes
+# (skip if an explicit MountingHole component footprint already exists at that coordinate)
+existing_fp_coords = [
+    (pcbnew.ToMM(fp.GetPosition().x), pcbnew.ToMM(fp.GetPosition().y))
+    for fp in board.GetFootprints()
+]
+for mh_idx, mh in enumerate(board_cfg.get("mounting_holes") or []):
+    if not isinstance(mh, dict):
+        continue
+    mh_x = mh.get("x_mm")
+    mh_y = mh.get("y_mm")
+    if mh_x is None or mh_y is None:
+        continue
+    mh_x_f = float(mh_x)
+    mh_y_f = float(mh_y)
+    if any(abs(ex - mh_x_f) <= 0.5 and abs(ey - mh_y_f) <= 0.5 for ex, ey in existing_fp_coords):
+        continue
+    drill_mm = float(
+        mh.get("drill_mm")
+        or mh.get("diameter_mm")
+        or (float(mh["radius_mm"]) * 2.0 if mh.get("radius_mm") is not None else 3.2)
+    )
+    mh_fp = pcbnew.FOOTPRINT(board)
+    mh_fp.SetReference(f"MH{mh_idx + 1}")
+    mh_fp.SetValue(f"MountingHole_{drill_mm:g}mm")
+    mh_fp.Reference().SetVisible(False)
+    mh_fp.Value().SetVisible(False)
+    mh_fp.SetLocked(True)
+    if hasattr(mh_fp, "SetExcludedFromBOM"):
+        mh_fp.SetExcludedFromBOM(True)
+    if hasattr(mh_fp, "SetExcludedFromPosFiles"):
+        mh_fp.SetExcludedFromPosFiles(True)
+    mh_pad = pcbnew.PAD(mh_fp)
+    mh_pad.SetAttribute(pcbnew.PAD_ATTRIB_NPTH)
+    mh_pad.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
+    mh_pad.SetLayerSet(pcbnew.LSET.AllCuMask())
+    drill_iu = pcbnew.FromMM(drill_mm)
+    mh_pad.SetDrillSize(pcbnew.VECTOR2I(drill_iu, drill_iu))
+    mh_pad.SetSize(pcbnew.VECTOR2I(drill_iu, drill_iu))
+    mh_fp.Add(mh_pad)
+    board.Add(mh_fp)
+    mh_fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(mh_x_f), pcbnew.FromMM(mh_y_f)))
+
 # Copper plane zones are added after Specctra SES import so FastRoute
 # does not crash on pre-existing inner-layer zones (SearchTreeObject.shapeLayer).
 pcbnew.SaveBoard(pcb_path, board)
@@ -1400,6 +1443,64 @@ def export_assembly_and_step(
     return out_cpl, bom_csv, out_step
 
 
+def render_3d_views(
+    pcb_path: Path,
+    reports_dir: Path,
+    width: int = 1200,
+    height: int = 800,
+    quality: str = "basic",
+) -> list[Path]:
+    """Render top, bottom, and isometric 3D PNG views via `kicad-cli pcb render` (best-effort)."""
+    kicad_cli, _, _ = _require_kicad_tools()
+    pcb_file = Path(pcb_path).resolve()
+    r_dir = Path(reports_dir).resolve()
+    r_dir.mkdir(parents=True, exist_ok=True)
+
+    views: list[tuple[str, list[str]]] = [
+        ("render_top.png", ["--side", "top"]),
+        ("render_bottom.png", ["--side", "bottom"]),
+        ("render_iso_front.png", ["--side", "top", "--rotate", "-45,0,35", "--perspective"]),
+        ("render_iso_back.png", ["--side", "bottom", "--rotate", "-45,0,-145", "--perspective"]),
+    ]
+
+    rendered: list[Path] = []
+    for filename, view_args in views:
+        out_path = r_dir / filename
+        cmd = [
+            str(kicad_cli),
+            "pcb",
+            "render",
+            "--output",
+            str(out_path),
+            "--width",
+            str(width),
+            "--height",
+            str(height),
+            "--background",
+            "opaque",
+            "--use-board-stackup-colors",
+            "--quality",
+            quality,
+            *view_args,
+            str(pcb_file),
+        ]
+        try:
+            proc = subprocess.run(
+                cmd,
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=60,
+            )
+            if proc.returncode == 0 and out_path.is_file():
+                rendered.append(out_path)
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return rendered
+
+
 __all__ = [
     "DrcReport",
     "add_stitching_vias",
@@ -1413,6 +1514,7 @@ __all__ = [
     "parse_drc_repair_targets",
     "parse_drc_reroute_nets",
     "polish_board_dfm",
+    "render_3d_views",
     "repair_drc_violations",
     "rotate_vector",
     "run_drc",

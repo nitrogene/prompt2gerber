@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-12-18
+
+### Added
+- **Multi-Angle 3D PCB Rendering & `pcb-3d-review` Skill (`pcb_adapter.py`, `cli/pcb.py`, `scaffolder.py`):** Added `render_3d_views()` generating `render_top.png`, `render_bottom.png`, `render_iso_front.png`, and `render_iso_back.png` via `kicad-cli pcb render` (best-effort), exposed `prompt2gerber pcb render`, and installed the mandatory `pcb-3d-review` skill + `migration_audit.py` check.
+- **Turnkey PCB Region & DRC Inspector (`pcb_inspect.py`, `cli/pcb.py`, `mcp_server.py`):** Added `prompt2gerber pcb inspect` (`--ref`, `--x`/`--y`, `--radius`, `--drc`) and the `pcb_inspect` MCP tool so agents inspect local pads/vias/tracks and DRC findings without ad-hoc `pcbnew` scripts.
+- **Incremental Session Seeding (`pipeline2.py`, `cli/pcb.py`):** Exposed `--initial-session` on `pcb build` / `run_pipeline2()` and automatically reused `.retry_seed.ses` when a retry keeps identical component placements.
+- **JLCPCB 6L+ HDI Profile (`fabricators.py`, `design-rules.json`):** Added `jlcpcb-hdi` (`0.09 mm` min track/clearance, `0.15 mm` drill / `0.25 mm` via) for 0.4 mm pitch BGA benchmarks.
+
+### Changed
+- **Documentation & Agent Instructions (`docs/prompt-examples.md`, `README.md`, `agent_instructions.md.tmpl`):** Marked Level 6 (`LoRaNode`) and Level 7 (`UsbAudio`) as **Verified** and Level 10 (`BgaRfBenchmark`) as **Benchmark (Observed)**; removed ASCII layout prompt instructions in favor of `prompt2gerber pcb ui .`; forbade ad-hoc `pcbnew` scripts in favor of `pcb inspect`; pruned deferred items from `TODO.md`.
+
+### Fixed
+- **Automatic NPTH Mounting Holes (`pcb_adapter.py`):** `_PCBNEW_BUILD_SCRIPT` now drills locked NPTH footprints (`MH1..MHn`, excluded from BOM/CPL) for every entry in `constraints.board.mounting_holes` (skipping coordinates already occupied by explicit `MountingHole` components).
+
 ## [0.1.13] - 2026-12-16
 
 ### Added

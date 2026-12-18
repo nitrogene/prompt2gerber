@@ -47,6 +47,7 @@ from prompt2gerber.kicad.pcb_adapter import (
     import_ses,
     parse_drc_reroute_nets,
     polish_board_dfm,
+    render_3d_views,
     repair_drc_violations,
     run_drc,
 )
@@ -73,6 +74,7 @@ class Pipeline2Result:
     cpl_file: Path | None = None
     bom_file: Path | None = None
     step_file: Path | None = None
+    render_3d_files: list[Path] = field(default_factory=list)
     stage_timings_sec: dict[str, Any] = field(default_factory=dict)
     emc_metrics: dict[str, Any] = field(default_factory=dict)
 
@@ -131,6 +133,7 @@ def run_pipeline2(
     max_time_sec: int | None = None,
     max_bend_angle: int | None = 45,
     allow_bottom_passives: bool = False,
+    initial_session: Path | None = None,
     on_progress: Callable[[str], None] | None = None,
 ) -> Pipeline2Result:
     """Execute the deterministic PCB layout, autorouting, DRC, and Gerber export pipeline."""
@@ -245,6 +248,9 @@ def run_pipeline2(
     has_pre_fanout = False
     best_fanout_plan: PreFanoutPlan | None = None
     neck_width_um: int | None = None
+    retry_seed_ses = ses_file.with_suffix(".retry_seed.ses")
+    last_routed_placements: dict[str, Any] | None = None
+    explicit_seed_ses = Path(initial_session).resolve() if initial_session is not None else None
 
     for attempt in range(attempts):
         t_attempt_start = time.monotonic()
@@ -349,6 +355,18 @@ def run_pipeline2(
                     f"      [Pre-fanout] {fanout_plan.skipped_pads} plane pad(s) skipped; "
                     "keeping GND active in FastRoute."
                 )
+        attempt_initial_session: Path | None = None
+        if attempt == 0 and explicit_seed_ses is not None and explicit_seed_ses.is_file():
+            attempt_initial_session = explicit_seed_ses
+        elif (
+            last_routed_placements is not None
+            and placement.placements == last_routed_placements
+            and retry_seed_ses.is_file()
+        ):
+            attempt_initial_session = retry_seed_ses
+        if attempt_initial_session is not None:
+            _emit(f"      [Session] Seeding FastRoute from {attempt_initial_session.name}")
+
         router = FastRouteRunner(
             dsn_path=dsn_file,
             ses_path=ses_file,
@@ -367,12 +385,16 @@ def run_pipeline2(
             layer_heights_mm=layer_heights_mm,
             neck_width_um=neck_width_um,
             ignore_net_classes=ignored_classes,
+            initial_session=attempt_initial_session,
             timeout_sec=max(600, (attempt_max_time + 120) if attempt_max_time else 1800),
         )
         t_route = time.monotonic()
         routing_metrics = (
             router.run(on_progress=on_progress) if on_progress is not None else router.run()
         )
+        if ses_file.is_file():
+            retry_seed_ses.write_bytes(ses_file.read_bytes())
+            last_routed_placements = dict(placement.placements)
         fastroute_sec = round(time.monotonic() - t_route, 3)
         attempt_entry: dict[str, Any] = {
             "attempt": attempt + 1,
@@ -459,6 +481,7 @@ def run_pipeline2(
             else:
                 routing_margin = round(routing_margin + 0.2, 3)
 
+    retry_seed_ses.unlink(missing_ok=True)
     assert best_placement is not None
     if best_placement.overlaps > 0:
         hint = (
@@ -604,6 +627,12 @@ def run_pipeline2(
         netlist=netlist,
         fab_dir=ws / "fab",
     )
+    render_3d_files: list[Path] = []
+    if export_svg:
+        try:
+            render_3d_files = render_3d_views(pcb_path=pcb_file, reports_dir=reports_dir)
+        except Exception:  # noqa: BLE001
+            render_3d_files = []
     export_sec = round(time.monotonic() - t_export, 3)
 
     total_sec = round(time.monotonic() - t_pipeline_start, 3)
@@ -643,6 +672,7 @@ def run_pipeline2(
         cpl_file=cpl_file,
         bom_file=bom_file,
         step_file=step_file,
+        render_3d_files=render_3d_files,
         stage_timings_sec=stage_timings_sec,
         emc_metrics=emc_metrics,
     )

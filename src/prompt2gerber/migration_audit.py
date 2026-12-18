@@ -478,6 +478,21 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
             )
         )
 
+    # 8. Check if agent skills directory is missing pcb-3d-review skill
+    for skills_dir in (root / ".agents" / "skills", root / ".claude" / "skills"):
+        if skills_dir.is_dir() and not (skills_dir / "pcb-3d-review" / "SKILL.md").is_file():
+            items.append(
+                MigrationAuditItem(
+                    severity="info",
+                    code="missing_pcb_3d_review_skill",
+                    message=(
+                        f"{skills_dir.relative_to(root).as_posix()} is missing pcb-3d-review/SKILL.md; "
+                        "run `prompt2gerber --update .` to install the 3D visual review skill."
+                    ),
+                )
+            )
+            break
+
     return items
 
 

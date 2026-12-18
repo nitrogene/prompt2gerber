@@ -43,7 +43,7 @@ def pcb_build(
     ] = None,
     fab: Annotated[
         str | None,
-        typer.Option("--fab", help="Override fabricator profile (jlcpcb, pcbway, oshpark)."),
+        typer.Option("--fab", help="Override fabricator profile (jlcpcb, jlcpcb-hdi, pcbway, oshpark)."),
     ] = None,
     max_time: Annotated[
         int | None,
@@ -56,6 +56,13 @@ def pcb_build(
             help="Allow placing 2-pin SMD passives on B.Cu if needed (increases PCBA cost).",
         ),
     ] = False,
+    initial_session: Annotated[
+        Path | None,
+        typer.Option(
+            "--initial-session",
+            help="Seed FastRoute from a previous .ses checkpoint when placement is unchanged.",
+        ),
+    ] = None,
 ) -> None:
     """Run Pipeline 2 (netlist + constraints -> placement -> autorouter -> DRC -> Gerbers)."""
     import prompt2gerber.cli as cli_pkg
@@ -87,6 +94,7 @@ def pcb_build(
             max_time_sec=max_time_sec,
             max_bend_angle=max_bend_angle,
             allow_bottom_passives=allow_bottom,
+            initial_session=initial_session,
             on_progress=typer.echo,
         )
 
@@ -176,6 +184,12 @@ def pcb_build(
             f"STEP={res.step_file.name if res.step_file else 'N/A'}"
         )
     typer.echo(f"Preview   : {res.svg_preview or 'none'}")
+    if res.render_3d_files:
+        names = ", ".join(p.name for p in res.render_3d_files)
+        typer.echo(f"3D Renders: {names} (in fab/reports/)")
+        typer.echo(
+            "Tip       : Inspect the 3D renders (or run skill pcb-3d-review) before fabrication."
+        )
 
     if not res.drc.ok:
         raise typer.Exit(code=1)
@@ -207,3 +221,112 @@ def pcb_ui(
     except FileNotFoundError as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
+
+
+@pcb_app.command("render")
+def pcb_render(
+    workspace: Annotated[
+        Path,
+        typer.Argument(help="Target PCB workspace directory."),
+    ] = Path("."),
+    width: Annotated[
+        int,
+        typer.Option("--width", help="Render width in pixels."),
+    ] = 1200,
+    height: Annotated[
+        int,
+        typer.Option("--height", help="Render height in pixels."),
+    ] = 800,
+    quality: Annotated[
+        str,
+        typer.Option("--quality", help="KiCad render quality (basic, high, user, job_settings)."),
+    ] = "basic",
+) -> None:
+    """Render top, bottom, and isometric 3D PNG views of the routed PCB into `fab/reports/`."""
+    import json
+
+    from prompt2gerber.kicad.pcb_adapter import render_3d_views
+    from prompt2gerber.schemas import Netlist
+
+    try:
+        ws = require_initialized_workspace(workspace)
+    except FileNotFoundError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    netlist_path = ws / "netlist.json"
+    project_name = ws.name
+    if netlist_path.is_file():
+        project_name = (
+            Netlist.model_validate(json.loads(netlist_path.read_text(encoding="utf-8"))).project
+            or ws.name
+        )
+    pcb_file = ws / f"{project_name}.kicad_pcb"
+    if not pcb_file.is_file():
+        typer.echo(f"Error: PCB file not found: {pcb_file}. Run `pcb build` first.", err=True)
+        raise typer.Exit(code=1)
+
+    rendered = render_3d_views(
+        pcb_path=pcb_file,
+        reports_dir=ws / "fab" / "reports",
+        width=width,
+        height=height,
+        quality=quality,
+    )
+    if not rendered:
+        typer.echo(
+            "Warning: No 3D renders were produced (headless or KiCad GPU unavailable).",
+            err=True,
+        )
+        raise typer.Exit(code=1)
+    typer.echo(f"3D Renders: {', '.join(p.name for p in rendered)} (in {ws / 'fab' / 'reports'})")
+    typer.echo("Tip       : Inspect the 3D renders (or run skill pcb-3d-review) before fabrication.")
+
+
+@pcb_app.command("inspect")
+def pcb_inspect(
+    workspace: Annotated[
+        Path,
+        typer.Argument(help="Target PCB workspace directory."),
+    ] = Path("."),
+    ref: Annotated[
+        str | None,
+        typer.Option("--ref", help="Center inspection on component reference (e.g. U2)."),
+    ] = None,
+    x: Annotated[
+        float | None,
+        typer.Option("--x", help="Center X coordinate in mm."),
+    ] = None,
+    y: Annotated[
+        float | None,
+        typer.Option("--y", help="Center Y coordinate in mm."),
+    ] = None,
+    radius: Annotated[
+        float,
+        typer.Option("--radius", help="Search radius in mm around center."),
+    ] = 2.5,
+    drc: Annotated[
+        bool,
+        typer.Option("--drc", help="Include DRC violations/unconnected items with local context."),
+    ] = False,
+) -> None:
+    """Inspect pads, vias, tracks, and DRC findings in a `.kicad_pcb` region (JSON output)."""
+    import json
+
+    from prompt2gerber.pcb_inspect import inspect_pcb_workspace
+
+    try:
+        ws = require_initialized_workspace(workspace)
+        report = inspect_pcb_workspace(
+            ws,
+            ref=ref,
+            x_mm=x,
+            y_mm=y,
+            radius_mm=radius,
+            include_drc=drc,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(json.dumps(report, indent=2))

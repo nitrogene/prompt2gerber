@@ -15,11 +15,11 @@ The ladder below progresses from a 3-component 2-layer breakout to a 6-layer BGA
 | 3 | [MotorDriver](#level-3--motordriver-2-layer-dc-motor-driver-verified) | **Verified** | 2 | 9 | High-current trace widths, thermal vias, logic/power separation (`0.9 s` route) |
 | 4 | [RP2040Board](#level-4--rp2040board-4-layer-rp2040-usb-microcontroller-verified) | **Verified** | 4 | 24 | QFN-56 fanout, USB 1.1 diff pair, crystal, 3.3V regulation (`57.7 s` route) |
 | 5 | [OpenHVAC](#level-5--openhvac-variant-of-an-existing-open-hardware-pcb-verified) | **Verified** | 4 | 28 | Open-hardware mechanical reuse (`outline_polygon_mm`, anchors) |
-| 6 | [LoRa Battery Node](#level-6--todo-battery-powered-lora-sensor-node-4-layers) | Prompt (TODO) | 4 | ~35 | RF antenna keep-out, dual power rails, current-sense jumper |
-| 7 | [USB Audio Interface](#level-7--todo-mixed-signal-usb-audio-interface-4-layers) | Prompt (TODO) | 4 | ~50 | Mixed-signal A/D separation, I2S routing, clock isolation |
+| 6 | [LoRaNode](#level-6--loranode-battery-powered-lora-sensor-node-verified) | **Verified** | 4 | 24 | RF antenna keep-out, dual power rails, current-sense jumper (`3.5 s` route) |
+| 7 | [UsbAudio](#level-7--usbaudio-mixed-signal-usb-audio-interface-verified) | **Verified** | 4 | 53 | Mixed-signal A/D separation, I2S routing, clock isolation (`140.8 s` route) |
 | 8 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer-verified) | **Verified** | 4 | 140 | Multi-IC parallel buses, HDMI TMDS, multi-group length matching |
 | 9 | [IndustrialEth](#level-9--industrialeth-4-layer-industrial-ethernet-verified) | **Verified** | 4 | 51 | Critical 50 MHz RMII clock, RJ45 magnetics, dual-buck 24V input (`215.5 s` route) |
-| 10 | [BGA + RF Mixed-Signal](#level-10--todo-beyond-current-limits-bga--rf-6-layers) | Benchmark (TODO) | 6 | 150+ | Boundary test: 0.4 mm BGA fanout, controlled impedance, max build time |
+| 10 | [BgaRfBenchmark](#level-10--bgarfbenchmark-beyond-current-limits-bga--rf-6-layers-benchmark) | Benchmark (Observed) | 6 | 68 | Boundary test: 0.4 mm BGA (`csfBGA285`), `jlcpcb-hdi`, controlled impedance (`1 unrouted` / `1215.5 s`) |
 
 ---
 
@@ -161,7 +161,7 @@ Match the exact mechanical layout of the Forhorse PCB: same board outline (outli
 
 ---
 
-## Level 6 — (TODO) Battery-Powered LoRa Sensor Node (4 Layers)
+## Level 6 — LoRaNode: Battery-Powered LoRa Sensor Node (**Verified**)
 
 Demonstrates RF module antenna keep-out zones, battery/LDO power rails, current measurement jumper, and back-side prototyping pads.
 
@@ -184,11 +184,16 @@ Anchor only the battery holder on one edge and the LoRa module with its antenna
 sticking out of the board edge, with a keep-out zone around the antenna.
 ```
 
-**What to observe:** antenna keep-out enforcement, board-edge module placement, current-measurement shunt, and `B.Cu` prototyping footprint.
+### Generated BOM & PCB
+
+- **Board:** `60.0 × 35.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile, 4× M2.5 corner mounting holes
+- **BOM / Netlist:** `26` components (`STM32L071KBT6` LQFP-32, `RFM95W-868S2`, `MCP1700T-3302E/TT`, `CR123A` battery holder, `SW868-TH13` edge antenna, `I_MEAS` 3-pad jumper + `0R` shunt, `PROTO_2x4` grid, SWD header), `24` nets (`100% routed`)
+- **Verification:** KiCad ERC `0` errors (`4` warnings) · KiCad DRC `0` violations, `0` unconnected
+- **Routing & Metrics:** `100% routed` (`6` passes, `3.5 s` FastRoute, `44.5 s` total build: `15.2 s` sch/ERC + `29.4 s` PCB), `HPWL=593.83 mm`, `15` GND stitching vias, `10` Gerber files + `1` drill file
 
 ---
 
-## Level 7 — (TODO) Mixed-Signal USB Audio Interface (4 Layers)
+## Level 7 — UsbAudio: Mixed-Signal USB Audio Interface (**Verified**)
 
 Demonstrates mixed-signal placement/routing intentions (analog audio, I2S, USB data, separated clocks). *Known limit:* analog isolation and return-path intentions are routing/placement conventions — no SPICE or SI simulation is performed.
 
@@ -211,7 +216,12 @@ Keep the analog audio traces on the inner layer adjacent to a ground plane,
 and keep them away from digital return paths.
 ```
 
-**What to observe:** analog/digital separation, I2S routing symmetry, and edge placement of USB-C and headphone jack.
+### Generated BOM & PCB
+
+- **Board:** `75.0 × 50.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile, 4× M3 corner mounting holes
+- **BOM / Netlist:** `83` components (`XMOS XU208`, `PCM5102A` DAC, `TPA6132A2RTE` headphone amp, 24.576 MHz master clock, QSPI flash, USB-C + `USBLC6-2SC6` ESD, 3.5 mm jack, 3.3V/1.0V regulation), `53` nets (`100% routed`)
+- **Verification:** KiCad ERC `0` errors (`2` warnings) · KiCad DRC `0` violations, `0` unconnected
+- **Routing & Metrics:** `100% routed` (`18` passes, `140.8 s` FastRoute, `185.2 s` `pcb build` + `17.2 s` `sch build`), `HPWL=1522.52 mm`, `24` GND stitching vias, 4 multi-angle 3D PNG renders (`render_top/bottom/iso_front/iso_back.png`)
 
 ---
 
@@ -285,21 +295,21 @@ and keep the RMII clock and bus traces shorter than 25 mm.
 
 ---
 
-## Level 10 — (TODO) Beyond Current Limits: BGA + RF (6 Layers, Benchmark)
+## Level 10 — BgaRfBenchmark: Beyond Current Limits: BGA + RF (6 Layers, Benchmark)
 
 Stress-tests the current boundaries of `prompt2gerber`: 0.4 mm pitch BGA fanout, controlled-impedance stackup declarations, split analog/digital ground intentions, and maximum autorouter runtime.
 
 **Initialize workspace:**
 ```bash
-prompt2gerber --init BgaRfBenchmark --agent antigravity --fab jlcpcb
+prompt2gerber --init BgaRfBenchmark --agent antigravity --fab jlcpcb-hdi
 ```
 
 **Agent prompt:**
 ```text
 Design a 6-layer mixed-signal board (80 x 60 mm, M3 mounting holes in the corners)
-targeted for JLCPCB fabrication (JLC04161H-3313 stackup), combining:
+targeted for JLCPCB 6-layer HDI fabrication (JLC06161H-3313 stackup, jlcpcb-hdi profile), combining:
 - an ESP32-S3-WROOM-1-N8R8 WiFi module with keep-out and antenna clearance zones,
-- a 0.4mm-pitch BGA (LFE5U-12F-6BG256) FPGA for high-speed interfaces,
+- a 0.4mm-pitch BGA (LFE5U-12F-6MG285C, csfBGA285) FPGA for high-speed interfaces,
 - an AD9226 12-bit 32MSPS ADC front-end with an input attenuator and anti-aliasing filter,
   on an isolated analog ground section connected at a single point,
 - a 100 MHz sine clock source with series termination routed away from digital buses,
@@ -314,3 +324,9 @@ Use 6-layer stackup with dedicated GND and power planes and controlled 50-ohm si
 - **Controlled impedance:** stackup requirements are declared for the fabricator rather than solved by an integrated field solver.
 - **Analog/digital isolation:** placement-level separation only; split ground planes are not EM-simulated.
 - **Build time:** worst-case benchmark for FastRoute adaptive `multi_start` and retry budget escalation.
+
+### Observed Benchmark Run (`sandbox/BgaRfBenchmark`)
+
+- **Board:** `80.0 × 60.0 mm`, 6 layers, `jlcpcb-hdi` profile, `91` components (`LFE5U-12F-6MG285C` `csfBGA285`, `ESP32-S3-WROOM-1`, `AD9226`, `USB-C`), `68` nets
+- **Placement:** `HPWL=2483.4 mm`, `overlaps=0` (`32.7 s` across 3 attempts)
+- **Routing & DRC (boundary hit):** `Partial routing: 1 unrouted` (`GND` on `U_FPGA` inner pad `T5`), `271.9 s` best attempt (`1136.9 s` FastRoute total, `1215.5 s` `pcb build`), `23` GND stitching vias, KiCad DRC `5` violations / `1` unconnected (`4` multi-angle 3D PNG renders generated; caught missing NPTH drills from `board.mounting_holes`, subsequently fixed in `pcb_adapter.py`)

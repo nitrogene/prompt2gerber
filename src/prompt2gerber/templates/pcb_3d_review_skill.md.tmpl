@@ -1,0 +1,42 @@
+---
+name: pcb-3d-review
+description: Visually inspect the multi-angle 3D renders of the generated PCB (top, bottom, isometric front/back) to catch mechanical, orientation, and silkscreen defects before human sign-off.
+---
+
+# PCB 3D Visual Review (`{project_name}`)
+
+Use this skill after `prompt2gerber pcb build .` or `prompt2gerber build .` to inspect the generated 3D renders before presenting the board to the user for fabrication sign-off.
+
+## 1. Locate or Generate 3D Renders
+
+Check `fab/reports/` for the four standard views:
+- `fab/reports/render_top.png` (orthographic top — `F.Cu` placement, pads, silkscreen, edge alignment)
+- `fab/reports/render_bottom.png` (orthographic bottom — `B.Cu` components, THT solder side, proto grids)
+- `fab/reports/render_iso_front.png` (isometric 3D front-top — component heights, connector mating faces, antenna clearance)
+- `fab/reports/render_iso_back.png` (isometric 3D opposite/bottom — rear edges, THT leads, bottom-side clearance)
+
+If any render is missing (or after manual PCB edits), regenerate them with:
+```bash
+prompt2gerber pcb render .
+```
+
+Open each PNG with your file/image viewer (`read_file`) and inspect all four angles.
+
+## 2. Visual Inspection Checklist
+
+1. **External Connectors & Antennas (`edge_flush`):**
+   - Confirm mating openings (USB-C, RJ45, HDMI, JST, screw terminals) and edge antennas point **outward** toward the board edge, never inward.
+   - Confirm solder pads and mounting tabs stay fully inside the board outline (`Edge.Cuts`).
+2. **Mounting Holes & Mechanical Keepouts:**
+   - Confirm corner/mechanical mounting holes (`M2.5` / `M3`) have clear radial space for screw heads and standoffs (no tall battery holders, headers, or capacitors encroaching on hole keepouts).
+3. **Top vs Bottom Placement (`F.Cu` / `B.Cu`):**
+   - Confirm components are on the intended side (no accidental `B.Cu` parts on single-sided designs, and no collisions with bottom prototyping areas).
+4. **3D Height & Physical Clearance:**
+   - Inspect isometric views for tall components (battery holders, inductors, electrolytic caps, pin headers) shadowing or colliding with nearby parts or board-edge cutouts.
+5. **Silkscreen & Polarity Markings:**
+   - Confirm reference designators (`U1`, `J1`, `D1`), pin-1 dots, and polarity/switch labels are legible and not clipped over copper pads or vias.
+
+## 3. Action on Findings
+
+- If you spot a mechanical or orientation defect, fix `constraints.json` (e.g., `rotation_deg`, `anchors`, `edge_flush`, `side`) or `netlist.json`, re-run `prompt2gerber pcb build .`, and re-inspect the updated renders.
+- Summarize your 3D visual check (pass/findings) alongside `fab/reports/build_report.md` when requesting final human sign-off.

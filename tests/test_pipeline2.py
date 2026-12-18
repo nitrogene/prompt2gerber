@@ -1564,3 +1564,135 @@ def test_pipeline2_targeted_post_drc_reroute_pass(tmp_path: Path) -> None:
     assert seen_initial_sessions[1].name.endswith(".post_drc_seed.ses")
     assert res.drc.ok is True
     assert res.drc.violations_count == 0
+
+
+def test_pipeline2_incremental_session_seeding_on_locked_retry(tmp_path: Path) -> None:
+    """`run_pipeline2` forwards explicit `initial_session` on attempt 0 and reuses `.retry_seed.ses` when placement is unchanged."""
+    from prompt2gerber.engines.placer import PlacementResult
+    from prompt2gerber.kicad.pcb_adapter import DrcReport
+    from prompt2gerber.pipeline2 import run_pipeline2
+
+    ws, _ = scaffold_project(tmp_path / "SeedRetryPCB", agent="antigravity")
+    pcb_file = ws / "SeedRetryPCB.kicad_pcb"
+    dsn_file = ws / "routing" / "SeedRetryPCB.dsn"
+    pcb_file.write_text("(kicad_pcb)", encoding="utf-8")
+    dsn_file.parent.mkdir(parents=True, exist_ok=True)
+    dsn_file.write_text("(pcb SeedRetryPCB)", encoding="utf-8")
+
+    explicit_seed = ws / "routing" / "prev.ses"
+    explicit_seed.write_text("(session SeedRetryPCB)", encoding="utf-8")
+
+    fake_snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-16T00:00:00Z",
+        components_count=2,
+        pads_count=4,
+        nets_count=1,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "R1": ComponentGeometry("R1", "1k", "0603", 10.0, 10.0, 0.0, 1, False),
+            "R2": ComponentGeometry("R2", "1k", "0603", 20.0, 10.0, 0.0, 1, False),
+        },
+        nets={"SIG_A": [("R1", "1"), ("R2", "1")]},
+    )
+
+    locked_placement = PlacementResult(
+        placements={
+            "R1": {"x_mm": 10.0, "y_mm": 10.0, "rotation_deg": 0.0, "side": "F.Cu"},
+            "R2": {"x_mm": 20.0, "y_mm": 10.0, "rotation_deg": 0.0, "side": "F.Cu"},
+        },
+        cost=1.0,
+        hpwl_mm=10.0,
+        overlaps=0,
+        out_of_bounds=0,
+    )
+
+    seen_initial_sessions: list[Path | None] = []
+    call_idx = 0
+
+    class _SeedTrackingRunner:
+        def __init__(self, dsn_path: Path, ses_path: Path, **kwargs: object) -> None:
+            self.ses_path = ses_path
+            init_s = kwargs.get("initial_session")
+            seen_initial_sessions.append(Path(init_s) if isinstance(init_s, Path) else None)
+
+        def run(self) -> dict:
+            nonlocal call_idx
+            call_idx += 1
+            self.ses_path.parent.mkdir(parents=True, exist_ok=True)
+            self.ses_path.write_text("(session SeedRetryPCB)", encoding="utf-8")
+            if call_idx == 1:
+                return {"success": False, "unrouted_items": 1, "violations": 0, "summary": "1 unrouted"}
+            return {"success": True, "unrouted_items": 0, "violations": 0, "summary": "ok"}
+
+    drc_path = ws / "fab" / "reports" / "drc.json"
+    drc_path.parent.mkdir(parents=True, exist_ok=True)
+    drc_path.write_text(json.dumps({"violations": []}), encoding="utf-8")
+
+    with (
+        patch("prompt2gerber.pipeline2.build_pcb_from_netlist", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.extract_board_geometry", return_value=fake_snapshot),
+        patch("prompt2gerber.pipeline2.place_board", return_value=locked_placement),
+        patch("prompt2gerber.pipeline2.apply_placement", return_value=2),
+        patch("prompt2gerber.pipeline2.export_dsn", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.patch_dsn_file", return_value=dsn_file),
+        patch("prompt2gerber.pipeline2.FastRouteRunner", _SeedTrackingRunner),
+        patch("prompt2gerber.pipeline2.import_ses", return_value=pcb_file),
+        patch("prompt2gerber.pipeline2.add_stitching_vias", return_value=0),
+        patch("prompt2gerber.pipeline2.polish_board_dfm", return_value={"teardrops_enabled": 0, "silkscreen_moved": 0}),
+        patch("prompt2gerber.pipeline2.run_drc", return_value=DrcReport(ok=True, violations_count=0, unconnected_count=0, raw_report_path=drc_path)),
+        patch("prompt2gerber.pipeline2.export_gerbers_and_previews", return_value=([], [], None)),
+        patch("prompt2gerber.pipeline2.export_assembly_and_step", return_value=(None, None, None)),
+    ):
+        run_pipeline2(
+            ws,
+            place_iterations=50,
+            route_passes=2,
+            layout_retries=2,
+            initial_session=explicit_seed,
+        )
+
+    assert len(seen_initial_sessions) == 2
+    assert seen_initial_sessions[0] == explicit_seed.resolve()
+    assert seen_initial_sessions[1] is not None
+    assert seen_initial_sessions[1].name.endswith(".retry_seed.ses")
+    assert not (ws / "routing" / "SeedRetryPCB.retry_seed.ses").exists()
+
+
+def test_pcb_3d_review_skill_and_render_3d_views(tmp_path: Path) -> None:
+    """`scaffold_project` installs `pcb-3d-review` skill and `render_3d_views` renders 4 orientations."""
+    from prompt2gerber.kicad.pcb_adapter import render_3d_views
+
+    ws, _ = scaffold_project(tmp_path / "Render3D", agent="antigravity")
+    skill_md = ws / ".agents" / "skills" / "pcb-3d-review" / "SKILL.md"
+    assert skill_md.is_file()
+    assert "render_top.png" in skill_md.read_text(encoding="utf-8")
+    assert "pcb-3d-review/SKILL.md" in (ws / "AGENTS.md").read_text(encoding="utf-8")
+
+    pcb_file = ws / "Render3D.kicad_pcb"
+    pcb_file.write_text("(kicad_pcb)", encoding="utf-8")
+    reports_dir = ws / "fab" / "reports"
+    seen_cmds: list[list[str]] = []
+
+    def _fake_run(cmd: list[str], **_kwargs: object) -> object:
+        seen_cmds.append(cmd)
+        out_idx = cmd.index("--output") + 1
+        out_path = Path(cmd[out_idx])
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(b"PNG")
+        return type("Proc", (), {"returncode": 0})()
+
+    with (
+        patch("prompt2gerber.kicad.pcb_adapter._require_kicad_tools", return_value=(Path("kicad-cli"), Path("python"), Path("kicad"))),
+        patch("prompt2gerber.kicad.pcb_adapter.subprocess.run", side_effect=_fake_run),
+    ):
+        rendered = render_3d_views(pcb_file, reports_dir)
+
+    assert [p.name for p in rendered] == [
+        "render_top.png",
+        "render_bottom.png",
+        "render_iso_front.png",
+        "render_iso_back.png",
+    ]
+    assert len(seen_cmds) == 4
+    assert "--rotate" in seen_cmds[2]
+    assert "--rotate" in seen_cmds[3]
