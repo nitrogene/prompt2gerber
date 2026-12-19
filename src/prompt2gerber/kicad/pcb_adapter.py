@@ -927,6 +927,12 @@ def sync_kicad_pro_design_rules(pro_path: Path, constraints: BoardConstraints) -
         rules["min_via_annular_width"] = profile.min_annular_ring_mm
         rules["min_through_hole_diameter"] = profile.min_via_drill_mm
         rules["min_copper_edge_clearance"] = edge_cl
+        if profile.min_clearance_mm < 0.12:
+            rules["min_hole_clearance"] = 0.12
+            rules["min_hole_to_hole"] = 0.15
+        else:
+            rules["min_hole_clearance"] = 0.20
+            rules["min_hole_to_hole"] = 0.20
 
         net_classes = data.setdefault("net_settings", {}).setdefault("classes", [])
         if isinstance(net_classes, list):
@@ -996,14 +1002,29 @@ def build_pcb_from_netlist(
             "min_edge_clearance_mm": profile.min_edge_clearance_mm,
         }
 
+    payload_components = {
+        ref: comp.model_dump(mode="json") for ref, comp in netlist.components.items()
+    }
+    if constraints.fabricator_profile:
+        prof = get_fabricator_profile(constraints.fabricator_profile)
+        if prof.min_via_drill_mm >= 0.30:
+            for c_data in payload_components.values():
+                fp_str = str(c_data.get("footprint", ""))
+                if fp_str.endswith("_ThermalVias") and ":" in fp_str:
+                    lib_n, fp_n = fp_str.split(":", 1)
+                    base_fp_n = fp_n.removesuffix("_ThermalVias")
+                    for d_str in fp_dirs:
+                        cand = Path(d_str) / f"{lib_n}.pretty" / f"{base_fp_n}.kicad_mod"
+                        if cand.is_file():
+                            c_data["footprint"] = f"{lib_n}:{base_fp_n}"
+                            break
+
     payload = {
         "pcb_path": str(pcb_file),
         "fp_dirs": fp_dirs,
         "std_fp_dir": str(std_fp_dir),
         "board": constraints.board.model_dump(mode="json"),
-        "components": {
-            ref: comp.model_dump(mode="json") for ref, comp in netlist.components.items()
-        },
+        "components": payload_components,
         "nets": [net.model_dump(mode="json") for net in netlist.nets],
         "anchors": {
             ref: anchor.model_dump(mode="json") for ref, anchor in constraints.anchors.items()

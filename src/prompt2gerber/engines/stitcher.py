@@ -89,6 +89,17 @@ def compute_stitching_vias(
     outline_poly = constraints.board.outline_polygon_mm
     use_poly = bool(outline_poly and len(outline_poly) >= 3)
     trace_clearance_mm = float(_SI_006.get("trace_clearance_mm", 0.35))
+    max_cls_cl = max(
+        (
+            float(cfg.get("clearance_mm", 0.0))
+            for cfg in constraints.net_classes.values()
+            if isinstance(cfg, dict) and cfg.get("clearance_mm") is not None
+        ),
+        default=0.0,
+    )
+    if max_cls_cl > 0.0:
+        trace_clearance_mm = max(trace_clearance_mm, max_cls_cl + 0.15)
+        pad_clearance_mm = max(pad_clearance_mm, max_cls_cl + 0.25)
 
     for vx, vy, vdiam, _vnet in snapshot.routed_vias:
         pad_obstacles.append((vx, vy, vdiam / 2.0 + via_radius + trace_clearance_mm))

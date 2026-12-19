@@ -478,7 +478,29 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
             )
         )
 
-    # 8. Check if agent skills directory is missing pcb-3d-review skill
+    # 8. Check if net_classes restricts layers to inner-only without F.Cu/B.Cu
+    for cls_name, cls_cfg in net_classes.items():
+        if not isinstance(cls_cfg, dict):
+            continue
+        cls_layers = cls_cfg.get("layers", cls_cfg.get("allowed_layers"))
+        if (
+            isinstance(cls_layers, list)
+            and cls_layers
+            and "F.Cu" not in cls_layers
+            and "B.Cu" not in cls_layers
+        ):
+            items.append(
+                MigrationAuditItem(
+                    severity="warn",
+                    code="inner_only_net_class_layers",
+                    message=(
+                        f"Net class '{cls_name}' restricts layers to {cls_layers} without F.Cu/B.Cu; "
+                        "include 'F.Cu' so SMD pads can fan out to vias."
+                    ),
+                )
+            )
+
+    # 9. Check if agent skills directory is missing pcb-3d-review skill
     for skills_dir in (root / ".agents" / "skills", root / ".claude" / "skills"):
         if skills_dir.is_dir() and not (skills_dir / "pcb-3d-review" / "SKILL.md").is_file():
             items.append(

@@ -285,6 +285,18 @@ def run_pipeline2(
         }
         if component_blocks:
             place_kwargs["component_blocks"] = component_blocks
+        component_near: dict[str, list[str]] = {}
+        for ref, comp in netlist.components.items():
+            extra = comp.model_extra or {}
+            raw_near = extra.get("constraints", {}).get("near") if isinstance(extra.get("constraints"), dict) else extra.get("near")
+            if isinstance(raw_near, str) and raw_near.strip():
+                component_near[ref] = [raw_near.strip()]
+            elif isinstance(raw_near, list):
+                cleaned = [str(x).strip() for x in raw_near if str(x).strip()]
+                if cleaned:
+                    component_near[ref] = cleaned
+        if component_near:
+            place_kwargs["component_near"] = component_near
         place_kwargs["portfolio_seeds"] = 4 if is_complex_board else 2
         placement = place_board(
             snapshot=snapshot,

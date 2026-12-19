@@ -181,3 +181,55 @@ def test_side_overrides_negative_rail_symbol_fallback_and_usb4105_override(tmp_p
     assert fp_dir is not None
     usb_fp = fp_dir / "Connector_USB.pretty" / "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.kicad_mod"
     assert usb_fp.is_file()
+
+
+def test_hole_clearance_sync_inner_layer_guard_and_near_hints(tmp_path: Path) -> None:
+    """Verify `min_hole_clearance` sync, `dsn_patcher` F.Cu guard, and `component_near` decoupling pinning."""
+    from prompt2gerber.engines.freerouting.dsn_patcher import DsnPatcher
+    from prompt2gerber.engines.placer.annealer import _extract_emc_targets
+    from prompt2gerber.kicad.pcb_adapter import sync_kicad_pro_design_rules
+    from prompt2gerber.schemas import BoardConstraints
+
+    # 1. min_hole_clearance syncs to 0.12mm for jlcpcb-hdi
+    pro = tmp_path / "bga.kicad_pro"
+    pro.write_text(json.dumps({"board": {"design_settings": {"rules": {}}}, "net_settings": {"classes": []}}), encoding="utf-8")
+    bc_hdi = BoardConstraints.model_validate(
+        {"project": "BGA", "fabricator_profile": "jlcpcb-hdi", "board": {"width_mm": 80.0, "height_mm": 60.0, "layers": 6}}
+    )
+    assert sync_kicad_pro_design_rules(pro, bc_hdi) is True
+    pro_data = json.loads(pro.read_text(encoding="utf-8"))
+    assert pro_data["board"]["design_settings"]["rules"]["min_hole_clearance"] == 0.12
+
+    # 2. dsn_patcher auto-includes F.Cu when a net_class specifies inner-only layers
+    dsn_in = (
+        "(pcb demo\n"
+        "  (structure (layer F.Cu (type signal)) (layer In1.Cu (type power)) (layer In2.Cu (type signal)) (layer B.Cu (type signal)))\n"
+        "  (network (net SIG1 (pins U1-1)) (class kicad_default SIG1 (rule (width 200) (clearance 200))))\n"
+        ")"
+    )
+    bc_inner = BoardConstraints.model_validate(
+        {
+            "project": "Audio",
+            "board": {"width_mm": 75.0, "height_mm": 50.0, "layers": 4},
+            "net_classes": {"ANALOG_AUDIO": {"nets": ["SIG1"], "track_width_mm": 0.2, "clearance_mm": 0.2, "layers": ["In2.Cu"]}},
+        }
+    )
+    patched = DsnPatcher(bc_inner).patch(dsn_in)
+    assert "(use_layer F.Cu In2.Cu)" in patched
+
+    # 3. _extract_emc_targets honors explicit component_near pinning
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-19T00:00:00Z",
+        components_count=3,
+        pads_count=10,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 25.0},
+        components={
+            "U1": ComponentGeometry("U1", "U1", "SOT23-5", 10.0, 10.0, 0.0, 1, False, [PadGeometry(str(i), "VCC_3V3" if i == 1 else "GND", 10.0, 10.0, 0.0, 0.0, 0.5, 0.5) for i in range(1, 5)]),
+            "U2": ComponentGeometry("U2", "U2", "DFN-4", 30.0, 10.0, 0.0, 1, False, [PadGeometry(str(i), "VCC_3V3" if i == 1 else "GND", 30.0, 10.0, 0.0, 0.0, 0.5, 0.5) for i in range(1, 5)]),
+            "C3": ComponentGeometry("C3", "C3", "0603", 20.0, 10.0, 0.0, 1, False, [PadGeometry("1", "VCC_3V3", 19.5, 10.0, -0.5, 0.0, 0.5, 0.5), PadGeometry("2", "GND", 20.5, 10.0, 0.5, 0.0, 0.5, 0.5)]),
+        },
+        nets={"VCC_3V3": [("U1", "1"), ("U2", "1"), ("C3", "1")], "GND": [("U1", "2"), ("U2", "2"), ("C3", "2")]},
+    )
+    emc = _extract_emc_targets(snap, bc_inner, component_near={"C3": ["U2"]})
+    assert emc.decoupling_groups == [("C3", ["U2"])]

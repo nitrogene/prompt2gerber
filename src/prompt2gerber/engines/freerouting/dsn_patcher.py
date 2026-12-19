@@ -213,6 +213,8 @@ class DsnPatcher:
             if raw_layers:
                 filtered = [lyr for lyr in raw_layers if lyr in copper_layer_set]
                 if filtered:
+                    if "F.Cu" not in filtered and "B.Cu" not in filtered and "F.Cu" in copper_layer_set:
+                        filtered = ["F.Cu", *filtered]
                     allowed = filtered
             return via_name, allowed
 

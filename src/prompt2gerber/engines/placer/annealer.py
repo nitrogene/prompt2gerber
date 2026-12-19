@@ -174,6 +174,7 @@ def _extract_emc_targets(
     constraints: BoardConstraints,
     manifest: PcbManifest | None = None,
     component_blocks: dict[str, str] | None = None,
+    component_near: dict[str, list[str]] | None = None,
 ) -> _EmcTargets:
     """Precompute decoupling, inductor, rigid-group, domain, and bus-crossing targets."""
     comp_nets: dict[str, set[str]] = {}
@@ -197,7 +198,13 @@ def _extract_emc_targets(
         if not has_gnd or len(rail_nets) != 1:
             continue
         rail = rail_nets[0]
-        target_ics = [ic for ic in ic_refs if ic != ref and rail in comp_nets.get(ic, set())]
+        explicit_near = [
+            ic for ic in (component_near or {}).get(ref, [])
+            if ic != ref and ic in snapshot.components
+        ]
+        target_ics = explicit_near or [
+            ic for ic in ic_refs if ic != ref and rail in comp_nets.get(ic, set())
+        ]
         if target_ics:
             decoupling_groups.append((ref, target_ics))
 
@@ -1513,6 +1520,7 @@ def place_board(
     auto_scale_iterations: bool = True,
     allow_bottom_passives: bool = False,
     component_blocks: dict[str, str] | None = None,
+    component_near: dict[str, list[str]] | None = None,
     portfolio_seeds: int = 1,
 ) -> PlacementResult:
     """Optimize non-locked component coordinates using simulated annealing."""
@@ -1528,6 +1536,7 @@ def place_board(
             auto_scale_iterations=auto_scale_iterations,
             allow_bottom_passives=allow_bottom_passives,
             component_blocks=component_blocks,
+            component_near=component_near,
             num_seeds=portfolio_seeds,
         )
     rng = random.Random(seed)
@@ -1595,7 +1604,11 @@ def place_board(
     }
 
     emc_targets = _extract_emc_targets(
-        snapshot, constraints, manifest=manifest, component_blocks=component_blocks
+        snapshot,
+        constraints,
+        manifest=manifest,
+        component_blocks=component_blocks,
+        component_near=component_near,
     )
 
     if not movable:
@@ -1720,6 +1733,7 @@ def place_board_portfolio(
     auto_scale_iterations: bool = True,
     allow_bottom_passives: bool = False,
     component_blocks: dict[str, str] | None = None,
+    component_near: dict[str, list[str]] | None = None,
     num_seeds: int = 4,
 ) -> PlacementResult:
     """Run `num_seeds` annealing placements in parallel and return the lowest-cost result."""
@@ -1736,6 +1750,7 @@ def place_board_portfolio(
             auto_scale_iterations=auto_scale_iterations,
             allow_bottom_passives=allow_bottom_passives,
             component_blocks=component_blocks,
+            component_near=component_near,
             portfolio_seeds=1,
         )
 
@@ -1751,6 +1766,7 @@ def place_board_portfolio(
             auto_scale_iterations=auto_scale_iterations,
             allow_bottom_passives=allow_bottom_passives,
             component_blocks=component_blocks,
+            component_near=component_near,
             portfolio_seeds=1,
         )
 
