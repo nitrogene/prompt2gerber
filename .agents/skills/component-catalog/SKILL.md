@@ -6,8 +6,8 @@ description: Maintain the prompt2gerber central component database (`data/compon
 # Component Catalog Maintenance Skill
 
 Use this skill inside the `prompt2gerber` repository when the user asks to:
-- **"ajoute ce composant au catalog"** (add a candidate component as `To Do`), or
-- **"extrait les X prochains composants du catalogue"** (extract the next `X` `To Do` components into `data/components/<family>/`).
+- **Add a component to the catalog** (register a candidate part with `To Do` status), or
+- **Extract the next `X` components from the catalog** (extract the next `X` `To Do` parts into `data/components/<family>/`).
 
 ## Commands
 
