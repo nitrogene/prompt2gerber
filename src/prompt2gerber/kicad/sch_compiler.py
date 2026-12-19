@@ -15,6 +15,7 @@ from typing import Any
 from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries
 from prompt2gerber.kicad.sch_layout import write_hierarchical_schematic
 from prompt2gerber.schemas import Netlist
+from prompt2gerber.schemas.component_db import ComponentDefinition, load_component_db
 
 logger = logging.getLogger("prompt2gerber.kicad.sch_compiler")
 
@@ -110,6 +111,117 @@ def export_sch_svg(sch_path: Path, reports_dir: Path) -> Path | None:
     return svgs[0] if svgs else None
 
 
+def _map_pin_etype(raw_type: str) -> str:
+    low = (raw_type or "").strip().lower()
+    if low in ("power_in", "pwr_in", "powerin"):
+        return "power_in"
+    if low in ("power_out", "pwr_out", "powerout"):
+        return "power_out"
+    if low in ("output", "out"):
+        return "output"
+    if low in ("input", "in"):
+        return "input"
+    if low in ("bidirectional", "bidir", "io"):
+        return "bidirectional"
+    if low in ("open_collector", "open_emitter", "tri_state", "unspecified"):
+        return low
+    if low in ("no_connect", "nc", "noconnect"):
+        return "no_connect"
+    return "passive"
+
+
+def _write_fallback_kicad_sym(sym_path: Path, sym_name: str, comp_def: ComponentDefinition) -> None:
+    """Write or append a minimal valid KiCad `.kicad_sym` symbol from a `ComponentDefinition`."""
+    pins = list(comp_def.pins)
+    half = max(1, (len(pins) + 1) // 2)
+    box_h = max(10.16, round((half + 1) * 2.54, 2))
+    box_w = 15.24
+    sym_lines = [
+        f'  (symbol "{sym_name}" (in_bom yes) (on_board yes)',
+        f'    (property "Reference" "U" (at 0 {box_h / 2 + 2.54:.2f} 0) (effects (font (size 1.27 1.27))))',
+        f'    (property "Value" "{comp_def.mpn}" (at 0 {-box_h / 2 - 2.54:.2f} 0) (effects (font (size 1.27 1.27))))',
+        f'    (property "Footprint" "{comp_def.footprint}" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))',
+        f'    (symbol "{sym_name}_0_1"',
+        f'      (rectangle (start {-box_w / 2:.2f} {box_h / 2:.2f}) (end {box_w / 2:.2f} {-box_h / 2:.2f}) (stroke (width 0.254) (type default)) (fill (type background)))',
+        "    )",
+        f'    (symbol "{sym_name}_1_1"',
+    ]
+    for idx, pin in enumerate(pins):
+        if idx < half:
+            px = -box_w / 2 - 2.54
+            py = round(box_h / 2 - (idx + 1) * 2.54, 2)
+            ang = 0
+        else:
+            px = box_w / 2 + 2.54
+            py = round(box_h / 2 - (idx - half + 1) * 2.54, 2)
+            ang = 180
+        etype = _map_pin_etype(pin.type)
+        p_name = str(pin.name).replace('"', "'")
+        p_num = str(pin.number).replace('"', "'")
+        sym_lines.append(
+            f'      (pin {etype} line (at {px:.2f} {py:.2f} {ang}) (length 2.54) '
+            f'(name "{p_name}" (effects (font (size 1.0 1.0)))) '
+            f'(number "{p_num}" (effects (font (size 1.0 1.0)))))'
+        )
+    sym_lines.extend(["    )", "  )"])
+    sym_path.parent.mkdir(parents=True, exist_ok=True)
+    if sym_path.is_file():
+        existing = sym_path.read_text(encoding="utf-8", errors="replace")
+        if f'(symbol "{sym_name}"' in existing:
+            return
+        last_paren = existing.rfind(")")
+        if last_paren != -1:
+            sym_path.write_text(
+                existing[:last_paren].rstrip() + "\n" + "\n".join(sym_lines) + "\n)\n",
+                encoding="utf-8",
+            )
+            return
+    content = ['(kicad_symbol_lib (version 20231120) (generator "prompt2gerber")', *sym_lines, ")"]
+    sym_path.write_text("\n".join(content) + "\n", encoding="utf-8")
+
+
+def _ensure_missing_symbols_from_db(
+    netlist: Netlist,
+    local_sym_dir: Path,
+    stock_sym_dir: Path | None,
+) -> dict[str, str]:
+    """Generate local `.kicad_sym` fallbacks from `data/components/` for missing symbols."""
+    db = load_component_db()
+    by_key: dict[str, ComponentDefinition] = {}
+    for cdef in db.values():
+        by_key[cdef.mpn.lower()] = cdef
+        if cdef.symbol:
+            by_key[cdef.symbol.lower()] = cdef
+
+    overrides: dict[str, str] = {}
+    for ref, comp in netlist.components.items():
+        if ":" not in comp.symbol:
+            continue
+        lib_name, sym_name = comp.symbol.split(":", 1)
+        local_lib = local_sym_dir / f"{lib_name}.kicad_sym"
+        if local_lib.is_file() and f'(symbol "{sym_name}"' in local_lib.read_text(encoding="utf-8", errors="replace"):
+            continue
+        stock_lib = (stock_sym_dir / f"{lib_name}.kicad_sym") if stock_sym_dir else None
+        if (
+            stock_lib is not None
+            and stock_lib.is_file()
+            and f'(symbol "{sym_name}"' in stock_lib.read_text(encoding="utf-8", errors="replace")
+        ):
+            continue
+        matched_def = (
+            by_key.get(comp.symbol.lower())
+            or (by_key.get(comp.mpn.lower()) if comp.mpn else None)
+            or (by_key.get(comp.value.lower()) if comp.value else None)
+        )
+        if matched_def is None or not matched_def.pins:
+            continue
+        target_lib_name = lib_name if (stock_lib is None or not stock_lib.is_file()) else f"_p2g_db_{lib_name}"
+        target_path = local_sym_dir / f"{target_lib_name}.kicad_sym"
+        _write_fallback_kicad_sym(target_path, sym_name, matched_def)
+        overrides[ref] = f"{target_lib_name}:{sym_name}"
+    return overrides
+
+
 def compile_netlist_to_schematic(
     netlist: Netlist,
     workspace_dir: Path,
@@ -149,16 +261,18 @@ def compile_netlist_to_schematic(
         reset()
         set_default_tool(KICAD9)
         local_sym_dir = ws / "libs" / "symbols"
+        sym_overrides = _ensure_missing_symbols_from_db(netlist, local_sym_dir, libs.symbols_dir)
         if local_sym_dir.is_dir() and str(local_sym_dir) not in lib_search_paths[KICAD9]:
             lib_search_paths[KICAD9].insert(0, str(local_sym_dir))
 
         parts: dict[str, Any] = {}
         for ref, comp in netlist.components.items():
-            if ":" not in comp.symbol:
+            eff_sym = sym_overrides.get(ref, comp.symbol)
+            if ":" not in eff_sym:
                 raise ValueError(
-                    f"Component '{ref}' symbol '{comp.symbol}' must use 'Lib:Symbol' format."
+                    f"Component '{ref}' symbol '{eff_sym}' must use 'Lib:Symbol' format."
                 )
-            lib_name, sym_name = comp.symbol.split(":", 1)
+            lib_name, sym_name = eff_sym.split(":", 1)
             part = Part(
                 lib_name,
                 sym_name,
@@ -220,7 +334,13 @@ def compile_netlist_to_schematic(
         generate_netlist(file_=str(net_file), track_abs_path=True)
 
     if libs.symbols_dir is not None:
-        write_hierarchical_schematic(netlist, sch_file, libs.symbols_dir)
+        eff_netlist = netlist
+        if sym_overrides:
+            eff_netlist = netlist.model_copy(deep=True)
+            for ref, new_sym in sym_overrides.items():
+                if ref in eff_netlist.components:
+                    eff_netlist.components[ref].symbol = new_sym
+        write_hierarchical_schematic(eff_netlist, sch_file, libs.symbols_dir)
 
     erc_report = run_sch_erc(sch_file, reports_dir / "erc.json")
     export_sch_svg(sch_file, reports_dir)

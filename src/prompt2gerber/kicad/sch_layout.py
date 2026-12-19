@@ -516,28 +516,47 @@ def write_hierarchical_schematic(
                         v_drops.setdefault((round(drop_x, 2), round(ry, 2)), []).append(round(py, 2))
                         bus_max_x[net_name].append(drop_x)
                     elif net_name in inter_block_signals:
-                        stub_x = round(px + stub_dir * 2.54, 2)
-                        sub_wires.append(_wire_expr(px, py, stub_x, py))
-                        lbl_ang = 180 if stub_dir < 0 else 0
-                        just = "right" if stub_dir < 0 else "left"
-                        sub_labels.append(
-                            f'  (hierarchical_label "{net_name}" (shape bidirectional) '
-                            f"(at {stub_x:.2f} {py:.2f} {lbl_ang})\n"
-                            f"    (effects (font (size 1.0 1.0)) (justify {just}))\n"
-                            f'    (uuid "{uuid.uuid4()}")\n'
-                            f"  )"
-                        )
+                        if round(_ang) % 180 == 90:
+                            lbl_ang = 90 if round(_ang) % 360 == 270 else 270
+                            sub_labels.append(
+                                f'  (hierarchical_label "{net_name}" (shape bidirectional) '
+                                f"(at {px:.2f} {py:.2f} {lbl_ang})\n"
+                                f"    (effects (font (size 1.0 1.0)) (justify left))\n"
+                                f'    (uuid "{uuid.uuid4()}")\n'
+                                f"  )"
+                            )
+                        else:
+                            stub_x = round(px + stub_dir * 2.54, 2)
+                            sub_wires.append(_wire_expr(px, py, stub_x, py))
+                            lbl_ang = 180 if stub_dir < 0 else 0
+                            just = "right" if stub_dir < 0 else "left"
+                            sub_labels.append(
+                                f'  (hierarchical_label "{net_name}" (shape bidirectional) '
+                                f"(at {stub_x:.2f} {py:.2f} {lbl_ang})\n"
+                                f"    (effects (font (size 1.0 1.0)) (justify {just}))\n"
+                                f'    (uuid "{uuid.uuid4()}")\n'
+                                f"  )"
+                            )
                     else:
-                        stub_x = round(px + stub_dir * 2.54, 2)
-                        sub_wires.append(_wire_expr(px, py, stub_x, py))
-                        lbl_ang = 180 if stub_dir < 0 else 0
-                        just = "right" if stub_dir < 0 else "left"
-                        sub_labels.append(
-                            f'  (label "{net_name}" (at {stub_x:.2f} {py:.2f} {lbl_ang})\n'
-                            f"    (effects (font (size 1.0 1.0)) (justify {just}))\n"
-                            f'    (uuid "{uuid.uuid4()}")\n'
-                            f"  )"
-                        )
+                        if round(_ang) % 180 == 90:
+                            lbl_ang = 90 if round(_ang) % 360 == 270 else 270
+                            sub_labels.append(
+                                f'  (label "{net_name}" (at {px:.2f} {py:.2f} {lbl_ang})\n'
+                                f"    (effects (font (size 1.0 1.0)) (justify left))\n"
+                                f'    (uuid "{uuid.uuid4()}")\n'
+                                f"  )"
+                            )
+                        else:
+                            stub_x = round(px + stub_dir * 2.54, 2)
+                            sub_wires.append(_wire_expr(px, py, stub_x, py))
+                            lbl_ang = 180 if stub_dir < 0 else 0
+                            just = "right" if stub_dir < 0 else "left"
+                            sub_labels.append(
+                                f'  (label "{net_name}" (at {stub_x:.2f} {py:.2f} {lbl_ang})\n'
+                                f"    (effects (font (size 1.0 1.0)) (justify {just}))\n"
+                                f'    (uuid "{uuid.uuid4()}")\n'
+                                f"  )"
+                            )
 
         # Emit one non-overlapping vertical wire per (drop_x, bus_y) lane
         for (drop_x, bus_y), py_list in sorted(v_drops.items()):

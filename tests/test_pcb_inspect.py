@@ -119,3 +119,65 @@ def test_pcbnew_build_script_emits_npth_mounting_holes() -> None:
     assert "PAD_ATTRIB_NPTH" in script
     assert 'board_cfg.get("mounting_holes")' in script
     assert "SetExcludedFromBOM(True)" in script
+
+
+def test_side_overrides_negative_rail_symbol_fallback_and_usb4105_override(tmp_path: Path) -> None:
+    """Verify unanchored `side_overrides`, negative `power_rails`, DB `.kicad_sym` fallback, and `USB4105` override."""
+    from prompt2gerber.engines.group_rules import validate_component_groups
+    from prompt2gerber.engines.placer.annealer import place_board
+    from prompt2gerber.kicad.sch_compiler import _ensure_missing_symbols_from_db
+    from prompt2gerber.schemas import BoardConstraints, Netlist
+    from prompt2gerber.schemas.component_db import get_builtin_footprints_dir
+
+    # 1. Negative power rail (e.g., charge-pump -3.3V) is accepted
+    nl = Netlist.model_validate(
+        {
+            "project": "NegRail",
+            "power_rails": {"AMP_HPVSS": {"nominal_v": -3.3, "type": "linear"}},
+            "components": {
+                "R1": {
+                    "symbol": "Device:R",
+                    "footprint": "Resistor_SMD:R_0603_1608Metric",
+                    "value": "10k",
+                    "block": "main",
+                    "role": "resistor",
+                },
+                "U_XMOS": {
+                    "symbol": "XMOS:XU208-256-TQ64",
+                    "footprint": "Package_QFP:TQFP-64-1EP_10x10mm_P0.5mm_EP5.305x5.305mm",
+                    "mpn": "XU208-256-TQ64",
+                    "block": "main",
+                    "role": "mcu",
+                },
+            },
+            "nets": [{"name": "AMP_HPVSS", "connections": [{"ref": "R1", "pin": "1"}, {"ref": "R1", "pin": "2"}]}],
+        }
+    )
+    gr = validate_component_groups(nl)
+    assert not any(e.rule == "power_rail_voltage" for e in gr.errors)
+
+    # 2. DB .kicad_sym fallback generates XMOS.kicad_sym
+    sym_dir = tmp_path / "libs" / "symbols"
+    overrides = _ensure_missing_symbols_from_db(nl, sym_dir, None)
+    assert overrides == {"U_XMOS": "XMOS:XU208-256-TQ64"}
+    assert (sym_dir / "XMOS.kicad_sym").is_file()
+    assert '(symbol "XU208-256-TQ64"' in (sym_dir / "XMOS.kicad_sym").read_text(encoding="utf-8")
+
+    # 3. Unanchored side_overrides places component on B.Cu
+    snap = _sample_snapshot()
+    bc = BoardConstraints.model_validate(
+        {
+            "project": "SideTest",
+            "board": {"width_mm": 60.0, "height_mm": 50.0, "layers": 4},
+            "side_overrides": {"R1": "B.Cu"},
+        }
+    )
+    assert bc.side_overrides["R1"] == "bottom"
+    placed = place_board(snap, bc, iterations=50, auto_scale_iterations=False)
+    assert placed.placements["R1"]["side"] == "bottom"
+
+    # 4. Builtin USB4105 override exists in data/footprints
+    fp_dir = get_builtin_footprints_dir()
+    assert fp_dir is not None
+    usb_fp = fp_dir / "Connector_USB.pretty" / "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.kicad_mod"
+    assert usb_fp.is_file()

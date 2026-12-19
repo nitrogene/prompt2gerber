@@ -727,7 +727,20 @@ for fp in board.GetFootprints():
         bb.GetBottom() + body_margin,
     ))
 
+board_bb = board.GetBoardEdgesBoundingBox()
+edge_pad = pcbnew.FromMM(0.25)
+has_board_bb = board_bb.GetWidth() > 0 and board_bb.GetHeight() > 0
+placed_silk_boxes = []
+
 def _collides(ref_name, side_id, rx0, ry0, rx1, ry1):
+    if has_board_bb:
+        if (
+            rx0 < board_bb.GetX() + edge_pad
+            or rx1 > board_bb.GetRight() - edge_pad
+            or ry0 < board_bb.GetY() + edge_pad
+            or ry1 > board_bb.GetBottom() - edge_pad
+        ):
+            return True
     for ob_side, ox0, oy0, ox1, oy1 in copper_obstacles:
         if ob_side != -1 and ob_side != side_id:
             continue
@@ -738,10 +751,17 @@ def _collides(ref_name, side_id, rx0, ry0, rx1, ry1):
             continue
         if rx0 < bx1 and rx1 > bx0 and ry0 < by1 and ry1 > by0:
             return True
+    for s_side, sx0, sy0, sx1, sy1 in placed_silk_boxes:
+        if s_side != side_id:
+            continue
+        if rx0 < sx1 and rx1 > sx0 and ry0 < sy1 and ry1 > sy0:
+            return True
     return False
 
 for fp in board.GetFootprints():
     ref_field = fp.Reference()
+    if hasattr(ref_field, "IsVisible") and not ref_field.IsVisible():
+        continue
     if hasattr(ref_field, "GetTextThickness") and ref_field.GetTextThickness() < min_stroke:
         ref_field.SetTextThickness(min_stroke)
     if hasattr(ref_field, "GetTextSize"):
@@ -752,6 +772,7 @@ for fp in board.GetFootprints():
     side_id = 1 if fp.GetLayer() == pcbnew.B_Cu else 0
     rb = ref_field.GetBoundingBox()
     if not _collides(fp.GetReference(), side_id, rb.GetX(), rb.GetY(), rb.GetRight(), rb.GetBottom()):
+        placed_silk_boxes.append((side_id, rb.GetX(), rb.GetY(), rb.GetRight(), rb.GetBottom()))
         continue
 
     cur_pos = ref_field.GetPosition()
@@ -777,13 +798,17 @@ for fp in board.GetFootprints():
         (pos.x + ox, pos.y + oy),
         (pos.x - ox, pos.y + oy),
     ]
+    moved_box = None
     for cx, cy in candidates:
         dx = cx - cur_pos.x
         dy = cy - cur_pos.y
-        if not _collides(fp.GetReference(), side_id, rb.GetX() + dx, rb.GetY() + dy, rb.GetRight() + dx, rb.GetBottom() + dy):
+        nx0, ny0, nx1, ny1 = rb.GetX() + dx, rb.GetY() + dy, rb.GetRight() + dx, rb.GetBottom() + dy
+        if not _collides(fp.GetReference(), side_id, nx0, ny0, nx1, ny1):
             ref_field.SetPosition(pcbnew.VECTOR2I(cx, cy))
             silkscreen_moved += 1
+            moved_box = (side_id, nx0, ny0, nx1, ny1)
             break
+    placed_silk_boxes.append(moved_box or (side_id, rb.GetX(), rb.GetY(), rb.GetRight(), rb.GetBottom()))
 
 pcbnew.SaveBoard(cfg["pcb_path"], board)
 print(json.dumps({"teardrops_enabled": teardrops_enabled, "silkscreen_moved": silkscreen_moved}))
@@ -950,11 +975,11 @@ def build_pcb_from_netlist(
     """Create a `.kicad_pcb` from `netlist.json` and `constraints.json`."""
     _, kicad_python, std_fp_dir = _require_kicad_tools()
     fp_dirs = [str(std_fp_dir)]
-    if local_footprints_dir and local_footprints_dir.is_dir():
-        fp_dirs.insert(0, str(local_footprints_dir))
     builtin_fp_dir = get_builtin_footprints_dir()
     if builtin_fp_dir and builtin_fp_dir.is_dir():
-        fp_dirs.append(str(builtin_fp_dir))
+        fp_dirs.insert(0, str(builtin_fp_dir))
+    if local_footprints_dir and local_footprints_dir.is_dir():
+        fp_dirs.insert(0, str(local_footprints_dir))
 
     pcb_file = Path(pcb_path).resolve()
     pcb_file.parent.mkdir(parents=True, exist_ok=True)

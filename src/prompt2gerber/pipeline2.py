@@ -155,6 +155,21 @@ def run_pipeline2(
         json.loads(constraints_path.read_text(encoding="utf-8"))
     )
     constraints = apply_fabricator_profile(constraints, fab)
+    for ref, comp in netlist.components.items():
+        if ref in constraints.side_overrides:
+            continue
+        extra = comp.model_extra or {}
+        raw_side = None
+        if isinstance(extra.get("constraints"), dict):
+            raw_side = extra["constraints"].get("side")
+        if raw_side is None:
+            raw_side = extra.get("side") or extra.get("layer")
+        if isinstance(raw_side, str):
+            low = raw_side.strip().lower()
+            if low in ("b.cu", "back", "bottom"):
+                constraints.side_overrides[ref] = "bottom"
+            elif low in ("f.cu", "front", "top"):
+                constraints.side_overrides[ref] = "top"
     # Auto-size unconfigured power_rails with max_current_a per IPC-2221 (KB: power-006)
     assigned_nets = {
         str(n)

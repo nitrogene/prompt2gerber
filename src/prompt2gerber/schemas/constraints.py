@@ -105,6 +105,25 @@ class BoardConstraints(BaseModel):
     length_matching_groups: list[LengthMatchingGroup] = Field(default_factory=list)
     high_speed_nets: list[str] = Field(default_factory=list)
     no_neckdown_classes: list[str] = Field(default_factory=list)
+    side_overrides: dict[str, Literal["top", "bottom"]] = Field(default_factory=dict)
+
+    @field_validator("side_overrides", mode="before")
+    @classmethod
+    def _normalize_side_overrides(cls, v: Any) -> Any:
+        if not isinstance(v, dict):
+            return v
+        out: dict[str, str] = {}
+        for k, val in v.items():
+            if isinstance(val, str):
+                low = val.strip().lower()
+                if low in ("f.cu", "front", "top"):
+                    out[str(k)] = "top"
+                    continue
+                if low in ("b.cu", "back", "bottom"):
+                    out[str(k)] = "bottom"
+                    continue
+            out[str(k)] = val
+        return out
 
 
 _HIGH_SPEED_NAME_TOKENS = (

@@ -43,16 +43,16 @@ def validate_component_groups(
 
     # 1. Power rail bounds (KB: power-006)
     for rail_name, rail in netlist.power_rails.items():
-        if rail.nominal_v <= 0:
+        if rail.nominal_v == 0:
             errors.append(
                 GroupIssue(
                     severity="error",
                     rule="power_rail_voltage",
                     rule_id="power-006",
-                    message=f"Power rail '{rail_name}' has non-positive nominal_v={rail.nominal_v}.",
+                    message=f"Power rail '{rail_name}' has zero nominal_v={rail.nominal_v}.",
                 )
             )
-        if rail.max_v is not None and rail.nominal_v > rail.max_v:
+        if rail.max_v is not None and abs(rail.nominal_v) > abs(rail.max_v):
             errors.append(
                 GroupIssue(
                     severity="error",

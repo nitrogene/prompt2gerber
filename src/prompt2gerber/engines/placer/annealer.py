@@ -379,6 +379,11 @@ def _component_layer(comp: ComponentGeometry, constraints: BoardConstraints) -> 
     anchor = constraints.anchors.get(comp.designator)
     if anchor is not None and str(anchor.side).lower() == "bottom":
         return 2
+    side_ov = constraints.side_overrides.get(comp.designator)
+    if side_ov == "bottom":
+        return 2
+    if side_ov == "top":
+        return 1
     return 2 if comp.layer == 2 else 1
 
 
@@ -850,7 +855,7 @@ def _evaluate(
             if dists:
                 d = min(dists)
                 if d > max_cap_dist:
-                    emc_penalty += 2.0 * decoupling_effective_inductance_nh(d)
+                    emc_penalty += 10.0 * decoupling_effective_inductance_nh(d) + 15.0 * (d - max_cap_dist)
         for l1, l2 in emc_targets.inductor_pairs:
             if l1 in state and l2 in state:
                 d = math.hypot(state[l1][0] - state[l2][0], state[l1][1] - state[l2][1])
@@ -1160,7 +1165,7 @@ class _IncrementalEvaluator:
             d = math.hypot(cx - ux, cy - uy)
             best_d = min(best_d, d)
         if best_d < float("inf") and best_d > self.max_cap_dist:
-            return 2.0 * decoupling_effective_inductance_nh(best_d)
+            return 10.0 * decoupling_effective_inductance_nh(best_d) + 15.0 * (best_d - self.max_cap_dist)
         return 0.0
 
     def _eval_inductor(
@@ -1584,7 +1589,9 @@ def place_board(
     bottom_eligible = {
         ref
         for ref, comp in snapshot.components.items()
-        if allow_bottom_passives and _is_bottom_eligible_passive(ref, comp, constraints)
+        if allow_bottom_passives
+        and ref not in constraints.side_overrides
+        and _is_bottom_eligible_passive(ref, comp, constraints)
     }
 
     emc_targets = _extract_emc_targets(
