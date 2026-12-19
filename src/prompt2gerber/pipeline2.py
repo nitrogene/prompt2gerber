@@ -618,7 +618,6 @@ def run_pipeline2(
                     layer_heights_mm=layer_heights_mm,
                     ignore_net_classes=ignored_classes,
                     initial_session=seed_ses,
-                    runtime_dir=ws,
                 )
                 reroute_runner.run()
                 if reroute_ses.is_file():

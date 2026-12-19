@@ -92,8 +92,8 @@ def _eval_rigid_group_cost(
     dx = max(xs) - min(xs)
     dy = max(ys) - min(ys)
     span = max(dx, dy)
-    excess = 25.0 * (span - max_span_mm) if span > max_span_mm else 0.0
-    return 1.5 * (dx + dy) + excess
+    excess = 40.0 * (span - max_span_mm) if span > max_span_mm else 0.0
+    return 4.0 * (dx + dy) + excess
 
 
 def _eval_domain_pair_cost(
@@ -1731,6 +1731,18 @@ def place_board(
             new_x = rng.uniform(min_x, max_x)
             new_y = rng.uniform(min_y, max_y)
             new_rot = old_rot
+        elif move_roll < 0.50 and inc.comp_to_rigid.get(ref):
+            grp_idx = rng.choice(inc.comp_to_rigid[ref])
+            members, _ = emc_targets.rigid_groups[grp_idx]
+            peers = [state[m] for m in members if m != ref and m in state]
+            if peers:
+                cx_grp = sum(p[0] for p in peers) / len(peers)
+                cy_grp = sum(p[1] for p in peers) / len(peers)
+                new_x = max(min_x, min(max_x, cx_grp + rng.uniform(-6.0, 6.0)))
+                new_y = max(min_y, min(max_y, cy_grp + rng.uniform(-6.0, 6.0)))
+                new_rot = rng.choice([0.0, 90.0, 180.0, 270.0])
+            else:
+                new_x, new_y, new_rot = old_x, old_y, old_rot
         else:
             step_mm = max(0.5, 6.0 * (1.0 - frac))
             new_x = max(

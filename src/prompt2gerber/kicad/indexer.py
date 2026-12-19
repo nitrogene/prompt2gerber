@@ -221,6 +221,10 @@ def get_symbol_pins(
         raise ValueError(f"Invalid symbol identifier '{symbol_id}'. Expected 'Library:Symbol'.")
     lib_name, symbol_name = symbol_id.split(":", 1)
 
+    local_sym_file = Path.cwd() / "libs" / "symbols" / f"{lib_name}.kicad_sym"
+    if local_sym_file.is_file():
+        return extract_symbol_pins_from_file(local_sym_file, symbol_name)
+
     kicad_cli = find_kicad_cli()
     if kicad_cli is None:
         raise RuntimeError("kicad-cli not found. Run `prompt2gerber doctor` for details.")

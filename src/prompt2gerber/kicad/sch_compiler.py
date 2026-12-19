@@ -222,6 +222,29 @@ def _ensure_missing_symbols_from_db(
     return overrides
 
 
+def _ensure_project_lib_tables(ws: Path) -> None:
+    """Write project-local `sym-lib-table` and `fp-lib-table` for `libs/` assets."""
+    sym_dir = ws / "libs" / "symbols"
+    if sym_dir.is_dir():
+        sym_libs = sorted(sym_dir.glob("*.kicad_sym"))
+        if sym_libs:
+            entries = "\n".join(
+                f'  (lib (name "{p.stem}")(type "KiCad")(uri "${{KIPRJMOD}}/libs/symbols/{p.name}")(options "")(descr ""))'
+                for p in sym_libs
+            )
+            (ws / "sym-lib-table").write_text(f"(sym_lib_table\n{entries}\n)\n", encoding="utf-8")
+
+    fp_dir = ws / "libs" / "footprints"
+    if fp_dir.is_dir():
+        pretty_dirs = sorted(p for p in fp_dir.iterdir() if p.is_dir() and p.suffix == ".pretty")
+        if pretty_dirs:
+            entries = "\n".join(
+                f'  (lib (name "{p.stem}")(type "KiCad")(uri "${{KIPRJMOD}}/libs/footprints/{p.name}")(options "")(descr ""))'
+                for p in pretty_dirs
+            )
+            (ws / "fp-lib-table").write_text(f"(fp_lib_table\n{entries}\n)\n", encoding="utf-8")
+
+
 def compile_netlist_to_schematic(
     netlist: Netlist,
     workspace_dir: Path,
@@ -342,6 +365,7 @@ def compile_netlist_to_schematic(
                     eff_netlist.components[ref].symbol = new_sym
         write_hierarchical_schematic(eff_netlist, sch_file, libs.symbols_dir)
 
+    _ensure_project_lib_tables(ws)
     erc_report = run_sch_erc(sch_file, reports_dir / "erc.json")
     export_sch_svg(sch_file, reports_dir)
     return net_file, sch_file, erc_report

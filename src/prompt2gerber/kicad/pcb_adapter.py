@@ -138,15 +138,25 @@ else:
     board.Add(outline)
 
 def _load_fp(fp_id: str):
-    if ":" not in fp_id:
-        raise ValueError(f"Invalid footprint identifier '{fp_id}' (expected 'Lib:Name').")
-    lib_name, fp_name = fp_id.split(":", 1)
-    for base in fp_dirs:
-        pretty = base / f"{lib_name}.pretty"
-        if pretty.is_dir():
-            fp = pcbnew.FootprintLoad(str(pretty), fp_name)
-            if fp is not None:
-                return fp
+    if ":" in fp_id:
+        lib_name, fp_name = fp_id.split(":", 1)
+        for base in fp_dirs:
+            pretty = base / f"{lib_name}.pretty"
+            if pretty.is_dir():
+                fp = pcbnew.FootprintLoad(str(pretty), fp_name)
+                if fp is not None:
+                    return fp
+        for base in fp_dirs:
+            if (base / f"{fp_name}.kicad_mod").is_file():
+                fp = pcbnew.FootprintLoad(str(base), fp_name)
+                if fp is not None:
+                    return fp
+    else:
+        for base in fp_dirs:
+            if (base / f"{fp_id}.kicad_mod").is_file():
+                fp = pcbnew.FootprintLoad(str(base), fp_id)
+                if fp is not None:
+                    return fp
     raise FileNotFoundError(f"Footprint '{fp_id}' not found in {[str(d) for d in fp_dirs]}")
 
 # Create nets first
@@ -254,6 +264,35 @@ def _ensure_fallback_3d_model(fp, ref, fp_id_str):
 idx = 0
 for ref, comp in components.items():
     fp = _load_fp(comp["footprint"])
+    min_via_drill_mm = float(design_rules.get("min_via_drill_mm") or 0.0)
+    if min_via_drill_mm > 0.0:
+        smd_pad_nums = {
+            str(p.GetNumber())
+            for p in fp.Pads()
+            if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD
+        }
+        if smd_pad_nums:
+            min_pad_sz_mm = min_via_drill_mm + 0.15
+            for pad in fp.Pads():
+                if (
+                    pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH
+                    and str(pad.GetNumber()) in smd_pad_nums
+                ):
+                    cur_drill = pcbnew.ToMM(pad.GetDrillSize().x)
+                    if 0.0 < cur_drill < min_via_drill_mm:
+                        pad.SetDrillSize(
+                            pcbnew.VECTOR2I(
+                                pcbnew.FromMM(min_via_drill_mm),
+                                pcbnew.FromMM(min_via_drill_mm),
+                            )
+                        )
+                        if pcbnew.ToMM(pad.GetSize().x) < min_pad_sz_mm:
+                            pad.SetSize(
+                                pcbnew.VECTOR2I(
+                                    pcbnew.FromMM(min_pad_sz_mm),
+                                    pcbnew.FromMM(min_pad_sz_mm),
+                                )
+                            )
     fp.SetReference(ref)
     fp.SetValue(comp.get("value") or comp.get("mpn") or ref)
     fp.Value().SetVisible(False)
@@ -374,7 +413,7 @@ for fp in board.GetFootprints():
     cx = pcbnew.ToMM(fp.GetPosition().x)
     cy = pcbnew.ToMM(fp.GetPosition().y)
     rot = fp.GetOrientationDegrees()
-    rad = math.radians(-rot)
+    rad = math.radians(rot)
     cos_a, sin_a = math.cos(rad), math.sin(rad)
 
     pads_out = []

@@ -297,3 +297,61 @@ def test_asymmetric_bounds_component_db_and_post_drc_hardening(tmp_path: Path) -
     assert remove_vias == [(20.0, 15.0)]
     reroute_nets = parse_drc_reroute_nets(drc_file)
     assert reroute_nets == {"VCC_2V5", "GND"}
+
+
+def test_kicad_rotation_lib_tables_and_build_report_on_drc_fail(tmp_path: Path) -> None:
+    """Verify KiCad Y-down CCW `rotate_vector`, local lib tables, and `build_report.md` on DRC fail."""
+    from prompt2gerber.engines.placer.annealer import PlacementResult
+    from prompt2gerber.engines.placer.geometry import rotate_vector
+    from prompt2gerber.kicad.pcb_adapter import DrcReport
+    from prompt2gerber.kicad.sch_compiler import _ensure_project_lib_tables
+    from prompt2gerber.orchestrator import write_build_reports
+    from prompt2gerber.pipeline2 import Pipeline2Result
+    from prompt2gerber.schemas import Netlist
+
+    # 1. KiCad Y-down CCW +90 deg rotates (0, +2.54) to (+2.54, 0)
+    rx, ry = rotate_vector(0.0, 2.54, 90.0)
+    assert round(rx, 4) == 2.54
+    assert round(ry, 4) == 0.0
+
+    # 2. _ensure_project_lib_tables writes sym-lib-table and fp-lib-table
+    (tmp_path / "libs" / "symbols").mkdir(parents=True)
+    (tmp_path / "libs" / "symbols" / "Custom.kicad_sym").write_text("(kicad_symbol_lib)\n", encoding="utf-8")
+    (tmp_path / "libs" / "footprints" / "Custom.pretty").mkdir(parents=True)
+    _ensure_project_lib_tables(tmp_path)
+    assert "Custom.kicad_sym" in (tmp_path / "sym-lib-table").read_text(encoding="utf-8")
+    assert "Custom.pretty" in (tmp_path / "fp-lib-table").read_text(encoding="utf-8")
+
+    # 3. write_build_reports works with p1=None and drc.ok=False
+    nl = Netlist.model_validate(
+        {
+            "project": "Demo",
+            "components": {
+                "R1": {
+                    "symbol": "Device:R",
+                    "footprint": "Resistor_SMD:R_0603_1608Metric",
+                    "value": "10k",
+                    "role": "pullup",
+                    "block": "power",
+                }
+            },
+            "nets": [{"name": "GND", "connections": [{"ref": "R1", "pin": "1"}]}],
+        }
+    )
+    p2 = Pipeline2Result(
+        workspace=tmp_path,
+        pcb_file=tmp_path / "Demo.kicad_pcb",
+        dsn_file=tmp_path / "Demo.dsn",
+        ses_file=tmp_path / "Demo.ses",
+        placement=PlacementResult(placements={}, hpwl_mm=10.0, overlaps=0, out_of_bounds=0),
+        routing_metrics={"summary": "1 unrouted"},
+        ses_metrology=None,
+        stitching_vias_added=4,
+        drc=DrcReport(ok=False, violations_count=2, unconnected_count=1, raw_report_path=tmp_path / "drc.json"),
+        gerber_files=[],
+        drill_files=[],
+        svg_preview=None,
+    )
+    r_json, r_md = write_build_reports(tmp_path, nl, None, p2)
+    assert r_json.is_file()
+    assert "DRC:** FAIL" in r_md.read_text(encoding="utf-8")

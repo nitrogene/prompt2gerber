@@ -59,8 +59,8 @@ class BoardGeometrySnapshot:
 
 
 def rotate_vector(dx: float, dy: float, angle_deg: float) -> tuple[float, float]:
-    """Rotate a 2D vector `(dx, dy)` counterclockwise by `angle_deg` degrees."""
-    rad = math.radians(angle_deg)
+    """Rotate a 2D vector `(dx, dy)` in KiCad Y-down CCW degrees (`-angle_deg` math)."""
+    rad = math.radians(-angle_deg)
     cos_a = math.cos(rad)
     sin_a = math.sin(rad)
     return (dx * cos_a - dy * sin_a, dx * sin_a + dy * cos_a)

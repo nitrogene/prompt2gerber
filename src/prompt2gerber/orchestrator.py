@@ -33,7 +33,7 @@ class FullBuildResult:
 def write_build_reports(
     workspace_dir: Path,
     netlist: Netlist,
-    p1: Pipeline1Result,
+    p1: Pipeline1Result | None,
     p2: Pipeline2Result,
     pipeline1_sec: float = 0.0,
 ) -> tuple[Path, Path]:
@@ -52,14 +52,19 @@ def write_build_reports(
         for ref, comp in sorted(netlist.components.items())
     ]
 
-    summary_data = {
-        "project": netlist.project,
-        "version": netlist.version,
-        "erc": {
+    erc_summary = (
+        {
             "ok": p1.erc.ok,
             "errors": p1.erc.errors_count,
             "warnings": p1.erc.warnings_count,
-        },
+        }
+        if p1 is not None
+        else None
+    )
+    summary_data = {
+        "project": netlist.project,
+        "version": netlist.version,
+        "erc": erc_summary,
         "drc": {
             "ok": p2.drc.ok,
             "violations": p2.drc.violations_count,
@@ -127,10 +132,15 @@ def write_build_reports(
         f"| `{r['ref']}` | {r['value']} | {r['mpn']} | `{r['footprint']}` | {r['role']} |"
         for r in bom_rows
     )
-    md_text = (
-        f"# Build Report: {netlist.project}\n\n"
+    erc_line = (
         f"- **ERC:** {'PASS' if p1.erc.ok else 'FAIL'} "
         f"(errors={p1.erc.errors_count}, warnings={p1.erc.warnings_count})\n"
+        if p1 is not None
+        else ""
+    )
+    md_text = (
+        f"# Build Report: {netlist.project}\n\n"
+        f"{erc_line}"
         f"- **DRC:** {'PASS' if p2.drc.ok else 'FAIL'} "
         f"(violations={p2.drc.violations_count}, unconnected={p2.drc.unconnected_count})\n"
         f"- **Placement:** HPWL={p2.placement.hpwl_mm} mm, overlaps={p2.placement.overlaps}\n"

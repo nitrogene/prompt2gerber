@@ -26,7 +26,7 @@ The ladder below progresses from a 3-component 2-layer breakout to a 6-layer BGA
 | 5 | [OpenHVAC](#level-5--openhvac-variant-of-an-existing-open-hardware-pcb-verified) | **Verified** | 4 | 34 | `25.2 s + 105.0 s` (`54.6 s` route) | Open-hardware mechanical reuse (`outline_polygon_mm`, `0` DRC) |
 | 6 | [LoRaNode](#level-6--loranode-battery-powered-lora-sensor-node-verified) | **Verified** | 4 | 25 | `18.2 s + 42.3 s` (`5.9 s` route) | RF antenna keep-out, `side_overrides` on `B.Cu`, current-sense (`0` DRC) |
 | 7-1 | [UsbAudio](#level-7-1--usbaudio-mixed-signal-usb-audio-interface-observed) | Observed | 4 | 46 | `18.6 s + 164.6 s` (`69.1 s` route) | Mixed-signal A/D, `-3.3V` rail, `XMOS` `.kicad_sym` fallback (`0` clearance DRC) |
-| 7-2 | [OBD2Scanner](#level-7-2--obd2scanner-4-layer-automotive-esp32-s3-obd-ii-scanner-planned) | Planned | 4 | — | `—` | Custom SAE J1962M 16-pin edge connector, 12V automotive front-end, `TPS54331` buck, CAN + K-Line, ESP32-S3 RF |
+| 7-2 | [OBD2Scanner](#level-7-2--obd2scanner-4-layer-automotive-esp32-s3-obd-ii-scanner-observed) | Observed | 4 | 40 | `19.8 s + 348.2 s` (`207.4 s` route) | Custom SAE J1962M 16-pin edge connector, 12V automotive front-end, `TPS54331` buck, CAN + K-Line, ESP32-S3 RF (`1` unrouted) |
 | 8 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer-observed) | Observed | 4 | 134 | `21.0 s + 1182.6 s` (`1024.7 s` route) | Multi-IC parallel buses, HDMI TMDS, `100% routed` (`9` DRC) |
 | 9 | [IndustrialEth](#level-9--industrialeth-4-layer-industrial-ethernet-observed) | Observed | 4 | 54 | `19.2 s + 778.0 s` (`708.5 s` route) | 50 MHz RMII clock, RJ45 magnetics, `0` ERC warnings (`1` unrouted) |
 | 10 | [BgaRfBenchmark](#level-10--bgarfbenchmark-beyond-current-limits-bga--rf-6-layers-benchmark) | Benchmark (Observed) | 6 | 57 | `20.0 s + 1533.3 s` (`1385.8 s` route) | Boundary test: BGA (`csfBGA285`), `jlcpcb-hdi`, clean 3D (`1` unrouted) |
@@ -269,7 +269,7 @@ and keep them away from digital return paths.
 
 ---
 
-## Level 7-2 — OBD2Scanner: 4-Layer Automotive ESP32-S3 OBD-II Scanner (Planned)
+## Level 7-2 — OBD2Scanner: 4-Layer Automotive ESP32-S3 OBD-II Scanner (Observed)
 
 Demonstrates an automotive 12V mixed-protocol board with a custom right-angle 16-pin SAE J1962M edge connector, load-dump/reverse-polarity protection, switching + LDO dual-stage power, differential CAN + 12V K-Line transceivers, testbench jumpers/headers, and 2.4 GHz RF keepout.
 
@@ -312,6 +312,19 @@ Include the full feature set, headers, jumpers, and principal components:
   (H1, H2), and silkscreen test points on +12V_PROT, +5V, 3.3V, VBUS_5V, CANH, CANL, K_LINE, VBAT_SENSE,
   PH_BUCK, COMP_BUCK, and GND.
 ```
+
+### Generated BOM & PCB
+
+- **Board:** `90.0 × 45.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile, 4× M3 corner mounting holes
+- **BOM / Netlist:** `86` components (`287` pads; `ESP32-S3-WROOM-1-N16R2`, `TJA1051T/3/1J`, `E-L9637D013TR`, `TPS54331DR`, `LDL1117S33R`, `AO3401A`/`2N7002`, custom right-angle 16-pin `SAE_J1962M_16Pin_RA` footprint, USB-C + `PESD5V0S1BA`, `JP1`/`JP2`, `H1`–`H3`, test points), `40` nets
+- **Verification:** KiCad ERC `0` errors (`9` warnings) · KiCad DRC `47` violations (`12` `drill_out_of_range` on stock `ESP32-S3-WROOM-1` 0.20 mm EPAD vias, `JP1`/`JP2` overlap, `Q2_DRAIN` via near `D2`), `1` unconnected (`D6.5 [3.3V]`)
+- **Routing & EMC:** `2327.15 mm` routed length, `56` FastRoute vias (`111` total vias incl. `16` GND stitching vias), `207.4 s` FastRoute (`368.0 s` total: `19.8 s` sch/ERC + `348.2 s` PCB), `HPWL=1659.58 mm`
+- **3D Visual Review (`pcb-3d-review`):** `J1` (SAE J1962M right-angle), `J2` (USB-C), and `U1` (`ESP32-S3-WROOM-1` with all-layer antenna keepout) are cleanly edge-flush with clear M3 corner holes; `JP1`/`JP2` collide on `F.Cu`, oversized `SW1`/`SW2` clip the bottom edge (`oob=3`), `U4` and `L1`/`D2` sit at opposite ends of the board, and bottom `TP_*` silkscreen labels overlap adjacent pads
+- **Observed Bugs / Feedback:** Stock `ESP32-S3-WROOM-1` 0.20 mm EPAD vias & oversized courtyard, placer `overlaps=0` vs DRC `JP1`/`JP2` overlap, weak `rigid_groups` cohesion on `buck_power_loop`, local `libs/` resolution (`sym-lib-table`/`fp-lib-table` & `pins`), and missing `build_report.md` on DRC fail (`TODO.md`).
+
+| Top View | Bottom View |
+| :---: | :---: |
+| ![OBD2Scanner 3D Top](assets/obd2scanner-3d.png) | ![OBD2Scanner 3D Bottom](assets/obd2scanner-3d-bottom.png) |
 
 ---
 

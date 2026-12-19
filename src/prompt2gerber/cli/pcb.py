@@ -160,6 +160,17 @@ def pcb_build(
         },
     )
 
+    from prompt2gerber.orchestrator import write_build_reports
+    from prompt2gerber.schemas import Netlist
+
+    try:
+        netlist_obj = Netlist.model_validate_json(
+            (workspace / "netlist.json").read_text(encoding="utf-8")
+        )
+        write_build_reports(workspace, netlist_obj, None, res)
+    except Exception as exc:  # noqa: BLE001
+        typer.echo(f"Warning: failed to write build report: {exc}", err=True)
+
     typer.echo(f"PCB       : {res.pcb_file}")
     typer.echo(
         f"Placement : HPWL={res.placement.hpwl_mm}mm, "

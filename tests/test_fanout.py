@@ -144,8 +144,8 @@ def test_snapshot_with_placement_rotates_and_flips() -> None:
     )
     comp = updated.components["C1"]
     assert comp.layer == 2
-    assert math.isclose(comp.pads[0].x_mm, 12.0, abs_tol=1e-4)
-    assert math.isclose(comp.pads[0].y_mm, 21.0, abs_tol=1e-4)
+    assert math.isclose(comp.pads[0].x_mm, 8.0, abs_tol=1e-4)
+    assert math.isclose(comp.pads[0].y_mm, 19.0, abs_tol=1e-4)
 
 
 def test_apply_pre_fanout_calls_kicad_python(tmp_path: Path) -> None:
