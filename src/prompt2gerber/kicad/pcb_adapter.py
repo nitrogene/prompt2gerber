@@ -225,32 +225,115 @@ def _ensure_fallback_3d_model(fp, ref, fp_id_str):
             w_mm = max(1.0, pcbnew.ToMM(bb.GetWidth()))
             d_mm = max(1.0, pcbnew.ToMM(bb.GetHeight()))
 
-    h_mm = 3.2 if is_conn else (1.5 if len(list(fp.Pads())) >= 8 else 0.8)
-    sx, sy, sz = w_mm / 2.54, d_mm / 2.54, h_mm / 2.54
-    tx, ty = cx_rel_mm / 2.54, -cy_rel_mm / 2.54
-    color = "0.65 0.68 0.72" if is_conn else "0.18 0.18 0.20"
+    def _vrml_box(bx, by, bz, bw, bd, bh, rgb):
+        return (
+            "Transform {\\n"
+            f"  translation {bx:.4f} {by:.4f} {bz:.4f}\\n"
+            "  children [\\n"
+            "    Shape {\\n"
+            "      appearance Appearance {\\n"
+            f"        material Material {{ diffuseColor {rgb} }}\\n"
+            "      }\\n"
+            f"      geometry Box {{ size {bw:.4f} {bd:.4f} {bh:.4f} }}\\n"
+            "    }\\n"
+            "  ]\\n"
+            "}"
+        )
+
+    def _vrml_cyl(bx, by, bz, r, ch, rgb, rot="1 0 0 1.5708"):
+        return (
+            "Transform {\\n"
+            f"  translation {bx:.4f} {by:.4f} {bz:.4f}\\n"
+            f"  rotation {rot}\\n"
+            "  children [\\n"
+            "    Shape {\\n"
+            "      appearance Appearance {\\n"
+            f"        material Material {{ diffuseColor {rgb} }}\\n"
+            "      }\\n"
+            f"      geometry Cylinder {{ radius {r:.4f} height {ch:.4f} }}\\n"
+            "    }\\n"
+            "  ]\\n"
+            "}"
+        )
+
+    pad_count = len(list(fp.Pads()))
+    u = 2.54
+    sx, sy = w_mm / u, d_mm / u
+    tx, ty = cx_rel_mm / u, -cy_rel_mm / u
 
     models_dir = os.path.join(local_fp_dir, "3dmodels")
     os.makedirs(models_dir, exist_ok=True)
     safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", fp_id_str.split(":")[-1])
     wrl_path = os.path.join(models_dir, f"{safe_name}.wrl")
-    if not os.path.isfile(wrl_path):
-        wrl_lines = [
-            "#VRML V2.0 utf8",
-            "Transform {",
-            f"  translation {tx:.4f} {ty:.4f} {sz / 2.0:.4f}",
-            "  children [",
-            "    Shape {",
-            "      appearance Appearance {",
-            f"        material Material {{ diffuseColor {color} }}",
-            "      }",
-            f"      geometry Box {{ size {sx:.4f} {sy:.4f} {sz:.4f} }}",
-            "    }",
-            "  ]",
-            "}",
-        ]
+    existing_v2 = False
+    if os.path.isfile(wrl_path):
+        try:
+            with open(wrl_path, "r", encoding="utf-8", errors="ignore") as fh:
+                existing_v2 = "# p2g-vrml-v2" in fh.readline(200)
+        except OSError:
+            existing_v2 = False
+
+    if not existing_v2:
+        parts = ["#VRML V2.0 utf8 # p2g-vrml-v2"]
+        if "J1962" in upper_meta or "OBD" in upper_meta:
+            # Right-angle SAE J1962M 16-pin OBD-II connector: dark housing + mating collar + 2x8 gold pins
+            h_body = 16.0 / u
+            parts.append(_vrml_box(tx, ty, h_body / 2.0, sx, sy, h_body, "0.12 0.12 0.14"))
+            # Recessed dark cavity & metallic pins along the wider axis
+            wide_x = sx >= sy
+            col_w = sx * 0.88 if wide_x else sx * 0.65
+            col_d = sy * 0.65 if wide_x else sy * 0.88
+            parts.append(_vrml_box(tx, ty, h_body * 0.55, col_w, col_d, h_body * 0.92, "0.06 0.06 0.07"))
+            pin_r = 0.45 / u
+            pin_h = (col_d if wide_x else col_w) * 0.85
+            pin_rot = "1 0 0 0" if wide_x else "0 0 1 1.5708"
+            for row in (-1, 1):
+                for col in range(8):
+                    off_major = ((col - 3.5) * 4.0) / u
+                    off_minor = (row * 2.5) / u
+                    px = tx + (off_major if wide_x else off_minor)
+                    py = ty + (off_minor if wide_x else off_major)
+                    parts.append(_vrml_cyl(px, py, h_body * 0.52, pin_r, pin_h, "0.85 0.70 0.25", rot=pin_rot))
+        elif any(k in upper_meta for k in ("JACK", "PHONE", "AUDIO", "PJ-")):
+            h_body = 5.0 / u
+            parts.append(_vrml_box(tx, ty, h_body / 2.0, sx * 0.82, sy * 0.82, h_body, "0.14 0.14 0.16"))
+            bar_r = min(sx, sy) * 0.34
+            bar_l = max(sx, sy) * 0.45
+            rot = "0 0 1 1.5708" if sx >= sy else "1 0 0 0"
+            parts.append(_vrml_cyl(tx + (sx * 0.35 if sx >= sy else 0.0), ty + (0.0 if sx >= sy else sy * 0.35), h_body * 0.52, bar_r, bar_l, "0.72 0.74 0.78", rot=rot))
+        elif "USB" in upper_meta or "TYPE-C" in upper_meta:
+            h_body = 3.2 / u
+            parts.append(_vrml_box(tx, ty, h_body / 2.0, sx, sy, h_body, "0.68 0.70 0.74"))
+            parts.append(_vrml_box(tx, ty, h_body * 0.50, sx * 0.84, sy * 0.84, h_body * 0.68, "0.08 0.08 0.10"))
+            parts.append(_vrml_box(tx, ty, h_body * 0.50, sx * 0.65, sy * 0.55, h_body * 0.22, "0.18 0.18 0.22"))
+        elif "RJ45" in upper_meta or "MAGJACK" in upper_meta or "ETHERNET" in upper_meta:
+            h_body = 13.5 / u
+            parts.append(_vrml_box(tx, ty, h_body / 2.0, sx, sy, h_body, "0.65 0.68 0.72"))
+            parts.append(_vrml_box(tx, ty, h_body * 0.48, sx * 0.78, sy * 0.78, h_body * 0.62, "0.08 0.08 0.10"))
+        elif ref.upper().startswith("SW") or any(k in upper_meta for k in ("SWITCH", "TACT", "PTS", "BUTTON")):
+            h_base = 1.6 / u
+            parts.append(_vrml_box(tx, ty, h_base / 2.0, sx, sy, h_base, "0.22 0.22 0.25"))
+            parts.append(_vrml_box(tx, ty, h_base + 0.2 / u, sx * 0.88, sy * 0.88, 0.35 / u, "0.72 0.74 0.78"))
+            btn_r = min(sx, sy) * 0.28
+            parts.append(_vrml_cyl(tx, ty, h_base + 0.9 / u, btn_r, 1.4 / u, "0.15 0.15 0.18"))
+        elif ref.upper().startswith("L") or "IND" in upper_meta:
+            h_body = min(4.5, max(1.8, max(w_mm, d_mm) * 0.55)) / u
+            parts.append(_vrml_box(tx, ty, h_body / 2.0, sx * 0.92, sy * 0.92, h_body, "0.22 0.22 0.25"))
+            parts.append(_vrml_box(tx, ty, h_body * 0.15, sx, sy * 0.65, h_body * 0.25, "0.72 0.74 0.78"))
+        elif is_conn:
+            h_body = 5.5 / u
+            body_rgb = "0.88 0.86 0.80" if ("JST" in upper_meta or "XH" in upper_meta or "SH" in upper_meta) else "0.16 0.16 0.19"
+            parts.append(_vrml_box(tx, ty, h_body / 2.0, sx, sy, h_body, body_rgb))
+            parts.append(_vrml_box(tx, ty, h_body * 0.90, sx * 0.72, sy * 0.72, h_body * 0.30, "0.82 0.68 0.25"))
+        else:
+            h_body = (1.5 if pad_count >= 8 else 0.8) / u
+            parts.append(_vrml_box(tx, ty, h_body / 2.0, sx * 0.90, sy * 0.90, h_body, "0.16 0.16 0.18"))
+            if pad_count >= 8:
+                dot_r = min(sx, sy) * 0.06
+                parts.append(_vrml_cyl(tx - sx * 0.30, ty + sy * 0.30, h_body + 0.02 / u, dot_r, 0.05 / u, "0.78 0.78 0.82"))
+
         with open(wrl_path, "w", encoding="utf-8") as fh:
-            fh.write("\\n".join(wrl_lines) + "\\n")
+            fh.write("\\n".join(parts) + "\\n")
 
     model = pcbnew.FP_3DMODEL()
     model.m_Filename = wrl_path

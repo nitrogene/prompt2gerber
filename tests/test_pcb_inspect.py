@@ -308,6 +308,7 @@ def test_kicad_rotation_lib_tables_and_build_report_on_drc_fail(tmp_path: Path) 
     from prompt2gerber.orchestrator import write_build_reports
     from prompt2gerber.pipeline2 import Pipeline2Result
     from prompt2gerber.schemas import Netlist
+    from prompt2gerber.schemas.component_db import get_builtin_footprints_dir
 
     # 1. KiCad Y-down CCW +90 deg rotates (0, +2.54) to (+2.54, 0)
     rx, ry = rotate_vector(0.0, 2.54, 90.0)
@@ -355,3 +356,11 @@ def test_kicad_rotation_lib_tables_and_build_report_on_drc_fail(tmp_path: Path) 
     r_json, r_md = write_build_reports(tmp_path, nl, None, p2)
     assert r_json.is_file()
     assert "DRC:** FAIL" in r_md.read_text(encoding="utf-8")
+
+    # 4. Builtin ESP32-S3-WROOM-1 override has tight courtyard and 0.3mm JLCPCB drills
+    esp_fp = get_builtin_footprints_dir() / "RF_Module.pretty" / "ESP32-S3-WROOM-1.kicad_mod"
+    assert esp_fp.is_file()
+    esp_txt = esp_fp.read_text(encoding="utf-8")
+    assert "(drill 0.2)" not in esp_txt
+    assert "(drill 0.3)" in esp_txt
+    assert "(start -9.75 -13.25)" in esp_txt
