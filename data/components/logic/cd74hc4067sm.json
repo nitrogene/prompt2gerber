@@ -1,0 +1,174 @@
+{
+  "mpn": "CD74HC4067SM",
+  "manufacturer": "Texas Instruments",
+  "family": "logic",
+  "role": "16-Channel High-Speed CMOS Analog Multiplexer/Demultiplexer",
+  "package": "SSOP-24 (5.3x8.2mm, 0.65mm pitch)",
+  "footprint": "Package_SO:SSOP-24_5.3x8.2mm_P0.65mm",
+  "symbol": "74xx:CD74HC4067SM",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/cd74hc4067.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_min_v": 2.0,
+    "vcc_max_v": 6.0,
+    "ron_typ_ohm_at_4v5": 70.0,
+    "channel_io_max_ma": 25.0,
+    "ta_min_c": -55,
+    "ta_max_c": 125
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "COM",
+      "type": "passive",
+      "description": "Common input/output channel"
+    },
+    {
+      "number": "2",
+      "name": "I7",
+      "type": "passive",
+      "description": "Multiplexed channel 7"
+    },
+    {
+      "number": "3",
+      "name": "I6",
+      "type": "passive",
+      "description": "Multiplexed channel 6"
+    },
+    {
+      "number": "4",
+      "name": "I5",
+      "type": "passive",
+      "description": "Multiplexed channel 5"
+    },
+    {
+      "number": "5",
+      "name": "I4",
+      "type": "passive",
+      "description": "Multiplexed channel 4"
+    },
+    {
+      "number": "6",
+      "name": "I3",
+      "type": "passive",
+      "description": "Multiplexed channel 3"
+    },
+    {
+      "number": "7",
+      "name": "I2",
+      "type": "passive",
+      "description": "Multiplexed channel 2"
+    },
+    {
+      "number": "8",
+      "name": "I1",
+      "type": "passive",
+      "description": "Multiplexed channel 1"
+    },
+    {
+      "number": "9",
+      "name": "I0",
+      "type": "passive",
+      "description": "Multiplexed channel 0"
+    },
+    {
+      "number": "10",
+      "name": "S0",
+      "type": "input",
+      "description": "Channel select bit 0 (LSB)"
+    },
+    {
+      "number": "11",
+      "name": "S1",
+      "type": "input",
+      "description": "Channel select bit 1"
+    },
+    {
+      "number": "12",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground reference"
+    },
+    {
+      "number": "13",
+      "name": "S3",
+      "type": "input",
+      "description": "Channel select bit 3 (MSB)"
+    },
+    {
+      "number": "14",
+      "name": "S2",
+      "type": "input",
+      "description": "Channel select bit 2"
+    },
+    {
+      "number": "15",
+      "name": "E",
+      "type": "input",
+      "description": "Active-low enable input (tie to GND for always-on)"
+    },
+    {
+      "number": "16",
+      "name": "I15",
+      "type": "passive",
+      "description": "Multiplexed channel 15"
+    },
+    {
+      "number": "17",
+      "name": "I14",
+      "type": "passive",
+      "description": "Multiplexed channel 14"
+    },
+    {
+      "number": "18",
+      "name": "I13",
+      "type": "passive",
+      "description": "Multiplexed channel 13"
+    },
+    {
+      "number": "19",
+      "name": "I12",
+      "type": "passive",
+      "description": "Multiplexed channel 12"
+    },
+    {
+      "number": "20",
+      "name": "I11",
+      "type": "passive",
+      "description": "Multiplexed channel 11"
+    },
+    {
+      "number": "21",
+      "name": "I10",
+      "type": "passive",
+      "description": "Multiplexed channel 10"
+    },
+    {
+      "number": "22",
+      "name": "I9",
+      "type": "passive",
+      "description": "Multiplexed channel 9"
+    },
+    {
+      "number": "23",
+      "name": "I8",
+      "type": "passive",
+      "description": "Multiplexed channel 8"
+    },
+    {
+      "number": "24",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "Positive supply voltage (2.0 V to 6.0 V)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place a 100 nF ceramic decoupling capacitor close to VCC (Pin 24) and GND (Pin 12).",
+    "Keep all analog/digital signals on COM and I0-I15 within GND to VCC; tie unused S0-S3 or E inputs to VCC/GND and tie unused analog channels to GND or leave disabled.",
+    "Account for switch on-resistance (~70 Ohm typ at 4.5 V) when driving low-impedance loads or sampling with an ADC."
+  ],
+  "pcb_guidelines": [
+    "Place the 100 nF bypass capacitor adjacent to Pin 24 with a short return path to Pin 12 / ground plane.",
+    "Separate digital control lines (S0-S3, E) from sensitive analog channel traces (COM, I0-I15) to minimize switching charge-injection coupling."
+  ]
+}

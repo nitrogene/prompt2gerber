@@ -1,0 +1,38 @@
+{
+  "mpn": "BH1750FVI",
+  "manufacturer": "ROHM Semiconductor",
+  "family": "sensors",
+  "role": "16-Bit Digital Ambient Light Sensor (1 to 65535 lx, I2C)",
+  "package": "WSOF6 (1.6x3.0mm)",
+  "footprint": "Package_SON:ROHM_WSOF6_1.6x3.0mm_P0.5mm",
+  "symbol": null,
+  "datasheet_url": "https://www.mouser.com/datasheet/2/348/bh1750fvi-e-186247.pdf",
+  "datasheet_revision": "TSZ02201-0M3Z0G100020-1-2",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_min_v": 2.4,
+    "vcc_max_v": 3.6,
+    "vdvi_min_v": 1.65,
+    "vdvi_max_v": 3.6,
+    "vcc_abs_max_v": 4.5,
+    "i2c_max_khz": 400,
+    "temp_min_c": -40,
+    "temp_max_c": 85
+  },
+  "pins": [
+    { "number": "1", "name": "VCC", "type": "power_in", "description": "Power supply (2.4V to 3.6V, nominal 3.0V/3.3V)" },
+    { "number": "2", "name": "ADDR", "type": "input", "description": "I2C slave address select (GND=0x23, >=0.7*VCC=0x5C)" },
+    { "number": "3", "name": "GND", "type": "power_in", "description": "Ground" },
+    { "number": "4", "name": "SDA", "type": "bidirectional", "description": "I2C serial data (open-drain, requires external pull-up)" },
+    { "number": "5", "name": "DVI", "type": "input", "description": "I2C reference voltage and asynchronous reset (1.65V to VCC; apply RC delay or MCU GPIO reset after VCC)" },
+    { "number": "6", "name": "SCL", "type": "input", "description": "I2C serial clock (requires external pull-up)" }
+  ],
+  "schematic_guidelines": [
+    "Place a 100nF ceramic decoupling capacitor close to VCC (pin 1) and GND (pin 3).",
+    "Connect DVI (pin 5) through an RC power-on reset network (e.g., 1kOhm to VCC + 1uF to GND) or MCU GPIO so DVI goes high at least 1us after VCC stabilizes."
+  ],
+  "pcb_guidelines": [
+    "Do NOT place a copper pad or solder under the center of the WSOF6 package; ROHM specifies leaving the backside exposed pad unconnected on the PCB.",
+    "Ensure an unobstructed optical window above the photodiode and keep tall components away to avoid shadowing."
+  ]
+}

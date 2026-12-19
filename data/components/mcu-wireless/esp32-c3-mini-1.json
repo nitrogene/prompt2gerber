@@ -1,0 +1,312 @@
+{
+  "mpn": "ESP32-C3-MINI-1",
+  "manufacturer": "Espressif Systems",
+  "family": "mcu-wireless",
+  "role": "2.4 GHz Wi-Fi + Bluetooth 5 (LE) Mini Module (ESP32-C3FN4/FH4, PCB Antenna)",
+  "package": "LGA-53 (13.2x16.6 mm)",
+  "footprint": "RF_Module:ESP32-C3-MINI-1",
+  "symbol": null,
+  "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf",
+  "datasheet_revision": "v2.3",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_range_v": "3.0 to 3.6",
+    "peak_tx_current_ma": 500,
+    "cpu_freq_max_mhz": 160,
+    "wireless": "2.4 GHz Wi-Fi 802.11b/g/n + Bluetooth 5 LE",
+    "operating_temp_c": "-40 to +85 (105 C option)"
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "2",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "3",
+      "name": "3V3",
+      "type": "power_in",
+      "description": "3.0-3.6V module power supply"
+    },
+    {
+      "number": "4",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "5",
+      "name": "IO2",
+      "type": "bidirectional",
+      "description": "GPIO2 / ADC1_CH2 / FSPIQ / strapping"
+    },
+    {
+      "number": "6",
+      "name": "IO3",
+      "type": "bidirectional",
+      "description": "GPIO3 / ADC1_CH3"
+    },
+    {
+      "number": "7",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "8",
+      "name": "EN",
+      "type": "input",
+      "description": "Chip enable (active high)"
+    },
+    {
+      "number": "9",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "10",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "11",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "12",
+      "name": "IO0",
+      "type": "bidirectional",
+      "description": "GPIO0 / ADC1_CH0 / XTAL_32K_P"
+    },
+    {
+      "number": "13",
+      "name": "IO1",
+      "type": "bidirectional",
+      "description": "GPIO1 / ADC1_CH1 / XTAL_32K_N"
+    },
+    {
+      "number": "14",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "15",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "16",
+      "name": "IO10",
+      "type": "bidirectional",
+      "description": "GPIO10 / FSPICS0"
+    },
+    {
+      "number": "17",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "18",
+      "name": "IO4",
+      "type": "bidirectional",
+      "description": "GPIO4 / ADC1_CH4 / FSPIHD / MTMS"
+    },
+    {
+      "number": "19",
+      "name": "IO5",
+      "type": "bidirectional",
+      "description": "GPIO5 / ADC2_CH0 / FSPIWP / MTDI"
+    },
+    {
+      "number": "20",
+      "name": "IO6",
+      "type": "bidirectional",
+      "description": "GPIO6 / FSPICLK / MTCK"
+    },
+    {
+      "number": "21",
+      "name": "IO7",
+      "type": "bidirectional",
+      "description": "GPIO7 / FSPID / MTDO"
+    },
+    {
+      "number": "22",
+      "name": "IO8",
+      "type": "bidirectional",
+      "description": "GPIO8 / strapping pin"
+    },
+    {
+      "number": "23",
+      "name": "IO9",
+      "type": "bidirectional",
+      "description": "GPIO9 / boot mode strapping pin"
+    },
+    {
+      "number": "24",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "25",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "26",
+      "name": "IO18",
+      "type": "bidirectional",
+      "description": "GPIO18 / USB_D-"
+    },
+    {
+      "number": "27",
+      "name": "IO19",
+      "type": "bidirectional",
+      "description": "GPIO19 / USB_D+"
+    },
+    {
+      "number": "28",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "29",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "30",
+      "name": "RXD0",
+      "type": "bidirectional",
+      "description": "GPIO20 / U0RXD"
+    },
+    {
+      "number": "31",
+      "name": "TXD0",
+      "type": "bidirectional",
+      "description": "GPIO21 / U0TXD"
+    },
+    {
+      "number": "32",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "33",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "34",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "35",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "36",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "37",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "38",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "39",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "40",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "41",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "42",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "43",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "44",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "45",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "46",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "47",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "48",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "49",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "50",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "51",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "52",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "53",
+      "name": "GND",
+      "type": "power_in"
+    }
+  ],
+  "schematic_guidelines": [
+    "Supply 3.0-3.6V (>= 500 mA peak) to pin 3 (3V3) with 10 uF + 100 nF decoupling close to the module.",
+    "Connect 10 kOhm pull-up and 1 uF capacitor to GND on EN (pin 8) for reliable startup.",
+    "Expose IO18/IO19 (USB Serial/JTAG) or RXD0/TXD0 (pins 30/31) and IO9 (boot mode strapping) for programming."
+  ],
+  "pcb_guidelines": [
+    "Keep all copper layers clear beneath the top PCB antenna zone (4.1 mm overhang) or place the antenna off the carrier board edge.",
+    "Connect the 3x3 thermal pad (pin 49), corner anchor pads (50-53), and antenna shield GND pads (36-48) to GND."
+  ]
+}

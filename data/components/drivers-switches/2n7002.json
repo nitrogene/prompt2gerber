@@ -1,0 +1,49 @@
+{
+  "mpn": "2N7002",
+  "manufacturer": "Nexperia",
+  "family": "drivers-switches",
+  "role": "60V 300mA N-Channel Trench MOSFET (Logic-Level Gate)",
+  "package": "SOT-23 (TO-236AB)",
+  "footprint": "Package_TO_SOT_SMD:SOT-23",
+  "symbol": "Transistor_FET:2N7002",
+  "datasheet_url": "https://assets.nexperia.com/documents/data-sheet/2N7002.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vds_max_v": 60.0,
+    "vgs_max_v": 30.0,
+    "id_max_a": 0.3,
+    "vgs_th_min_v": 1.0,
+    "vgs_th_max_v": 2.5,
+    "rds_on_ohm": 2.7,
+    "pd_max_w": 0.83
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "G",
+      "type": "input",
+      "description": "Gate"
+    },
+    {
+      "number": "2",
+      "name": "S",
+      "type": "passive",
+      "description": "Source"
+    },
+    {
+      "number": "3",
+      "name": "D",
+      "type": "passive",
+      "description": "Drain"
+    }
+  ],
+  "schematic_guidelines": [
+    "Add a 10k-100k gate pulldown resistor to Source/GND to prevent unintended turn-on while the driving GPIO is high-impedance.",
+    "Include a small series gate resistor (22-100 ohm) to damp ringing during fast switching.",
+    "Suitable for bidirectional I2C level shifting and low-current (<300 mA) low-side switching; for 3.3V gate drive at higher currents, prefer AO3400A."
+  ],
+  "pcb_guidelines": [
+    "Keep the gate drive loop (Gate-Source) compact to minimize parasitic inductance.",
+    "Provide adequate copper area on Drain (pin 3) for heat dissipation up to 830 mW."
+  ]
+}

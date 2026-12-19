@@ -1,0 +1,81 @@
+{
+  "mpn": "NE5532P",
+  "manufacturer": "Texas Instruments",
+  "family": "analog",
+  "role": "Dual Low-Noise High-Speed Audio Operational Amplifier",
+  "package": "DIP-8 (7.62mm row spacing)",
+  "footprint": "Package_DIP:DIP-8_W7.62mm",
+  "symbol": "Amplifier_Operational:NE5532",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/ne5532.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_dual_min_v": 3.0,
+    "vcc_dual_max_v": 20.0,
+    "vcc_total_max_v": 40.0,
+    "gbw_mhz": 10.0,
+    "slew_rate_v_us": 9.0,
+    "noise_nv_rt_hz": 5.0,
+    "ta_min_c": 0,
+    "ta_max_c": 70
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "1OUT",
+      "type": "output",
+      "description": "Channel 1 operational amplifier output"
+    },
+    {
+      "number": "2",
+      "name": "1IN-",
+      "type": "input",
+      "description": "Channel 1 inverting input"
+    },
+    {
+      "number": "3",
+      "name": "1IN+",
+      "type": "input",
+      "description": "Channel 1 non-inverting input"
+    },
+    {
+      "number": "4",
+      "name": "VCC-",
+      "type": "power_in",
+      "description": "Negative supply voltage (V-)"
+    },
+    {
+      "number": "5",
+      "name": "2IN+",
+      "type": "input",
+      "description": "Channel 2 non-inverting input"
+    },
+    {
+      "number": "6",
+      "name": "2IN-",
+      "type": "input",
+      "description": "Channel 2 inverting input"
+    },
+    {
+      "number": "7",
+      "name": "2OUT",
+      "type": "output",
+      "description": "Channel 2 operational amplifier output"
+    },
+    {
+      "number": "8",
+      "name": "VCC+",
+      "type": "power_in",
+      "description": "Positive supply voltage (V+)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Decouple both VCC+ (Pin 8) and VCC- (Pin 4) with 100 nF ceramic capacitors to ground close to the IC, plus bulk electrolytic decoupling on the rails.",
+    "Note that NE5532 has internal back-to-back protection diodes across its differential inputs; limit differential input voltage and source current in comparator or large-step applications.",
+    "Maintain input common-mode voltage at least 2 V to 3 V inside both supply rails for linear audio operation.",
+    "Terminate any unused channel as a unity-gain buffer referenced to mid-supply (AGND)."
+  ],
+  "pcb_guidelines": [
+    "Place 100 nF bypass capacitors directly at Pins 4 and 8 to prevent high-frequency oscillation (10 MHz GBW).",
+    "Use a solid analog ground reference and keep feedback loops compact to minimize noise pickup and parasitic capacitance."
+  ]
+}

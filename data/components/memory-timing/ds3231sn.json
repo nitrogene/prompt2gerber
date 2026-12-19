@@ -1,0 +1,130 @@
+{
+  "mpn": "DS3231SN",
+  "manufacturer": "Analog Devices",
+  "family": "memory-timing",
+  "role": "Extremely Accurate I2C-Integrated RTC/TCXO/Crystal (-40C to +85C)",
+  "package": "SOIC-16W",
+  "footprint": "Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm",
+  "symbol": "Timer_RTC:DS3231M",
+  "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/DS3231.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_min_v": 2.3,
+    "vcc_max_v": 5.5,
+    "vbat_min_v": 2.3,
+    "vbat_max_v": 5.5,
+    "i2c_max_khz": 400,
+    "accuracy_ppm_0_40c": 2.0,
+    "accuracy_ppm_industrial": 3.5,
+    "temp_min_c": -40,
+    "temp_max_c": 85
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "32KHZ",
+      "type": "open_collector",
+      "description": "32.768 kHz open-drain square-wave output (requires pull-up if used)"
+    },
+    {
+      "number": "2",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "Primary DC power supply (2.3V to 5.5V)"
+    },
+    {
+      "number": "3",
+      "name": "~{INT}/SQW",
+      "type": "open_collector",
+      "description": "Active-low interrupt or programmable square-wave output (open-drain)"
+    },
+    {
+      "number": "4",
+      "name": "~{RST}",
+      "type": "bidirectional",
+      "description": "Active-low reset input/output with internal 50 kOhm pull-up"
+    },
+    {
+      "number": "5",
+      "name": "GND",
+      "type": "passive",
+      "description": "N.C. internally; datasheet requires connection to GND"
+    },
+    {
+      "number": "6",
+      "name": "GND",
+      "type": "passive",
+      "description": "N.C. internally; datasheet requires connection to GND"
+    },
+    {
+      "number": "7",
+      "name": "GND",
+      "type": "passive",
+      "description": "N.C. internally; datasheet requires connection to GND"
+    },
+    {
+      "number": "8",
+      "name": "GND",
+      "type": "passive",
+      "description": "N.C. internally; datasheet requires connection to GND"
+    },
+    {
+      "number": "9",
+      "name": "GND",
+      "type": "passive",
+      "description": "N.C. internally; datasheet requires connection to GND"
+    },
+    {
+      "number": "10",
+      "name": "GND",
+      "type": "passive",
+      "description": "N.C. internally; datasheet requires connection to GND"
+    },
+    {
+      "number": "11",
+      "name": "GND",
+      "type": "passive",
+      "description": "N.C. internally; datasheet requires connection to GND"
+    },
+    {
+      "number": "12",
+      "name": "GND",
+      "type": "passive",
+      "description": "N.C. internally; datasheet requires connection to GND"
+    },
+    {
+      "number": "13",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Device ground"
+    },
+    {
+      "number": "14",
+      "name": "VBAT",
+      "type": "power_in",
+      "description": "Backup battery supply input (2.3V to 5.5V; tie to GND if unused)"
+    },
+    {
+      "number": "15",
+      "name": "SDA",
+      "type": "bidirectional",
+      "description": "I2C serial data (open-drain; requires external pull-up)"
+    },
+    {
+      "number": "16",
+      "name": "SCL",
+      "type": "input",
+      "description": "I2C serial clock input (requires external pull-up)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Connect pins 5 through 13 all to GND per datasheet pin description.",
+    "Place a 0.1 uF to 1.0 uF ceramic decoupling capacitor close to pin 2 (VCC) and GND.",
+    "If VBAT (pin 14) is not used, connect it directly to GND; if using a CR2032 coin cell, do not enable trickle charge unless using a rechargeable cell.",
+    "Add pull-up resistors on SDA, SCL, and ~{INT}/SQW (and 32KHZ if used)."
+  ],
+  "pcb_guidelines": [
+    "Avoid routing high-current or high-speed switching traces underneath the DS3231SN package to minimize thermal gradients and noise coupling into the internal crystal.",
+    "Keep the VBAT trace short and place the VCC decoupling capacitor adjacent to pin 2."
+  ]
+}

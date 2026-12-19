@@ -1,0 +1,48 @@
+{
+  "mpn": "MAX232CPE",
+  "manufacturer": "Texas Instruments",
+  "family": "comms-interface",
+  "role": "Dual EIA-232 Driver/Receiver with Integrated Charge Pump (5V)",
+  "package": "PDIP-16",
+  "footprint": "Package_DIP:DIP-16_W7.62mm",
+  "symbol": "Interface_UART:MAX232",
+  "datasheet_url": "https://www.ti.com/lit/pdf/SLLS047",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_min_v": 4.5,
+    "vcc_nom_v": 5.0,
+    "vcc_max_v": 5.5,
+    "vcc_abs_max_v": 6.0,
+    "max_data_rate_kbps": 120,
+    "receiver_input_abs_max_v": 30.0,
+    "temp_min_c": 0,
+    "temp_max_c": 70
+  },
+  "pins": [
+    {"number": "1", "name": "C1+", "type": "passive", "description": "Positive terminal of voltage-doubler charge-pump capacitor C1"},
+    {"number": "2", "name": "VS+", "type": "power_out", "description": "Positive charge-pump output (~+10V), decouple to VCC or GND with 1 uF"},
+    {"number": "3", "name": "C1-", "type": "passive", "description": "Negative terminal of voltage-doubler charge-pump capacitor C1"},
+    {"number": "4", "name": "C2+", "type": "passive", "description": "Positive terminal of inverting charge-pump capacitor C2"},
+    {"number": "5", "name": "C2-", "type": "passive", "description": "Negative terminal of inverting charge-pump capacitor C2"},
+    {"number": "6", "name": "VS-", "type": "power_out", "description": "Negative charge-pump output (~-10V), decouple to GND with 1 uF"},
+    {"number": "7", "name": "T2OUT", "type": "output", "description": "RS-232 driver 2 output"},
+    {"number": "8", "name": "R2IN", "type": "input", "description": "RS-232 receiver 2 input (+/-30V tolerant)"},
+    {"number": "9", "name": "R2OUT", "type": "output", "description": "TTL/CMOS receiver 2 output"},
+    {"number": "10", "name": "T2IN", "type": "input", "description": "TTL/CMOS driver 2 input"},
+    {"number": "11", "name": "T1IN", "type": "input", "description": "TTL/CMOS driver 1 input"},
+    {"number": "12", "name": "R1OUT", "type": "output", "description": "TTL/CMOS receiver 1 output"},
+    {"number": "13", "name": "R1IN", "type": "input", "description": "RS-232 receiver 1 input (+/-30V tolerant)"},
+    {"number": "14", "name": "T1OUT", "type": "output", "description": "RS-232 driver 1 output"},
+    {"number": "15", "name": "GND", "type": "power_in", "description": "Ground"},
+    {"number": "16", "name": "VCC", "type": "power_in", "description": "5V power supply input (4.5V to 5.5V)"}
+  ],
+  "schematic_guidelines": [
+    "Connect four 1 uF (>=16V) charge-pump capacitors: C1 between C1+ (pin 1) and C1- (pin 3), C2 between C2+ (pin 4) and C2- (pin 5), C3 from VS+ (pin 2) to VCC (or GND), and C4 from VS- (pin 6) to GND.",
+    "Decouple VCC (pin 16) to GND (pin 15) with a 1 uF (or 100 nF + 1 uF) capacitor.",
+    "Unused TTL driver inputs (T1IN, T2IN) should be tied to VCC or GND rather than left floating."
+  ],
+  "pcb_guidelines": [
+    "Place all four charge-pump capacitors and the VCC decoupling capacitor as close as possible to the IC pins to minimize loop inductance.",
+    "Keep RS-232 +/-10V lines separated from sensitive analog or high-speed digital traces."
+  ]
+}

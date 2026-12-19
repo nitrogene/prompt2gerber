@@ -1,0 +1,71 @@
+{
+  "mpn": "ATtiny85-20PU",
+  "manufacturer": "Microchip Technology",
+  "family": "mcu-wireless",
+  "role": "8-bit AVR RISC MCU (20 MHz, 8 KB Flash, 512 B SRAM, 512 B EEPROM, PDIP-8)",
+  "package": "PDIP-8 (300 mil)",
+  "footprint": "Package_DIP:DIP-8_W7.62mm",
+  "symbol": "MCU_Microchip_ATtiny:ATtiny85-20P",
+  "datasheet_url": "https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/DataSheets/Atmel-2586-AVR-8-bit-Microcontroller-ATtiny25-ATtiny45-ATtiny85_Datasheet.pdf",
+  "datasheet_revision": "2586Q",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_range_v": "2.7 to 5.5",
+    "cpu_freq_max_mhz": 20,
+    "flash_kb": 8,
+    "sram_bytes": 512,
+    "eeprom_bytes": 512,
+    "operating_temp_c": "-40 to +85"
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "~{RESET}/PB5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "2",
+      "name": "XTAL1/PB3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "3",
+      "name": "XTAL2/PB4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "4",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "5",
+      "name": "AREF/PB0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "6",
+      "name": "PB1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "7",
+      "name": "PB2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "8",
+      "name": "VCC",
+      "type": "power_in"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place a 100 nF ceramic decoupling capacitor directly between VCC (pin 8) and GND (pin 4).",
+    "Add a 10 kOhm pull-up resistor on ~RESET/PB5 (pin 1) to VCC unless RSTDISBL fuse is programmed.",
+    "Expose MOSI (PB0), MISO (PB1), SCK (PB2), ~RESET (PB5), VCC, and GND on an ISP header for in-system programming."
+  ],
+  "pcb_guidelines": [
+    "Keep the 100 nF bypass capacitor trace as short as possible between pins 8 and 4.",
+    "Provide standard 2.54 mm hole clearance and silkscreen pin-1/notch orientation for the PDIP-8 package."
+  ]
+}

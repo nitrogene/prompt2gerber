@@ -1,0 +1,82 @@
+{
+  "mpn": "BME680",
+  "manufacturer": "Bosch Sensortec",
+  "family": "sensors",
+  "role": "4-in-1 Digital Gas (VOC), Humidity, Pressure, and Temperature Sensor (I2C/SPI)",
+  "package": "LGA-8 (3.0x3.0mm)",
+  "footprint": "Package_LGA:Bosch_LGA-8_3x3mm_P0.8mm_ClockwisePinNumbering",
+  "symbol": "Sensor:BME680",
+  "datasheet_url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme680-ds001.pdf",
+  "datasheet_revision": "BST-BME680-DS001",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_min_v": 1.71,
+    "vdd_max_v": 3.6,
+    "vddio_min_v": 1.2,
+    "vddio_max_v": 3.6,
+    "pressure_min_hpa": 300,
+    "pressure_max_hpa": 1100,
+    "i2c_max_mhz": 3.4,
+    "spi_max_mhz": 10.0,
+    "temp_min_c": -40,
+    "temp_max_c": 85
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground"
+    },
+    {
+      "number": "2",
+      "name": "CSB",
+      "type": "input",
+      "description": "Chip select (active low for SPI; tie to VDDIO for I2C mode)"
+    },
+    {
+      "number": "3",
+      "name": "SDI",
+      "type": "bidirectional",
+      "description": "Serial data input (SDA in I2C mode, SDI in 4-wire SPI)"
+    },
+    {
+      "number": "4",
+      "name": "SCK",
+      "type": "input",
+      "description": "Serial clock input (SCL in I2C mode, SCK in SPI)"
+    },
+    {
+      "number": "5",
+      "name": "SDO",
+      "type": "bidirectional",
+      "description": "Serial data output (I2C address LSB: GND=0x76, VDDIO=0x77)"
+    },
+    {
+      "number": "6",
+      "name": "VDDIO",
+      "type": "power_in",
+      "description": "Digital I/O interface supply (1.2V to 3.6V)"
+    },
+    {
+      "number": "7",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground"
+    },
+    {
+      "number": "8",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "Analog/core power supply (1.71V to 3.6V; supplies gas heater up to 12mA)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place 100nF ceramic decoupling capacitors close to both VDD (pin 8) and VDDIO (pin 6); ensure VDD can supply transient gas-heater pulses up to 12mA.",
+    "Tie CSB (pin 2) to VDDIO for I2C mode, and tie SDO (pin 5) to GND (0x76) or VDDIO (0x77)."
+  ],
+  "pcb_guidelines": [
+    "Provide thermal isolation (e.g., PCB cutouts/slots) around the BME680 to prevent external heat from biasing temperature and humidity readings.",
+    "Do not cover or apply conformal coating or solder paste over the metal lid vent hole."
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "mpn": "ESP32-WROOM-32E",
+  "manufacturer": "Espressif Systems",
+  "family": "mcu-wireless",
+  "role": "2.4 GHz Wi-Fi + Bluetooth/BLE MCU Module (ESP32-D0WD-V3, PCB Antenna)",
+  "package": "Module 18.0x25.5 mm",
+  "footprint": "RF_Module:ESP32-WROOM-32E",
+  "symbol": "RF_Module:ESP32-WROOM-32E",
+  "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-wroom-32e_esp32-wroom-32ue_datasheet_en.pdf",
+  "datasheet_revision": "v2.1",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_range_v": "3.0 to 3.6",
+    "peak_tx_current_ma": 500,
+    "cpu_freq_max_mhz": 240,
+    "wireless": "2.4 GHz Wi-Fi 802.11b/g/n + Bluetooth v4.2 BR/EDR and BLE",
+    "operating_temp_c": "-40 to +85 (105 C option)"
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "2",
+      "name": "VDD",
+      "type": "power_in"
+    },
+    {
+      "number": "3",
+      "name": "EN",
+      "type": "input"
+    },
+    {
+      "number": "4",
+      "name": "SENSOR_VP",
+      "type": "input"
+    },
+    {
+      "number": "5",
+      "name": "SENSOR_VN",
+      "type": "input"
+    },
+    {
+      "number": "6",
+      "name": "IO34",
+      "type": "input"
+    },
+    {
+      "number": "7",
+      "name": "IO35",
+      "type": "input"
+    },
+    {
+      "number": "8",
+      "name": "IO32",
+      "type": "bidirectional"
+    },
+    {
+      "number": "9",
+      "name": "IO33",
+      "type": "bidirectional"
+    },
+    {
+      "number": "10",
+      "name": "IO25",
+      "type": "bidirectional"
+    },
+    {
+      "number": "11",
+      "name": "IO26",
+      "type": "bidirectional"
+    },
+    {
+      "number": "12",
+      "name": "IO27",
+      "type": "bidirectional"
+    },
+    {
+      "number": "13",
+      "name": "IO14",
+      "type": "bidirectional"
+    },
+    {
+      "number": "14",
+      "name": "IO12",
+      "type": "bidirectional"
+    },
+    {
+      "number": "15",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "16",
+      "name": "IO13",
+      "type": "bidirectional"
+    },
+    {
+      "number": "17",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "18",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "19",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "20",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "21",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "22",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "23",
+      "name": "IO15",
+      "type": "bidirectional"
+    },
+    {
+      "number": "24",
+      "name": "IO2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "25",
+      "name": "IO0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "26",
+      "name": "IO4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "27",
+      "name": "IO16",
+      "type": "bidirectional"
+    },
+    {
+      "number": "28",
+      "name": "IO17",
+      "type": "bidirectional"
+    },
+    {
+      "number": "29",
+      "name": "IO5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "30",
+      "name": "IO18",
+      "type": "bidirectional"
+    },
+    {
+      "number": "31",
+      "name": "IO19",
+      "type": "bidirectional"
+    },
+    {
+      "number": "32",
+      "name": "NC",
+      "type": "no_connect"
+    },
+    {
+      "number": "33",
+      "name": "IO21",
+      "type": "bidirectional"
+    },
+    {
+      "number": "34",
+      "name": "RXD0/IO3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "35",
+      "name": "TXD0/IO1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "36",
+      "name": "IO22",
+      "type": "bidirectional"
+    },
+    {
+      "number": "37",
+      "name": "IO23",
+      "type": "bidirectional"
+    },
+    {
+      "number": "38",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "39",
+      "name": "GND",
+      "type": "power_in"
+    }
+  ],
+  "schematic_guidelines": [
+    "Provide a 3.3V supply rated for >= 500 mA peak current with 10 uF + 100 nF decoupling close to pin 2 (3V3).",
+    "Add RC reset circuit on EN (pin 3): 10 kOhm pull-up to 3.3V and 1 uF capacitor to GND.",
+    "Expose UART0 (TXD0/RXD0) plus EN and IO0 for firmware flashing; note IO0, IO2, IO5, IO12, IO15 are strapping pins."
+  ],
+  "pcb_guidelines": [
+    "Extend the PCB antenna overhang past the carrier board edge or keep a complete copper/plane keepout under the antenna zone.",
+    "Connect the center thermal pad (pin 39) and all GND pins (1, 15, 38) to the main ground plane with thermal vias."
+  ]
+}

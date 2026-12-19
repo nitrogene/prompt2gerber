@@ -1,0 +1,270 @@
+{
+  "mpn": "STM32F103C8T6",
+  "manufacturer": "STMicroelectronics",
+  "family": "mcu-wireless",
+  "role": "ARM Cortex-M3 32-bit MCU (72 MHz, 64 KB Flash, 20 KB SRAM, USB/CAN, LQFP-48)",
+  "package": "LQFP-48 (7x7 mm)",
+  "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+  "symbol": "MCU_ST_STM32F1:STM32F103C8Tx",
+  "datasheet_url": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf",
+  "datasheet_revision": "DS5319",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_range_v": "2.0 to 3.6",
+    "cpu_freq_max_mhz": 72,
+    "flash_kb": 64,
+    "sram_kb": 20,
+    "operating_temp_c": "-40 to +85"
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "VBAT",
+      "type": "power_in"
+    },
+    {
+      "number": "2",
+      "name": "PC13",
+      "type": "bidirectional"
+    },
+    {
+      "number": "3",
+      "name": "PC14",
+      "type": "bidirectional"
+    },
+    {
+      "number": "4",
+      "name": "PC15",
+      "type": "bidirectional"
+    },
+    {
+      "number": "5",
+      "name": "PD0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "6",
+      "name": "PD1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "7",
+      "name": "NRST",
+      "type": "input"
+    },
+    {
+      "number": "8",
+      "name": "VSSA",
+      "type": "power_in"
+    },
+    {
+      "number": "9",
+      "name": "VDDA",
+      "type": "power_in"
+    },
+    {
+      "number": "10",
+      "name": "PA0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "11",
+      "name": "PA1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "12",
+      "name": "PA2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "13",
+      "name": "PA3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "14",
+      "name": "PA4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "15",
+      "name": "PA5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "16",
+      "name": "PA6",
+      "type": "bidirectional"
+    },
+    {
+      "number": "17",
+      "name": "PA7",
+      "type": "bidirectional"
+    },
+    {
+      "number": "18",
+      "name": "PB0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "19",
+      "name": "PB1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "20",
+      "name": "PB2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "21",
+      "name": "PB10",
+      "type": "bidirectional"
+    },
+    {
+      "number": "22",
+      "name": "PB11",
+      "type": "bidirectional"
+    },
+    {
+      "number": "23",
+      "name": "VSS",
+      "type": "power_in"
+    },
+    {
+      "number": "24",
+      "name": "VDD",
+      "type": "power_in"
+    },
+    {
+      "number": "25",
+      "name": "PB12",
+      "type": "bidirectional"
+    },
+    {
+      "number": "26",
+      "name": "PB13",
+      "type": "bidirectional"
+    },
+    {
+      "number": "27",
+      "name": "PB14",
+      "type": "bidirectional"
+    },
+    {
+      "number": "28",
+      "name": "PB15",
+      "type": "bidirectional"
+    },
+    {
+      "number": "29",
+      "name": "PA8",
+      "type": "bidirectional"
+    },
+    {
+      "number": "30",
+      "name": "PA9",
+      "type": "bidirectional"
+    },
+    {
+      "number": "31",
+      "name": "PA10",
+      "type": "bidirectional"
+    },
+    {
+      "number": "32",
+      "name": "PA11",
+      "type": "bidirectional"
+    },
+    {
+      "number": "33",
+      "name": "PA12",
+      "type": "bidirectional"
+    },
+    {
+      "number": "34",
+      "name": "PA13",
+      "type": "bidirectional"
+    },
+    {
+      "number": "35",
+      "name": "VSS",
+      "type": "passive"
+    },
+    {
+      "number": "36",
+      "name": "VDD",
+      "type": "power_in"
+    },
+    {
+      "number": "37",
+      "name": "PA14",
+      "type": "bidirectional"
+    },
+    {
+      "number": "38",
+      "name": "PA15",
+      "type": "bidirectional"
+    },
+    {
+      "number": "39",
+      "name": "PB3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "40",
+      "name": "PB4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "41",
+      "name": "PB5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "42",
+      "name": "PB6",
+      "type": "bidirectional"
+    },
+    {
+      "number": "43",
+      "name": "PB7",
+      "type": "bidirectional"
+    },
+    {
+      "number": "44",
+      "name": "BOOT0",
+      "type": "input"
+    },
+    {
+      "number": "45",
+      "name": "PB8",
+      "type": "bidirectional"
+    },
+    {
+      "number": "46",
+      "name": "PB9",
+      "type": "bidirectional"
+    },
+    {
+      "number": "47",
+      "name": "VSS",
+      "type": "passive"
+    },
+    {
+      "number": "48",
+      "name": "VDD",
+      "type": "power_in"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place 100 nF decoupling capacitors on every VDD/VSS pair (pins 24/23, 36/35, 48/47) plus VDDA/VSSA (pins 9/8) and a 4.7 uF bulk capacitor.",
+    "Pull BOOT0 (pin 44) low through a 10 kOhm resistor for normal flash boot; add 100 nF capacitor to GND on NRST (pin 7).",
+    "Provide 1.5 kOhm pull-up on USB DP (PA12, pin 33) when using USB Full-Speed device mode and an 8 MHz HSE crystal on OSC_IN/OSC_OUT."
+  ],
+  "pcb_guidelines": [
+    "Route HSE crystal (PD0/PD1, pins 5/6) traces short and symmetrical with a local ground guard ring.",
+    "Keep analog VDDA/VSSA filtering close to pins 8-9 and isolate noisy digital switching from ADC inputs."
+  ]
+}

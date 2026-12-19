@@ -1,0 +1,73 @@
+{
+  "mpn": "HTU21D(F)",
+  "manufacturer": "TE Connectivity",
+  "family": "sensors",
+  "role": "Digital I2C Relative Humidity and Temperature Sensor (±2% RH, ±0.3 °C)",
+  "package": "DFN-6-1EP (3.0x3.0mm)",
+  "footprint": "Package_DFN_QFN:DFN-6-1EP_3x3mm_P1mm_EP1.5x2.4mm",
+  "symbol": null,
+  "datasheet_url": "https://www.te.com/en/product-HPP845E131R4.html",
+  "datasheet_revision": "ENG_DS_HPC199_6_A6",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_min_v": 1.5,
+    "vdd_max_v": 3.6,
+    "vdd_abs_max_v": 3.8,
+    "i2c_addr_hex": "0x40",
+    "i2c_max_khz": 400,
+    "temp_min_c": -40,
+    "temp_max_c": 125
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "Power supply (1.5V to 3.6V, nominal 3.0V/3.3V)"
+    },
+    {
+      "number": "2",
+      "name": "SCL",
+      "type": "input",
+      "description": "I2C serial clock (requires external pull-up)"
+    },
+    {
+      "number": "3",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground"
+    },
+    {
+      "number": "4",
+      "name": "SDA",
+      "type": "bidirectional",
+      "description": "I2C serial data (open-drain, requires external pull-up)"
+    },
+    {
+      "number": "5",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "Not connected; leave floating"
+    },
+    {
+      "number": "6",
+      "name": "RESERVED",
+      "type": "no_connect",
+      "description": "Reserved; leave floating or tie to GND"
+    },
+    {
+      "number": "7",
+      "name": "GND",
+      "type": "passive",
+      "description": "Exposed thermal center pad; connect to GND"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place a 100nF ceramic decoupling capacitor close to VDD (pin 1) and GND (pin 3).",
+    "Connect external I2C pull-up resistors (typically 4.7kOhm to 10kOhm) on SDA and SCL to VDD; fixed I2C address is 0x40."
+  ],
+  "pcb_guidelines": [
+    "Avoid routing high-current traces or placing heat sources near the sensor to prevent temperature/RH bias.",
+    "Do not wash the PCB after assembly so the PTFE filter/humidity sensing element is not contaminated."
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "mpn": "LM324DR",
+  "manufacturer": "Texas Instruments",
+  "family": "analog",
+  "role": "Quad General-Purpose Single-Supply Operational Amplifier",
+  "package": "SOIC-14 (3.9x8.7mm, 1.27mm pitch)",
+  "footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm",
+  "symbol": "Amplifier_Operational:LM324",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/lm324.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_single_min_v": 3.0,
+    "vcc_single_max_v": 30.0,
+    "vcc_dual_max_v": 15.0,
+    "gbw_mhz": 1.2,
+    "slew_rate_v_us": 0.5,
+    "vicr_min_v": 0.0,
+    "ta_min_c": 0,
+    "ta_max_c": 70
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "1OUT",
+      "type": "output",
+      "description": "Channel 1 operational amplifier output"
+    },
+    {
+      "number": "2",
+      "name": "1IN-",
+      "type": "input",
+      "description": "Channel 1 inverting input"
+    },
+    {
+      "number": "3",
+      "name": "1IN+",
+      "type": "input",
+      "description": "Channel 1 non-inverting input"
+    },
+    {
+      "number": "4",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "Positive supply voltage (V+)"
+    },
+    {
+      "number": "5",
+      "name": "2IN+",
+      "type": "input",
+      "description": "Channel 2 non-inverting input"
+    },
+    {
+      "number": "6",
+      "name": "2IN-",
+      "type": "input",
+      "description": "Channel 2 inverting input"
+    },
+    {
+      "number": "7",
+      "name": "2OUT",
+      "type": "output",
+      "description": "Channel 2 operational amplifier output"
+    },
+    {
+      "number": "8",
+      "name": "3OUT",
+      "type": "output",
+      "description": "Channel 3 operational amplifier output"
+    },
+    {
+      "number": "9",
+      "name": "3IN-",
+      "type": "input",
+      "description": "Channel 3 inverting input"
+    },
+    {
+      "number": "10",
+      "name": "3IN+",
+      "type": "input",
+      "description": "Channel 3 non-inverting input"
+    },
+    {
+      "number": "11",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground or negative supply (V-)"
+    },
+    {
+      "number": "12",
+      "name": "4IN+",
+      "type": "input",
+      "description": "Channel 4 non-inverting input"
+    },
+    {
+      "number": "13",
+      "name": "4IN-",
+      "type": "input",
+      "description": "Channel 4 inverting input"
+    },
+    {
+      "number": "14",
+      "name": "4OUT",
+      "type": "output",
+      "description": "Channel 4 operational amplifier output"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place a 100 nF ceramic decoupling capacitor close to VCC (Pin 4) and GND (Pin 11).",
+    "Keep input common-mode voltage within 0 V to VCC - 1.5 V (or VCC - 2 V over temperature).",
+    "Terminate all unused op-amp channels as unity-gain buffers with non-inverting inputs tied to a valid bias voltage or GND to prevent oscillation and excess quiescent current."
+  ],
+  "pcb_guidelines": [
+    "Place the bypass capacitor directly across Pins 4 and 11 on the same layer to minimize loop area.",
+    "Route sensitive analog feedback nodes compactly and guard high-impedance inputs from digital switching traces."
+  ]
+}

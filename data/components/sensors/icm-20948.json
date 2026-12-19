@@ -1,0 +1,57 @@
+{
+  "mpn": "ICM-20948",
+  "manufacturer": "TDK InvenSense",
+  "family": "sensors",
+  "role": "Low-Power 9-Axis MEMS MotionTracking Device (Gyroscope + Accelerometer + Magnetometer, I2C/SPI)",
+  "package": "QFN-24 (3.0x3.0mm)",
+  "footprint": "Sensor_Motion:InvenSense_QFN-24_3x3mm_P0.4mm",
+  "symbol": "Sensor_Motion:ICM-20948",
+  "datasheet_url": "https://invensense.tdk.com/wp-content/uploads/2024/03/DS-000189-ICM-20948-v1.6.pdf",
+  "datasheet_revision": "DS-000189-ICM-20948-v1.6",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_min_v": 1.71,
+    "vdd_max_v": 3.6,
+    "vddio_min_v": 1.71,
+    "vddio_max_v": 1.95,
+    "vdd_abs_max_v": 4.0,
+    "i2c_max_khz": 400,
+    "spi_max_mhz": 7.0,
+    "temp_min_c": -40,
+    "temp_max_c": 85
+  },
+  "pins": [
+    { "number": "1", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
+    { "number": "2", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
+    { "number": "3", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
+    { "number": "4", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
+    { "number": "5", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
+    { "number": "6", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
+    { "number": "7", "name": "AUX_CL", "type": "output", "description": "I2C master serial clock for external auxiliary sensors" },
+    { "number": "8", "name": "VDDIO", "type": "power_in", "description": "Digital I/O supply voltage (1.71V to 1.95V nominal 1.8V)" },
+    { "number": "9", "name": "SDO/AD0", "type": "bidirectional", "description": "SPI data output or I2C slave address LSB (GND=0x68, VDDIO=0x69)" },
+    { "number": "10", "name": "REGOUT", "type": "passive", "description": "Internal regulator filter capacitor connection (100nF to GND)" },
+    { "number": "11", "name": "FSYNC", "type": "input", "description": "Frame synchronization digital input; tie to GND if unused" },
+    { "number": "12", "name": "INT1", "type": "output", "description": "Interrupt 1 digital output" },
+    { "number": "13", "name": "VDD", "type": "power_in", "description": "Power supply voltage (1.71V to 3.6V)" },
+    { "number": "14", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
+    { "number": "15", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
+    { "number": "16", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
+    { "number": "17", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
+    { "number": "18", "name": "GND", "type": "power_in", "description": "Power supply ground" },
+    { "number": "19", "name": "RESV", "type": "no_connect", "description": "Reserved; do not connect" },
+    { "number": "20", "name": "GND", "type": "passive", "description": "Power supply ground" },
+    { "number": "21", "name": "AUX_DA", "type": "bidirectional", "description": "I2C master serial data for external auxiliary sensors" },
+    { "number": "22", "name": "~{CS}", "type": "input", "description": "SPI chip select (active low; tie to VDDIO for I2C mode)" },
+    { "number": "23", "name": "SCL/SCLK", "type": "input", "description": "I2C serial clock or SPI serial clock" },
+    { "number": "24", "name": "SDA/SDI", "type": "bidirectional", "description": "I2C serial data or SPI serial data input" }
+  ],
+  "schematic_guidelines": [
+    "Supply VDDIO (pin 8) at 1.8V (1.71V to 1.95V max) — use level shifters if interfacing with a 3.3V MCU, and place 100nF caps on VDD, VDDIO, and REGOUT (pin 10).",
+    "Tie ~{CS} (pin 22) to VDDIO for I2C mode, tie FSYNC (pin 11) to GND if unused, and leave RESV (pin 19) unconnected."
+  ],
+  "pcb_guidelines": [
+    "Keep high-current traces, inductors, and ferromagnetic components away from the ICM-20948 to avoid distorting the integrated 3-axis magnetometer.",
+    "Do not route noisy digital signals directly beneath the sensor package and minimize PCB mechanical stress around the QFN-24 footprint."
+  ]
+}

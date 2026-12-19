@@ -1,0 +1,39 @@
+{
+  "mpn": "INA219AIDCNR",
+  "manufacturer": "Texas Instruments",
+  "family": "sensors",
+  "role": "Bidirectional High/Low-Side Current Shunt and Power Monitor (0-26V Bus, I2C)",
+  "package": "SOT-23-8 (DCN)",
+  "footprint": "Package_TO_SOT_SMD:SOT-23-8",
+  "symbol": "Sensor_Energy:INA219AxDCN",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/ina219.pdf",
+  "datasheet_revision": "SBOS448",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vs_min_v": 3.0,
+    "vs_max_v": 5.5,
+    "vs_abs_max_v": 6.0,
+    "vbus_max_v": 26.0,
+    "i2c_max_mhz": 2.56,
+    "temp_min_c": -40,
+    "temp_max_c": 125
+  },
+  "pins": [
+    { "number": "1", "name": "IN+", "type": "input", "description": "Positive shunt voltage input (connect to supply/bus side of shunt resistor)" },
+    { "number": "2", "name": "IN-", "type": "input", "description": "Negative shunt voltage input (connect to load side of shunt resistor)" },
+    { "number": "3", "name": "GND", "type": "power_in", "description": "Ground" },
+    { "number": "4", "name": "VS", "type": "power_in", "description": "Power supply (3.0V to 5.5V)" },
+    { "number": "5", "name": "SCL", "type": "input", "description": "I2C serial clock (requires external pull-up)" },
+    { "number": "6", "name": "SDA", "type": "bidirectional", "description": "I2C serial data (open-drain, requires external pull-up)" },
+    { "number": "7", "name": "A0", "type": "input", "description": "I2C address pin 0 (tie to GND, VS, SDA, or SCL for 16 address options)" },
+    { "number": "8", "name": "A1", "type": "input", "description": "I2C address pin 1 (tie to GND, VS, SDA, or SCL for 16 address options)" }
+  ],
+  "schematic_guidelines": [
+    "Place a 100nF ceramic decoupling capacitor close to VS (pin 4) and GND (pin 3).",
+    "Tie A0 (pin 7) and A1 (pin 8) to GND for default I2C address 0x40 (or to VS/SDA/SCL for alternate addresses), and add external I2C pull-ups on SDA/SCL."
+  ],
+  "pcb_guidelines": [
+    "Route IN+ (pin 1) and IN- (pin 2) as a symmetric Kelvin differential pair directly from the sense pads of the shunt resistor.",
+    "Keep high-current load traces away from the Kelvin sense traces and the INA219 ground return."
+  ]
+}

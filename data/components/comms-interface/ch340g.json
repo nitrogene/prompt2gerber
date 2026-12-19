@@ -1,0 +1,48 @@
+{
+  "mpn": "CH340G",
+  "manufacturer": "WCH",
+  "family": "comms-interface",
+  "role": "USB 2.0 Full-Speed to UART Bridge (Requires External 12 MHz Crystal)",
+  "package": "SOP-16 (SOIC-16 Narrow)",
+  "footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
+  "symbol": "Interface_USB:CH340G",
+  "datasheet_url": "https://www.wch-ic.com/downloads/CH340DS1_PDF.html",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_min_v": 3.0,
+    "vcc_nom_v": 5.0,
+    "vcc_max_v": 5.5,
+    "uart_min_bps": 50,
+    "uart_max_mbps": 2.0,
+    "crystal_mhz": 12.0,
+    "temp_min_c": -40,
+    "temp_max_c": 85
+  },
+  "pins": [
+    {"number": "1", "name": "GND", "type": "power_in", "description": "Ground"},
+    {"number": "2", "name": "TXD", "type": "output", "description": "Serial data transmit output"},
+    {"number": "3", "name": "RXD", "type": "input", "description": "Serial data receive input"},
+    {"number": "4", "name": "V3", "type": "power_out", "description": "3.3V internal regulator decouple (100 nF to GND at 5V, or tie to VCC at 3.3V)"},
+    {"number": "5", "name": "UD+", "type": "bidirectional", "description": "USB differential data positive"},
+    {"number": "6", "name": "UD-", "type": "bidirectional", "description": "USB differential data negative"},
+    {"number": "7", "name": "XI", "type": "input", "description": "12 MHz crystal oscillator input"},
+    {"number": "8", "name": "XO", "type": "output", "description": "12 MHz crystal oscillator output"},
+    {"number": "9", "name": "~{CTS}", "type": "input", "description": "Clear To Send modem input (active low)"},
+    {"number": "10", "name": "~{DSR}", "type": "input", "description": "Data Set Ready modem input (active low)"},
+    {"number": "11", "name": "~{RI}", "type": "input", "description": "Ring Indicator modem input (active low)"},
+    {"number": "12", "name": "~{DCD}", "type": "input", "description": "Data Carrier Detect modem input (active low)"},
+    {"number": "13", "name": "~{DTR}", "type": "output", "description": "Data Terminal Ready modem output (active low)"},
+    {"number": "14", "name": "~{RTS}", "type": "output", "description": "Request To Send modem output (active low)"},
+    {"number": "15", "name": "R232", "type": "input", "description": "Auxiliary RS-232 enable input (high = enable, internal pull-down)"},
+    {"number": "16", "name": "VCC", "type": "power_in", "description": "Positive power supply (5V or 3.3V)"}
+  ],
+  "schematic_guidelines": [
+    "Connect a 12 MHz crystal across XI (pin 7) and XO (pin 8) with two 22 pF load capacitors to GND.",
+    "When powered at 5V (VCC = 5V), decouple V3 (pin 4) to GND with a 100 nF capacitor; when powered at 3.3V (VCC = 3.3V), tie V3 directly to VCC.",
+    "Decouple VCC (pin 16) to GND (pin 1) with 100 nF + 10 uF (or 4.7 uF) capacitors."
+  ],
+  "pcb_guidelines": [
+    "Place the 12 MHz crystal and 22 pF load capacitors directly adjacent to XI/XO with a solid ground return.",
+    "Route UD+ and UD- as a 90 Ohm differential pair to the USB connector."
+  ]
+}

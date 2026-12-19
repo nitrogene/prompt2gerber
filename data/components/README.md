@@ -2,20 +2,20 @@
 
 Generated automatically from `catalog.json` and `data/components/<family>/*.json`.
 
-**Total:** `519` components — **Verified:** `28` · **IA Extracted:** `0` · **To Do:** `491`
+**Total:** `525` components — **Verified:** `28` · **IA Extracted:** `73` · **To Do:** `424`
 
 | Family | Verified | IA Extracted | To Do | Total |
 | :--- | :---: | :---: | :---: | :---: |
-| [Microcontrollers, SoCs and wireless modules](#mcu-wireless) (`mcu-wireless/`) | 7 | 0 | 48 | 55 |
-| [Power management, regulators and battery charging](#power) (`power/`) | 8 | 0 | 46 | 54 |
-| [Analog amplifiers, comparators, ADCs and DACs](#analog) (`analog/`) | 1 | 0 | 50 | 51 |
-| [Digital logic, buffers, counters and interface logic](#logic) (`logic/`) | 0 | 0 | 50 | 50 |
-| [Transistors, MOSFETs, motor drivers and power switches](#drivers-switches) (`drivers-switches/`) | 1 | 0 | 50 | 51 |
-| [Wired and wireless communication, USB, CAN and serial](#comms-interface) (`comms-interface/`) | 4 | 0 | 49 | 53 |
-| [Sensors and sensor interfaces](#sensors) (`sensors/`) | 1 | 0 | 49 | 50 |
-| [Memory, clocks, timing and real-time clock ICs](#memory-timing) (`memory-timing/`) | 3 | 0 | 50 | 53 |
-| [Diodes, protection, isolation and optocouplers](#protection-isolation) (`protection-isolation/`) | 1 | 0 | 50 | 51 |
-| [Displays, LED drivers, audio and user-interface ICs](#audio-display) (`audio-display/`) | 2 | 0 | 49 | 51 |
+| [Microcontrollers, SoCs and wireless modules](#mcu-wireless) (`mcu-wireless/`) | 7 | 11 | 37 | 55 |
+| [Power management, regulators and battery charging](#power) (`power/`) | 8 | 11 | 35 | 54 |
+| [Analog amplifiers, comparators, ADCs and DACs](#analog) (`analog/`) | 1 | 6 | 45 | 52 |
+| [Digital logic, buffers, counters and interface logic](#logic) (`logic/`) | 0 | 5 | 46 | 51 |
+| [Transistors, MOSFETs, motor drivers and power switches](#drivers-switches) (`drivers-switches/`) | 1 | 10 | 42 | 53 |
+| [Wired and wireless communication, USB, CAN and serial](#comms-interface) (`comms-interface/`) | 4 | 10 | 40 | 54 |
+| [Sensors and sensor interfaces](#sensors) (`sensors/`) | 1 | 10 | 39 | 50 |
+| [Memory, clocks, timing and real-time clock ICs](#memory-timing) (`memory-timing/`) | 3 | 4 | 46 | 53 |
+| [Diodes, protection, isolation and optocouplers](#protection-isolation) (`protection-isolation/`) | 1 | 4 | 47 | 52 |
+| [Displays, LED drivers, audio and user-interface ICs](#audio-display) (`audio-display/`) | 2 | 2 | 47 | 51 |
 
 ## Microcontrollers, SoCs and wireless modules (`mcu-wireless`)
 
@@ -23,27 +23,27 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | :--- | :--- | :---: | :--- |
 | `ESP32-D0WD-V3` | Espressif | To Do | — |
 | `ESP32-D0WDQ6` | Espressif | To Do | — |
-| `ESP32-S2` | Espressif | To Do | — |
-| `ESP32-S3` | Espressif | To Do | — |
-| `ESP32-C3` | Espressif | To Do | — |
-| `ESP32-C6` | Espressif | To Do | — |
+| `ESP32-S2` | Espressif | IA Extracted | `Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP4x4mm_ThermalVias` |
+| `ESP32-S3` | Espressif | IA Extracted | `Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP4x4mm_ThermalVias` |
+| `ESP32-C3` | Espressif | IA Extracted | `Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.7x3.7mm_ThermalVias` |
+| `ESP32-C6` | Espressif | IA Extracted | `Package_DFN_QFN:VQFN-40-1EP_5x5mm_P0.4mm_EP3.3x3.3mm_ThermalVias` |
 | `ESP32-H2` | Espressif | To Do | — |
 | `ESP8266EX` | Espressif | To Do | — |
-| `ESP32-WROOM-32E` | Espressif | To Do | — |
+| `ESP32-WROOM-32E` | Espressif | IA Extracted | `RF_Module:ESP32-WROOM-32E` |
 | `ESP32-WROOM-32UE` | Espressif | To Do | — |
 | `ESP32-S3-WROOM-1` | Espressif | Verified | `RF_Module:ESP32-S3-WROOM-1` |
 | `ESP32-S3-WROOM-1U` | Espressif | To Do | — |
 | `ESP32-C3-WROOM-02` | Espressif | To Do | — |
 | `ESP32-C6-WROOM-1` | Espressif | To Do | — |
 | `ESP32-PICO-D4` | Espressif | To Do | — |
-| `ESP32-S3-MINI-1` | Espressif | To Do | — |
-| `ESP32-C3-MINI-1` | Espressif | To Do | — |
+| `ESP32-S3-MINI-1` | Espressif | IA Extracted | `RF_Module:ESP32-S3-MINI-1` |
+| `ESP32-C3-MINI-1` | Espressif | IA Extracted | `RF_Module:ESP32-C3-MINI-1` |
 | `ESP32-S2-MINI-1` | Espressif | To Do | — |
-| `STM32F103C8T6` | STMicroelectronics | To Do | — |
+| `STM32F103C8T6` | STMicroelectronics | IA Extracted | `Package_QFP:LQFP-48_7x7mm_P0.5mm` |
 | `STM32F103CBT6` | STMicroelectronics | To Do | — |
 | `STM32F030F4P6` | STMicroelectronics | To Do | — |
 | `STM32F072C8T6` | STMicroelectronics | To Do | — |
-| `STM32F401CCU6` | STMicroelectronics | To Do | — |
+| `STM32F401CCU6` | STMicroelectronics | IA Extracted | `Package_DFN_QFN:QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm_ThermalVias` |
 | `STM32F411CEU6` | STMicroelectronics | To Do | — |
 | `STM32F405RGT6` | STMicroelectronics | To Do | — |
 | `STM32F407VGT6` | STMicroelectronics | To Do | — |
@@ -58,10 +58,10 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `STM32L476RGT6` | STMicroelectronics | To Do | — |
 | `STM32H743VIT6` | STMicroelectronics | To Do | — |
 | `STM32H750VBT6` | STMicroelectronics | To Do | — |
-| `ATmega328P-AU` | Microchip | To Do | — |
+| `ATmega328P-AU` | Microchip | IA Extracted | `Package_QFP:TQFP-32_7x7mm_P0.8mm` |
 | `ATmega328P-PU` | Microchip | To Do | — |
 | `ATmega2560-16AU` | Microchip | To Do | — |
-| `ATtiny85-20PU` | Microchip | To Do | — |
+| `ATtiny85-20PU` | Microchip | IA Extracted | `Package_DIP:DIP-8_W7.62mm` |
 | `ATtiny1616-MNR` | Microchip | To Do | — |
 | `ATmega4809-MU` | Microchip | To Do | — |
 | `PIC16F877A-I/P` | Microchip | To Do | — |
@@ -81,28 +81,28 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 
 | MPN | Manufacturer | Status | Footprint |
 | :--- | :--- | :---: | :--- |
-| `LM7805CT` | STMicroelectronics | To Do | — |
+| `LM7805CT` | STMicroelectronics | IA Extracted | `Package_TO_SOT_THT:TO-220-3_Vertical` |
 | `LM7809CT` | STMicroelectronics | To Do | — |
 | `LM7812CT` | STMicroelectronics | To Do | — |
 | `LM7905CT` | STMicroelectronics | To Do | — |
-| `LM317T` | STMicroelectronics | To Do | — |
+| `LM317T` | STMicroelectronics | IA Extracted | `Package_TO_SOT_THT:TO-220-3_Vertical` |
 | `LM337T` | STMicroelectronics | To Do | — |
 | `L7805CV` | STMicroelectronics | To Do | — |
-| `LD1117S33TR` | STMicroelectronics | To Do | — |
+| `LD1117S33TR` | STMicroelectronics | IA Extracted | `Package_TO_SOT_SMD:SOT-223-3_TabPin2` |
 | `LD1117S50TR` | STMicroelectronics | To Do | — |
 | `AMS1117-3.3` | Advanced Monolithic Systems | Verified | `Package_TO_SOT_SMD:SOT-223-3_TabPin2` |
 | `AMS1117-5.0` | Advanced Monolithic Systems | Verified | `Package_TO_SOT_SMD:SOT-223-3_TabPin2` |
-| `LM1117MPX-3.3` | Texas Instruments | To Do | — |
+| `LM1117MPX-3.3` | Texas Instruments | IA Extracted | `Package_TO_SOT_SMD:SOT-223-3_TabPin2` |
 | `MCP1700-3302E/TT` | Microchip | To Do | — |
-| `MCP1702-3302E/TO` | Microchip | To Do | — |
+| `MCP1702-3302E/TO` | Microchip | IA Extracted | `Package_TO_SOT_THT:TO-92_Inline` |
 | `MCP1825S-3302E/DB` | Microchip | To Do | — |
-| `MIC5504-3.3YM5` | Microchip | To Do | — |
+| `MIC5504-3.3YM5` | Microchip | IA Extracted | `Package_TO_SOT_SMD:SOT-23-5` |
 | `MIC5219-3.3YM5` | Microchip | To Do | — |
 | `AP2112K-3.3TRG1` | Diodes Incorporated | Verified | `Package_TO_SOT_SMD:SOT-23-5` |
-| `XC6206P332MR` | Torex | To Do | — |
+| `XC6206P332MR` | Torex | IA Extracted | `Package_TO_SOT_SMD:SOT-23` |
 | `RT9013-33GB` | Richtek | To Do | — |
 | `TPS7A0233PDBVR` | Texas Instruments | To Do | — |
-| `TPS7A2033PDBVR` | Texas Instruments | To Do | — |
+| `TPS7A2033PDBVR` | Texas Instruments | IA Extracted | `Package_TO_SOT_SMD:SOT-23-5` |
 | `TPS7A0533PDBVR` | Texas Instruments | To Do | — |
 | `TPS62160DSGR` | Texas Instruments | To Do | — |
 | `TPS62162DSGR` | Texas Instruments | To Do | — |
@@ -112,9 +112,9 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `TPS562200DDCR` | Texas Instruments | To Do | — |
 | `TPS563200DDCR` | Texas Instruments | To Do | — |
 | `LM2596S-ADJ` | Texas Instruments | To Do | — |
-| `LM2596S-5.0` | Texas Instruments | To Do | — |
+| `LM2596S-5.0` | Texas Instruments | IA Extracted | `Package_TO_SOT_SMD:TO-263-5_TabPin3` |
 | `LM2576T-5.0` | Texas Instruments | To Do | — |
-| `MP1584EN` | Monolithic Power Systems | To Do | — |
+| `MP1584EN` | Monolithic Power Systems | IA Extracted | `Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm` |
 | `MP2307DN` | Monolithic Power Systems | To Do | — |
 | `MP2315GJ` | Monolithic Power Systems | To Do | — |
 | `XL4015E1` | XLSEMI | To Do | — |
@@ -125,7 +125,7 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `BQ24074RGTR` | Texas Instruments | To Do | — |
 | `BQ25895RTWR` | Texas Instruments | To Do | — |
 | `BQ24195LRTWR` | Texas Instruments | To Do | — |
-| `TP4056` | NanJing Top Power | To Do | — |
+| `TP4056` | NanJing Top Power | IA Extracted | `Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm` |
 | `MAX17048G+T10` | Analog Devices | To Do | — |
 | `DW01A` | Fortune Semiconductor | To Do | — |
 | `FS8205A` | Fortune Semiconductor | To Do | — |
@@ -141,13 +141,13 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | MPN | Manufacturer | Status | Footprint |
 | :--- | :--- | :---: | :--- |
 | `LM358N` | Texas Instruments | To Do | — |
-| `LM358DR` | Texas Instruments | To Do | — |
+| `LM358DR` | Texas Instruments | IA Extracted | `Package_SO:SOIC-8_3.9x4.9mm_P1.27mm` |
 | `LM324N` | Texas Instruments | To Do | — |
-| `LM324DR` | Texas Instruments | To Do | — |
+| `LM324DR` | Texas Instruments | IA Extracted | `Package_SO:SOIC-14_3.9x8.7mm_P1.27mm` |
 | `LM2904N` | Texas Instruments | To Do | — |
-| `TL072CP` | Texas Instruments | To Do | — |
+| `TL072CP` | Texas Instruments | IA Extracted | `Package_DIP:DIP-8_W7.62mm` |
 | `TL074CN` | Texas Instruments | To Do | — |
-| `NE5532P` | Texas Instruments | To Do | — |
+| `NE5532P` | Texas Instruments | IA Extracted | `Package_DIP:DIP-8_W7.62mm` |
 | `OPA2134PA` | Texas Instruments | To Do | — |
 | `OPA197ID` | Texas Instruments | To Do | — |
 | `OPA333AIDBVR` | Texas Instruments | To Do | — |
@@ -168,7 +168,7 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `MCP6542-I/SN` | Microchip | To Do | — |
 | `MCP6561T-E/OT` | Microchip | To Do | — |
 | `TLV1702AIDR` | Texas Instruments | To Do | — |
-| `INA219AIDCNR` | Texas Instruments | To Do | — |
+| `INA219AIDCNR` | Texas Instruments | IA Extracted | `Package_TO_SOT_SMD:SOT-23-8` |
 | `INA226AIDGSR` | Texas Instruments | To Do | — |
 | `INA180A1IDBVR` | Texas Instruments | To Do | — |
 | `INA181A2IDBVR` | Texas Instruments | To Do | — |
@@ -191,6 +191,7 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `OPA1678IDR` | Texas Instruments | To Do | — |
 | `MCP6001T-I/OT` | Microchip | To Do | — |
 | `AD9226ARSZ` | Analog Devices | Verified | `Package_SO:SSOP-28_5.3x10.2mm_P0.65mm` |
+| `ADS1115IDGST` | Texas Instruments | IA Extracted | `Package_SO:MSOP-10_3x3mm_P0.5mm` |
 
 ## Digital logic, buffers, counters and interface logic (`logic`)
 
@@ -198,14 +199,14 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | :--- | :--- | :---: | :--- |
 | `SN74HC00N` | Texas Instruments | To Do | — |
 | `SN74HC02N` | Texas Instruments | To Do | — |
-| `SN74HC04N` | Texas Instruments | To Do | — |
+| `SN74HC04N` | Texas Instruments | IA Extracted | `Package_DIP:DIP-14_W7.62mm` |
 | `SN74HC08N` | Texas Instruments | To Do | — |
-| `SN74HC14N` | Texas Instruments | To Do | — |
+| `SN74HC14N` | Texas Instruments | IA Extracted | `Package_DIP:DIP-14_W7.62mm` |
 | `SN74HC20N` | Texas Instruments | To Do | — |
 | `SN74HC32N` | Texas Instruments | To Do | — |
 | `SN74HC74N` | Texas Instruments | To Do | — |
 | `SN74HC86N` | Texas Instruments | To Do | — |
-| `SN74HC125N` | Texas Instruments | To Do | — |
+| `SN74HC125N` | Texas Instruments | IA Extracted | `Package_DIP:DIP-14_W7.62mm` |
 | `SN74HC138N` | Texas Instruments | To Do | — |
 | `SN74HC139N` | Texas Instruments | To Do | — |
 | `SN74HC154N` | Texas Instruments | To Do | — |
@@ -218,7 +219,7 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `SN74HC244N` | Texas Instruments | To Do | — |
 | `SN74HC245N` | Texas Instruments | To Do | — |
 | `SN74HC273N` | Texas Instruments | To Do | — |
-| `SN74HC595N` | Texas Instruments | To Do | — |
+| `SN74HC595N` | Texas Instruments | IA Extracted | `Package_DIP:DIP-16_W7.62mm` |
 | `SN74HC597N` | Texas Instruments | To Do | — |
 | `SN74HC688N` | Texas Instruments | To Do | — |
 | `SN74HCT14N` | Texas Instruments | To Do | — |
@@ -246,28 +247,29 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `CD4511BE` | Texas Instruments | To Do | — |
 | `CD4538BE` | Texas Instruments | To Do | — |
 | `74HC4067` | Nexperia | To Do | — |
+| `CD74HC4067SM` | Texas Instruments | IA Extracted | `Package_SO:SSOP-24_5.3x8.2mm_P0.65mm` |
 
 ## Transistors, MOSFETs, motor drivers and power switches (`drivers-switches`)
 
 | MPN | Manufacturer | Status | Footprint |
 | :--- | :--- | :---: | :--- |
-| `2N2222A` | onsemi | To Do | — |
+| `2N2222A` | onsemi | IA Extracted | `Package_TO_SOT_THT:TO-92_Inline` |
 | `PN2222A` | onsemi | To Do | — |
 | `BC547B` | Nexperia | To Do | — |
 | `BC548B` | Nexperia | To Do | — |
 | `BC557B` | Nexperia | To Do | — |
 | `BC558B` | Nexperia | To Do | — |
-| `2N3904` | onsemi | To Do | — |
-| `2N3906` | onsemi | To Do | — |
+| `2N3904` | onsemi | IA Extracted | `Package_TO_SOT_THT:TO-92_Inline` |
+| `2N3906` | onsemi | IA Extracted | `Package_TO_SOT_THT:TO-92_Inline` |
 | `2N7000` | onsemi | To Do | — |
-| `2N7002` | Nexperia | To Do | — |
+| `2N7002` | Nexperia | IA Extracted | `Package_TO_SOT_SMD:SOT-23` |
 | `BSS138` | Nexperia | To Do | — |
 | `BS170` | onsemi | To Do | — |
 | `BS250` | onsemi | To Do | — |
-| `AO3400A` | Alpha & Omega Semiconductor | To Do | — |
-| `AO3401A` | Alpha & Omega Semiconductor | To Do | — |
+| `AO3400A` | Alpha & Omega Semiconductor | IA Extracted | `Package_TO_SOT_SMD:SOT-23` |
+| `AO3401A` | Alpha & Omega Semiconductor | IA Extracted | `Package_TO_SOT_SMD:SOT-23` |
 | `AO3407A` | Alpha & Omega Semiconductor | To Do | — |
-| `IRLZ44N` | Infineon | To Do | — |
+| `IRLZ44N` | Infineon | IA Extracted | `Package_TO_SOT_THT:TO-220-3_Vertical` |
 | `IRLZ34N` | Infineon | To Do | — |
 | `IRFZ44N` | Infineon | To Do | — |
 | `IRF3205` | Infineon | To Do | — |
@@ -290,7 +292,7 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `ULN2003A` | Texas Instruments | To Do | — |
 | `ULN2803A` | Texas Instruments | To Do | — |
 | `L293DNE` | Texas Instruments | To Do | — |
-| `L298N` | STMicroelectronics | To Do | — |
+| `L298N` | STMicroelectronics | IA Extracted | `Package_TO_SOT_THT:TO-220-15_P2.54x5.08mm_StaggerOdd_Lead4.58mm_Vertical` |
 | `DRV8833PWP` | Texas Instruments | To Do | — |
 | `DRV8825PWP` | Texas Instruments | To Do | — |
 | `A4988SETTR-T` | Allegro MicroSystems | To Do | — |
@@ -302,22 +304,24 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `IR2104S` | Infineon | To Do | — |
 | `IR2110S` | Infineon | To Do | — |
 | `DRV8871DDA` | Texas Instruments | Verified | `Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.71x3.4mm` |
+| `DRV8833PWPR` | Texas Instruments | IA Extracted | `Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm_ThermalVias` |
+| `ULN2003ADR` | Texas Instruments | IA Extracted | `Package_SO:SOIC-16_3.9x9.9mm_P1.27mm` |
 
 ## Wired and wireless communication, USB, CAN and serial (`comms-interface`)
 
 | MPN | Manufacturer | Status | Footprint |
 | :--- | :--- | :---: | :--- |
-| `MAX232CPE` | Texas Instruments | To Do | — |
-| `MAX3232ESE+` | Analog Devices | To Do | — |
+| `MAX232CPE` | Texas Instruments | IA Extracted | `Package_DIP:DIP-16_W7.62mm` |
+| `MAX3232ESE+` | Analog Devices | IA Extracted | `Package_SO:SOIC-16_3.9x9.9mm_P1.27mm` |
 | `SP3232EEN-L/TR` | MaxLinear | To Do | — |
-| `MAX485ESA+` | Analog Devices | To Do | — |
+| `MAX485ESA+` | Analog Devices | IA Extracted | `Package_SO:SOIC-8_3.9x4.9mm_P1.27mm` |
 | `MAX3485ESA+` | Analog Devices | To Do | — |
-| `SN65HVD230DR` | Texas Instruments | To Do | — |
+| `SN65HVD230DR` | Texas Instruments | IA Extracted | `Package_SO:SOIC-8_3.9x4.9mm_P1.27mm` |
 | `SN65HVD232DR` | Texas Instruments | To Do | — |
 | `SN65HVD1050DR` | Texas Instruments | To Do | — |
 | `MCP2551-I/P` | Microchip | To Do | — |
 | `MCP2562-E/SN` | Microchip | To Do | — |
-| `MCP2515-I/SO` | Microchip | To Do | — |
+| `MCP2515-I/SO` | Microchip | IA Extracted | `Package_SO:SOIC-18W_7.5x11.6mm_P1.27mm` |
 | `MCP2517FD-H/SO` | Microchip | To Do | — |
 | `TJA1050T/CM` | NXP Semiconductors | To Do | — |
 | `TJA1051T/3` | NXP Semiconductors | To Do | — |
@@ -327,11 +331,11 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `ADM485ARZ` | Analog Devices | To Do | — |
 | `ADM2483BRWZ` | Analog Devices | To Do | — |
 | `CH340C` | WCH | To Do | — |
-| `CH340G` | WCH | To Do | — |
+| `CH340G` | WCH | IA Extracted | `Package_SO:SOIC-16_3.9x9.9mm_P1.27mm` |
 | `CH341A` | WCH | To Do | — |
-| `CP2102N-A02-GQFN28` | Silicon Labs | To Do | — |
+| `CP2102N-A02-GQFN28` | Silicon Labs | IA Extracted | `Package_DFN_QFN:QFN-28-1EP_5x5mm_P0.5mm_EP3.35x3.35mm` |
 | `CP2104-F03-GMR` | Silicon Labs | To Do | — |
-| `FT232RL` | FTDI | To Do | — |
+| `FT232RL` | FTDI | IA Extracted | `Package_SO:SSOP-28_5.3x10.2mm_P0.65mm` |
 | `FT231XQ-R` | FTDI | To Do | — |
 | `FT2232HL` | FTDI | To Do | — |
 | `MCP2221A-I/SL` | Microchip | To Do | — |
@@ -339,7 +343,7 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `USBLC6-2SC6` | STMicroelectronics | Verified | `Package_TO_SOT_SMD:SOT-23-6` |
 | `USB3300-EZK` | Microchip | To Do | — |
 | `LAN8720A-CP` | Microchip | To Do | — |
-| `W5500` | WIZnet | To Do | — |
+| `W5500` | WIZnet | IA Extracted | `Package_QFP:LQFP-48_7x7mm_P0.5mm` |
 | `ENC28J60-I/SP` | Microchip | To Do | — |
 | `KSZ8081RNAIA` | Microchip | To Do | — |
 | `DP83848C` | Texas Instruments | To Do | — |
@@ -360,22 +364,23 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `E-L9637D013TR` | STMicroelectronics | Verified | `Package_SO:SOIC-8_3.9x4.9mm_P1.27mm` |
 | `TJA1051T/3/1J` | NXP Semiconductors | Verified | `Package_SO:SOIC-8_3.9x4.9mm_P1.27mm` |
 | `XU208-256-TQ64` | XMOS | Verified | `Package_QFP:TQFP-64-1EP_10x10mm_P0.5mm_EP5.305x5.305mm` |
+| `LAN8720A` | Microchip | IA Extracted | `Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.5x2.5mm` |
 
 ## Sensors and sensor interfaces (`sensors`)
 
 | MPN | Manufacturer | Status | Footprint |
 | :--- | :--- | :---: | :--- |
-| `BME280` | Bosch Sensortec | To Do | — |
-| `BMP280` | Bosch Sensortec | To Do | — |
-| `BMP388` | Bosch Sensortec | To Do | — |
-| `BME680` | Bosch Sensortec | To Do | — |
+| `BME280` | Bosch Sensortec | IA Extracted | `Package_LGA:Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering` |
+| `BMP280` | Bosch Sensortec | IA Extracted | `Package_LGA:Bosch_LGA-8_2x2.5mm_P0.65mm_ClockwisePinNumbering` |
+| `BMP388` | Bosch Sensortec | IA Extracted | `Package_LGA:Bosch_LGA-10_2x2mm_P0.5mm` |
+| `BME680` | Bosch Sensortec | IA Extracted | `Package_LGA:Bosch_LGA-8_3x3mm_P0.8mm_ClockwisePinNumbering` |
 | `BME688` | Bosch Sensortec | To Do | — |
 | `BMP180` | Bosch Sensortec | To Do | — |
 | `SHT30-DIS-B` | Sensirion | To Do | — |
-| `SHT31-DIS-B` | Sensirion | To Do | — |
+| `SHT31-DIS-B` | Sensirion | IA Extracted | `Sensor_Humidity:Sensirion_DFN-8-1EP_2.5x2.5mm_P0.5mm_EP1.1x1.7mm` |
 | `SHT35-DIS-B` | Sensirion | To Do | — |
 | `SHT40-AD1B-R2` | Sensirion | Verified | `Sensor_Humidity:Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad` |
-| `HTU21D(F)` | TE Connectivity | To Do | — |
+| `HTU21D(F)` | TE Connectivity | IA Extracted | `Package_DFN_QFN:DFN-6-1EP_3x3mm_P1mm_EP1.5x2.4mm` |
 | `HDC1080DMBR` | Texas Instruments | To Do | — |
 | `AHT20` | Aosong | To Do | — |
 | `DHT11` | Aosong | To Do | — |
@@ -390,9 +395,9 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `MAX6675ISA+` | Analog Devices | To Do | — |
 | `MAX31855KASA+` | Analog Devices | To Do | — |
 | `MAX31865ATP+` | Analog Devices | To Do | — |
-| `MPU-6050` | TDK InvenSense | To Do | — |
+| `MPU-6050` | TDK InvenSense | IA Extracted | `Sensor_Motion:InvenSense_QFN-24_4x4mm_P0.5mm` |
 | `MPU-6500` | TDK InvenSense | To Do | — |
-| `ICM-20948` | TDK InvenSense | To Do | — |
+| `ICM-20948` | TDK InvenSense | IA Extracted | `Sensor_Motion:InvenSense_QFN-24_3x3mm_P0.4mm` |
 | `ICM-42688-P` | TDK InvenSense | To Do | — |
 | `LSM6DS3` | STMicroelectronics | To Do | — |
 | `LSM6DSOX` | STMicroelectronics | To Do | — |
@@ -405,12 +410,12 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `ADXL355` | Analog Devices | To Do | — |
 | `HMC5883L` | Honeywell | To Do | — |
 | `QMC5883L` | QST | To Do | — |
-| `VL53L0X` | STMicroelectronics | To Do | — |
+| `VL53L0X` | STMicroelectronics | IA Extracted | `OptoDevice:ST_VL53L0X` |
 | `VL53L1X` | STMicroelectronics | To Do | — |
 | `VL53L5CX` | STMicroelectronics | To Do | — |
 | `HC-SR04` | Generic module | To Do | — |
 | `TCS34725` | ams OSRAM | To Do | — |
-| `BH1750FVI` | ROHM | To Do | — |
+| `BH1750FVI` | ROHM | IA Extracted | `Package_SON:ROHM_WSOF6_1.6x3.0mm_P0.5mm` |
 | `TSL2561` | ams OSRAM | To Do | — |
 | `VEML7700` | Vishay | To Do | — |
 | `PIR AM312 module` | Generic module | To Do | — |
@@ -428,13 +433,13 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `24LC32A` | Microchip | To Do | — |
 | `24LC64` | Microchip | To Do | — |
 | `24LC128` | Microchip | To Do | — |
-| `24LC256` | Microchip | To Do | — |
+| `24LC256` | Microchip | IA Extracted | `Package_SO:SOIC-8_3.9x4.9mm_P1.27mm` |
 | `24LC512` | Microchip | To Do | — |
 | `AT24C02` | Microchip | To Do | — |
 | `AT24C04` | Microchip | To Do | — |
 | `AT24C32` | Microchip | To Do | — |
 | `AT24C64` | Microchip | To Do | — |
-| `AT24C256` | Microchip | To Do | — |
+| `AT24C256` | Microchip | IA Extracted | `Package_SO:SOIC-8_3.9x4.9mm_P1.27mm` |
 | `M24C02` | STMicroelectronics | To Do | — |
 | `M24C64` | STMicroelectronics | To Do | — |
 | `93LC46B` | Microchip | To Do | — |
@@ -452,9 +457,9 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `FM24CL64B` | Infineon | To Do | — |
 | `CY15B104Q` | Infineon | To Do | — |
 | `DS1307+` | Analog Devices | To Do | — |
-| `DS3231SN` | Analog Devices | To Do | — |
+| `DS3231SN` | Analog Devices | IA Extracted | `Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm` |
 | `PCF8523T` | NXP Semiconductors | To Do | — |
-| `PCF8563T` | NXP Semiconductors | To Do | — |
+| `PCF8563T` | NXP Semiconductors | IA Extracted | `Package_SO:SOIC-8_3.9x4.9mm_P1.27mm` |
 | `MCP7940N` | Microchip | To Do | — |
 | `RV-3028-C7` | Micro Crystal | To Do | — |
 | `DS3232SN` | Analog Devices | To Do | — |
@@ -478,16 +483,16 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 
 | MPN | Manufacturer | Status | Footprint |
 | :--- | :--- | :---: | :--- |
-| `1N4148` | Nexperia | To Do | — |
+| `1N4148` | Nexperia | IA Extracted | `Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal` |
 | `1N914` | onsemi | To Do | — |
 | `1N4001` | Vishay | To Do | — |
 | `1N4004` | Vishay | To Do | — |
 | `1N4007` | Vishay | To Do | — |
 | `1N5817` | Vishay | To Do | — |
-| `1N5819` | Vishay | To Do | — |
+| `1N5819` | Vishay | IA Extracted | `Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal` |
 | `SS14` | Diodes Incorporated | To Do | — |
 | `SS24` | Diodes Incorporated | To Do | — |
-| `SS34` | Diodes Incorporated | To Do | — |
+| `SS34` | Diodes Incorporated | IA Extracted | `Diode_SMD:D_SMC` |
 | `SS54` | Diodes Incorporated | To Do | — |
 | `BAV99` | Nexperia | To Do | — |
 | `BAT54` | Nexperia | To Do | — |
@@ -529,19 +534,20 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `ADuM1250` | Analog Devices | To Do | — |
 | `TLP350` | Toshiba | To Do | — |
 | `NUP2105LT1G` | onsemi | Verified | `Package_TO_SOT_SMD:SOT-23` |
+| `SMBJ16A` | Vishay | IA Extracted | `Diode_SMD:D_SMB` |
 
 ## Displays, LED drivers, audio and user-interface ICs (`audio-display`)
 
 | MPN | Manufacturer | Status | Footprint |
 | :--- | :--- | :---: | :--- |
-| `MAX7219CNG` | Analog Devices | To Do | — |
+| `MAX7219CNG` | Analog Devices | IA Extracted | `Package_DIP:DIP-24_W7.62mm` |
 | `HT16K33` | Holtek | To Do | — |
 | `TM1637` | Titan Micro | To Do | — |
 | `TM1638` | Titan Micro | To Do | — |
 | `MAX6955` | Analog Devices | To Do | — |
 | `TLC5940NT` | Texas Instruments | To Do | — |
 | `TLC5947` | Texas Instruments | To Do | — |
-| `PCA9685` | NXP Semiconductors | To Do | — |
+| `PCA9685` | NXP Semiconductors | IA Extracted | `Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm` |
 | `IS31FL3731` | Lumissil | To Do | — |
 | `IS31FL3236` | Lumissil | To Do | — |
 | `LPD8806` | LPD | To Do | — |

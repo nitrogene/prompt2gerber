@@ -1,0 +1,126 @@
+{
+  "mpn": "ULN2003ADR",
+  "manufacturer": "Texas Instruments",
+  "family": "drivers-switches",
+  "role": "7-Channel 50V 500mA NPN Darlington Transistor Array with Clamp Diodes",
+  "package": "SOIC-16 (D)",
+  "footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
+  "symbol": "Transistor_Array:ULN2003A",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vce_max_v": 50.0,
+    "vin_max_v": 30.0,
+    "ic_per_channel_max_a": 0.5,
+    "vce_sat_max_v": 1.6,
+    "pd_max_w": 1.0
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "I1",
+      "type": "input",
+      "description": "Channel 1 input (internal 2.7k series base resistor for 5V TTL/CMOS)"
+    },
+    {
+      "number": "2",
+      "name": "I2",
+      "type": "input",
+      "description": "Channel 2 input"
+    },
+    {
+      "number": "3",
+      "name": "I3",
+      "type": "input",
+      "description": "Channel 3 input"
+    },
+    {
+      "number": "4",
+      "name": "I4",
+      "type": "input",
+      "description": "Channel 4 input"
+    },
+    {
+      "number": "5",
+      "name": "I5",
+      "type": "input",
+      "description": "Channel 5 input"
+    },
+    {
+      "number": "6",
+      "name": "I6",
+      "type": "input",
+      "description": "Channel 6 input"
+    },
+    {
+      "number": "7",
+      "name": "I7",
+      "type": "input",
+      "description": "Channel 7 input"
+    },
+    {
+      "number": "8",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Common emitter / device ground"
+    },
+    {
+      "number": "9",
+      "name": "COM",
+      "type": "passive",
+      "description": "Common cathode of internal flyback clamp diodes (connect to inductive load V+)"
+    },
+    {
+      "number": "10",
+      "name": "O7",
+      "type": "open_collector",
+      "description": "Channel 7 open-collector output"
+    },
+    {
+      "number": "11",
+      "name": "O6",
+      "type": "open_collector",
+      "description": "Channel 6 open-collector output"
+    },
+    {
+      "number": "12",
+      "name": "O5",
+      "type": "open_collector",
+      "description": "Channel 5 open-collector output"
+    },
+    {
+      "number": "13",
+      "name": "O4",
+      "type": "open_collector",
+      "description": "Channel 4 open-collector output"
+    },
+    {
+      "number": "14",
+      "name": "O3",
+      "type": "open_collector",
+      "description": "Channel 3 open-collector output"
+    },
+    {
+      "number": "15",
+      "name": "O2",
+      "type": "open_collector",
+      "description": "Channel 2 open-collector output"
+    },
+    {
+      "number": "16",
+      "name": "O1",
+      "type": "open_collector",
+      "description": "Channel 1 open-collector output"
+    }
+  ],
+  "schematic_guidelines": [
+    "Connect pin 9 (COM) to the positive supply rail of inductive loads (relays, unipolar steppers, solenoids) to enable the internal flyback clamp diodes; leave unconnected or tied to V+ if driving purely resistive loads.",
+    "Inputs I1-I7 include internal 2.7k series resistors and pulldowns, allowing direct connection to 3.3V or 5V MCU GPIOs.",
+    "Unused inputs may be left open or tied to GND; unused outputs should be left open.",
+    "Outputs may be paralleled for higher current capability, but observe total package power dissipation limits."
+  ],
+  "pcb_guidelines": [
+    "Provide a solid GND copper pour on pin 8 (GND) to handle combined return current and aid thermal dissipation in the SOIC-16 package.",
+    "Keep traces from COM (pin 9) and outputs (O1-O7) to inductive loads short and appropriately wide for up to 500 mA per channel."
+  ]
+}

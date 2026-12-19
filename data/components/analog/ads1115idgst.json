@@ -1,0 +1,93 @@
+{
+  "mpn": "ADS1115IDGST",
+  "manufacturer": "Texas Instruments",
+  "family": "analog",
+  "role": "16-Bit, 860-SPS, 4-Channel Delta-Sigma ADC with Internal Reference and I2C Interface",
+  "package": "VSSOP-10 / MSOP-10 (3.0x3.0mm, 0.5mm pitch)",
+  "footprint": "Package_SO:MSOP-10_3x3mm_P0.5mm",
+  "symbol": "Analog_ADC:ADS1115IDGS",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/ads1115.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_min_v": 2.0,
+    "vdd_max_v": 5.5,
+    "resolution_bits": 16,
+    "sample_rate_max_sps": 860,
+    "i2c_max_khz": 3400,
+    "ta_min_c": -40,
+    "ta_max_c": 125
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "ADDR",
+      "type": "input",
+      "description": "I2C address select (GND=0x48, VDD=0x49, SDA=0x4A, SCL=0x4B)"
+    },
+    {
+      "number": "2",
+      "name": "ALERT/RDY",
+      "type": "output",
+      "description": "Digital comparator output or conversion ready (open-drain)"
+    },
+    {
+      "number": "3",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground reference"
+    },
+    {
+      "number": "4",
+      "name": "AIN0",
+      "type": "input",
+      "description": "Analog input channel 0"
+    },
+    {
+      "number": "5",
+      "name": "AIN1",
+      "type": "input",
+      "description": "Analog input channel 1"
+    },
+    {
+      "number": "6",
+      "name": "AIN2",
+      "type": "input",
+      "description": "Analog input channel 2"
+    },
+    {
+      "number": "7",
+      "name": "AIN3",
+      "type": "input",
+      "description": "Analog input channel 3"
+    },
+    {
+      "number": "8",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "Power supply (2.0 V to 5.5 V)"
+    },
+    {
+      "number": "9",
+      "name": "SDA",
+      "type": "bidirectional",
+      "description": "I2C serial data (open-drain, requires pull-up)"
+    },
+    {
+      "number": "10",
+      "name": "SCL",
+      "type": "input",
+      "description": "I2C serial clock (requires pull-up)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place a 100 nF ceramic decoupling capacitor close to VDD (Pin 8) and GND (Pin 3).",
+    "Add pull-up resistors (typically 2.2 kOhm to 10 kOhm) on SDA (Pin 9) and SCL (Pin 10), and a pull-up resistor on ALERT/RDY (Pin 2) if used.",
+    "Connect ADDR (Pin 1) explicitly to GND (0x48), VDD (0x49), SDA (0x4A), or SCL (0x4B); do not leave floating.",
+    "Keep analog input voltages within GND - 0.3 V to VDD + 0.3 V and consider RC anti-aliasing filters on AIN0-AIN3."
+  ],
+  "pcb_guidelines": [
+    "Place the 100 nF VDD bypass capacitor as close as possible to Pins 8 and 3.",
+    "Route analog input traces (AIN0-AIN3) away from high-speed digital lines (SCL/SDA) and over a clean ground plane.",
+    "If using differential inputs, route the differential pair (e.g., AIN0/AIN1) symmetrically and tightly coupled."
+  ]
+}

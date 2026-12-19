@@ -1,0 +1,62 @@
+{
+  "mpn": "CP2102N-A02-GQFN28",
+  "manufacturer": "Silicon Labs",
+  "family": "comms-interface",
+  "role": "USB 2.0 Full-Speed to UART Bridge (up to 3 Mbaud, Integrated Oscillator & Regulator)",
+  "package": "QFN-28 (5x5 mm)",
+  "footprint": "Package_DFN_QFN:QFN-28-1EP_5x5mm_P0.5mm_EP3.35x3.35mm",
+  "symbol": "Interface_USB:CP2102N-Axx-xQFN28",
+  "datasheet_url": "https://www.silabs.com/interface/usb-bridges/usbxpress-usb-bridges/device.cp2102n-gqfn28",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vregin_min_v": 3.0,
+    "vregin_max_v": 5.5,
+    "vdd_min_v": 3.0,
+    "vdd_nom_v": 3.3,
+    "vdd_max_v": 3.6,
+    "uart_max_mbps": 3.0,
+    "temp_min_c": -40,
+    "temp_max_c": 85
+  },
+  "pins": [
+    {"number": "1", "name": "~{DCD}", "type": "input", "description": "Data Carrier Detect control input (active low)"},
+    {"number": "2", "name": "~{RI}/CLK", "type": "bidirectional", "description": "Ring Indicator input or clock output"},
+    {"number": "3", "name": "GND", "type": "power_in", "description": "Ground"},
+    {"number": "4", "name": "D+", "type": "bidirectional", "description": "USB differential data positive (internal series termination)"},
+    {"number": "5", "name": "D-", "type": "bidirectional", "description": "USB differential data negative (internal series termination)"},
+    {"number": "6", "name": "VDD", "type": "power_in", "description": "3.3V supply input or internal regulator output (up to 100 mA)"},
+    {"number": "7", "name": "VREGIN", "type": "power_in", "description": "5V internal voltage regulator input"},
+    {"number": "8", "name": "VBUS", "type": "input", "description": "VBUS sense input (connect via 22.1k/47.5k resistor divider from 5V VBUS)"},
+    {"number": "9", "name": "~{RST}", "type": "input", "description": "Active-low device reset (pull up to VDD with 1 kOhm)"},
+    {"number": "10", "name": "NC", "type": "no_connect", "description": "No connect"},
+    {"number": "11", "name": "~{SUSPEND}", "type": "output", "description": "USB suspend state output (active low)"},
+    {"number": "12", "name": "SUSPEND", "type": "output", "description": "USB suspend state output (active high)"},
+    {"number": "13", "name": "CHREN", "type": "output", "description": "Battery charger enable output"},
+    {"number": "14", "name": "CHR1", "type": "output", "description": "Battery charger detection indicator 1"},
+    {"number": "15", "name": "CHR0", "type": "output", "description": "Battery charger detection indicator 0"},
+    {"number": "16", "name": "~{WAKEUP}/GPIO.3", "type": "bidirectional", "description": "Remote wakeup input or GPIO.3"},
+    {"number": "17", "name": "RS485/GPIO.2", "type": "bidirectional", "description": "RS-485 transceiver enable output or GPIO.2"},
+    {"number": "18", "name": "~{RXT}/GPIO.1", "type": "bidirectional", "description": "RX LED toggle output or GPIO.1"},
+    {"number": "19", "name": "~{TXT}/GPIO.0", "type": "bidirectional", "description": "TX LED toggle output or GPIO.0"},
+    {"number": "20", "name": "GPIO.6", "type": "bidirectional", "description": "General-purpose I/O 6"},
+    {"number": "21", "name": "GPIO.5", "type": "bidirectional", "description": "General-purpose I/O 5"},
+    {"number": "22", "name": "GPIO.4", "type": "bidirectional", "description": "General-purpose I/O 4"},
+    {"number": "23", "name": "~{CTS}", "type": "input", "description": "Clear To Send control input (active low)"},
+    {"number": "24", "name": "~{RTS}", "type": "output", "description": "Request To Send control output (active low)"},
+    {"number": "25", "name": "RXD", "type": "input", "description": "Asynchronous UART receive data input"},
+    {"number": "26", "name": "TXD", "type": "output", "description": "Asynchronous UART transmit data output"},
+    {"number": "27", "name": "~{DSR}", "type": "input", "description": "Data Set Ready control input (active low)"},
+    {"number": "28", "name": "~{DTR}", "type": "output", "description": "Data Terminal Ready control output (active low)"},
+    {"number": "29", "name": "GND", "type": "passive", "description": "Exposed thermal pad (connect to GND)"}
+  ],
+  "schematic_guidelines": [
+    "Connect VBUS (pin 8) through a 22.1 kOhm series / 47.5 kOhm pull-down resistor divider from USB 5V VBUS so VBUS pin voltage stays <= VDD + 2.5V (do not tie directly to 5V).",
+    "Decouple both VDD (pin 6) and VREGIN (pin 7) to GND with 100 nF + 4.7 uF (or 1 uF) ceramic capacitors.",
+    "Pull ~{RST} (pin 9) up to VDD via a 1 kOhm resistor.",
+    "No external crystal or USB D+/D- series resistors are required (both are integrated)."
+  ],
+  "pcb_guidelines": [
+    "Route D+ and D- as a 90 Ohm differential pair with matched lengths and minimal stubs.",
+    "Connect the exposed center pad (pin 29) solidly to the ground plane with thermal/ground vias."
+  ]
+}

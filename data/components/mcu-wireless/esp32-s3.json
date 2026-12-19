@@ -1,0 +1,317 @@
+{
+  "mpn": "ESP32-S3",
+  "manufacturer": "Espressif Systems",
+  "family": "mcu-wireless",
+  "role": "2.4 GHz Wi-Fi + Bluetooth 5 (LE) SoC (Xtensa LX7 dual-core, USB OTG, QFN-56)",
+  "package": "QFN-56 (7x7 mm)",
+  "footprint": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP4x4mm_ThermalVias",
+  "symbol": "MCU_Espressif:ESP32-S3",
+  "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
+  "datasheet_revision": "v2.2",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_range_v": "3.0 to 3.6",
+    "cpu_freq_max_mhz": 240,
+    "wireless": "2.4 GHz Wi-Fi 802.11b/g/n + Bluetooth 5 LE",
+    "usb_otg": "Full-speed USB 1.1 OTG (GPIO19/GPIO20)",
+    "operating_temp_c": "-40 to +85 (105 C for select variants)"
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "LNA_IN",
+      "type": "bidirectional"
+    },
+    {
+      "number": "2",
+      "name": "VDD3P3",
+      "type": "power_in"
+    },
+    {
+      "number": "3",
+      "name": "VDD3P3",
+      "type": "passive"
+    },
+    {
+      "number": "4",
+      "name": "CHIP_PU",
+      "type": "input"
+    },
+    {
+      "number": "5",
+      "name": "GPIO0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "6",
+      "name": "GPIO1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "7",
+      "name": "GPIO2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "8",
+      "name": "GPIO3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "9",
+      "name": "GPIO4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "10",
+      "name": "GPIO5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "11",
+      "name": "GPIO6",
+      "type": "bidirectional"
+    },
+    {
+      "number": "12",
+      "name": "GPIO7",
+      "type": "bidirectional"
+    },
+    {
+      "number": "13",
+      "name": "GPIO8",
+      "type": "bidirectional"
+    },
+    {
+      "number": "14",
+      "name": "GPIO9",
+      "type": "bidirectional"
+    },
+    {
+      "number": "15",
+      "name": "GPIO10",
+      "type": "bidirectional"
+    },
+    {
+      "number": "16",
+      "name": "GPIO11",
+      "type": "bidirectional"
+    },
+    {
+      "number": "17",
+      "name": "GPIO12",
+      "type": "bidirectional"
+    },
+    {
+      "number": "18",
+      "name": "GPIO13",
+      "type": "bidirectional"
+    },
+    {
+      "number": "19",
+      "name": "GPIO14",
+      "type": "bidirectional"
+    },
+    {
+      "number": "20",
+      "name": "VDD3P3_RTC",
+      "type": "power_in"
+    },
+    {
+      "number": "21",
+      "name": "XTAL_32K_P",
+      "type": "passive"
+    },
+    {
+      "number": "22",
+      "name": "XTAL_32K_N",
+      "type": "passive"
+    },
+    {
+      "number": "23",
+      "name": "GPIO17",
+      "type": "bidirectional"
+    },
+    {
+      "number": "24",
+      "name": "GPIO18",
+      "type": "bidirectional"
+    },
+    {
+      "number": "25",
+      "name": "GPIO19/USB_D-",
+      "type": "bidirectional"
+    },
+    {
+      "number": "26",
+      "name": "GPIO20/USB_D+",
+      "type": "bidirectional"
+    },
+    {
+      "number": "27",
+      "name": "GPIO21",
+      "type": "bidirectional"
+    },
+    {
+      "number": "28",
+      "name": "SPICS1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "29",
+      "name": "VDD_SPI",
+      "type": "power_in"
+    },
+    {
+      "number": "30",
+      "name": "SPIHD",
+      "type": "bidirectional"
+    },
+    {
+      "number": "31",
+      "name": "SPIWP",
+      "type": "bidirectional"
+    },
+    {
+      "number": "32",
+      "name": "SPICS0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "33",
+      "name": "SPICLK",
+      "type": "bidirectional"
+    },
+    {
+      "number": "34",
+      "name": "SPIQ",
+      "type": "bidirectional"
+    },
+    {
+      "number": "35",
+      "name": "SPID",
+      "type": "bidirectional"
+    },
+    {
+      "number": "36",
+      "name": "SPICLK_N",
+      "type": "bidirectional"
+    },
+    {
+      "number": "37",
+      "name": "SPICLK_P",
+      "type": "bidirectional"
+    },
+    {
+      "number": "38",
+      "name": "GPIO33",
+      "type": "bidirectional"
+    },
+    {
+      "number": "39",
+      "name": "GPIO34",
+      "type": "bidirectional"
+    },
+    {
+      "number": "40",
+      "name": "GPIO35",
+      "type": "bidirectional"
+    },
+    {
+      "number": "41",
+      "name": "GPIO36",
+      "type": "bidirectional"
+    },
+    {
+      "number": "42",
+      "name": "GPIO37",
+      "type": "bidirectional"
+    },
+    {
+      "number": "43",
+      "name": "GPIO38",
+      "type": "bidirectional"
+    },
+    {
+      "number": "44",
+      "name": "MTCK",
+      "type": "bidirectional"
+    },
+    {
+      "number": "45",
+      "name": "MTDO",
+      "type": "bidirectional"
+    },
+    {
+      "number": "46",
+      "name": "VDD3P3_CPU",
+      "type": "power_in"
+    },
+    {
+      "number": "47",
+      "name": "MTDI",
+      "type": "bidirectional"
+    },
+    {
+      "number": "48",
+      "name": "MTMS",
+      "type": "bidirectional"
+    },
+    {
+      "number": "49",
+      "name": "U0TXD",
+      "type": "bidirectional"
+    },
+    {
+      "number": "50",
+      "name": "U0RXD",
+      "type": "bidirectional"
+    },
+    {
+      "number": "51",
+      "name": "GPIO45",
+      "type": "bidirectional"
+    },
+    {
+      "number": "52",
+      "name": "GPIO46",
+      "type": "bidirectional"
+    },
+    {
+      "number": "53",
+      "name": "XTAL_N",
+      "type": "output"
+    },
+    {
+      "number": "54",
+      "name": "XTAL_P",
+      "type": "input"
+    },
+    {
+      "number": "55",
+      "name": "VDDA",
+      "type": "power_in"
+    },
+    {
+      "number": "56",
+      "name": "VDDA",
+      "type": "passive"
+    },
+    {
+      "number": "57",
+      "name": "GND",
+      "type": "power_in"
+    }
+  ],
+  "schematic_guidelines": [
+    "Decouple all VDD3P3, VDD3P3_RTC, VDD3P3_CPU, and VDDA supply pins with 100 nF ceramic capacitors close to the pins and a 10 uF bulk capacitor.",
+    "Add RC reset network on CHIP_PU (10 kOhm pull-up to 3.3V + 1 uF to GND).",
+    "Connect a 40 MHz crystal to XTAL_P/XTAL_N and external QSPI/OSPI flash (and optional PSRAM) powered from VDD_SPI.",
+    "Check strapping pins GPIO0, GPIO45 (VDD_SPI voltage), and GPIO46 during boot."
+  ],
+  "pcb_guidelines": [
+    "Solder the 4.0x4.0 mm center thermal pad (pin 57) solidly to GND with thermal vias.",
+    "Match RF trace from LNA_IN (pin 1) to 50 ohm with a pi-matching network and continuous GND plane.",
+    "Route USB D-/D+ (GPIO19/GPIO20) as a 90-ohm differential pair."
+  ]
+}

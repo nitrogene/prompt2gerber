@@ -1,0 +1,60 @@
+{
+  "mpn": "TPS7A2033PDBVR",
+  "manufacturer": "Texas Instruments",
+  "family": "power",
+  "role": "300 mA Ultra-Low-Noise, High-PSRR, Low-IQ 3.3V LDO Linear Regulator",
+  "package": "SOT-23-5",
+  "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+  "symbol": "Regulator_Linear:TPS7A20xxxDBV",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps7a20.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vin_min_v": 1.6,
+    "vin_max_v": 6.0,
+    "vout_nom_v": 3.3,
+    "iout_max_a": 0.3,
+    "iq_typ_ua": 6.5,
+    "psrr_db_1khz": 95.0,
+    "output_noise_uvrms": 7.0
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "IN",
+      "type": "power_in",
+      "description": "Input supply voltage (1.6V to 6.0V)"
+    },
+    {
+      "number": "2",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground reference"
+    },
+    {
+      "number": "3",
+      "name": "EN",
+      "type": "input",
+      "description": "Active-high enable input (tie to IN for always-on operation)"
+    },
+    {
+      "number": "4",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "No internal connection"
+    },
+    {
+      "number": "5",
+      "name": "OUT",
+      "type": "power_out",
+      "description": "Regulated 3.3V output"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place a minimum 1 uF ceramic capacitor from IN (pin 1) to GND (pin 2) and a 1 uF to 10 uF ceramic capacitor from OUT (pin 5) to GND (pin 2) for stability.",
+    "Tie EN (pin 3) to IN (pin 1) for always-on operation or drive from a logic GPIO; leave NC (pin 4) unconnected."
+  ],
+  "pcb_guidelines": [
+    "Place input and output capacitors immediately adjacent to IN, OUT, and GND pins to preserve high-frequency PSRR and low-noise performance.",
+    "Use a solid ground plane beneath the SOT-23-5 package for thermal dissipation and low-impedance return."
+  ]
+}

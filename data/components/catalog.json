@@ -59,25 +59,45 @@
       "mpn": "ESP32-S2",
       "manufacturer": "Espressif",
       "family": "mcu-wireless",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "2.4 GHz Wi-Fi SoC (Xtensa LX7 single-core, USB OTG, QFN-56)",
+      "package": "QFN-56 (7x7 mm)",
+      "footprint": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP4x4mm_ThermalVias",
+      "symbol": "MCU_Espressif:ESP32-S2",
+      "file": "mcu-wireless/esp32-s2.json"
     },
     {
       "mpn": "ESP32-S3",
       "manufacturer": "Espressif",
       "family": "mcu-wireless",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "2.4 GHz Wi-Fi + Bluetooth 5 (LE) SoC (Xtensa LX7 dual-core, USB OTG, QFN-56)",
+      "package": "QFN-56 (7x7 mm)",
+      "footprint": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP4x4mm_ThermalVias",
+      "symbol": "MCU_Espressif:ESP32-S3",
+      "file": "mcu-wireless/esp32-s3.json"
     },
     {
       "mpn": "ESP32-C3",
       "manufacturer": "Espressif",
       "family": "mcu-wireless",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "2.4 GHz Wi-Fi + Bluetooth 5 (LE) RISC-V SoC (single-core, QFN-32)",
+      "package": "QFN-32 (5x5 mm)",
+      "footprint": "Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.7x3.7mm_ThermalVias",
+      "symbol": "MCU_Espressif:ESP32-C3",
+      "file": "mcu-wireless/esp32-c3.json"
     },
     {
       "mpn": "ESP32-C6",
       "manufacturer": "Espressif",
       "family": "mcu-wireless",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Wi-Fi 6 + Bluetooth 5 (LE) + IEEE 802.15.4 (Zigbee/Thread) RISC-V SoC (QFN-40)",
+      "package": "VQFN-40 (5x5 mm)",
+      "footprint": "Package_DFN_QFN:VQFN-40-1EP_5x5mm_P0.4mm_EP3.3x3.3mm_ThermalVias",
+      "symbol": null,
+      "file": "mcu-wireless/esp32-c6.json"
     },
     {
       "mpn": "ESP32-H2",
@@ -95,7 +115,12 @@
       "mpn": "ESP32-WROOM-32E",
       "manufacturer": "Espressif",
       "family": "mcu-wireless",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "2.4 GHz Wi-Fi + Bluetooth/BLE MCU Module (ESP32-D0WD-V3, PCB Antenna)",
+      "package": "Module 18.0x25.5 mm",
+      "footprint": "RF_Module:ESP32-WROOM-32E",
+      "symbol": "RF_Module:ESP32-WROOM-32E",
+      "file": "mcu-wireless/esp32-wroom-32e.json"
     },
     {
       "mpn": "ESP32-WROOM-32UE",
@@ -142,13 +167,23 @@
       "mpn": "ESP32-S3-MINI-1",
       "manufacturer": "Espressif",
       "family": "mcu-wireless",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "2.4 GHz Wi-Fi + Bluetooth 5 (LE) Mini Module (ESP32-S3FN8/FH4R2, PCB Antenna)",
+      "package": "LGA-65 (15.4x20.5 mm)",
+      "footprint": "RF_Module:ESP32-S3-MINI-1",
+      "symbol": "RF_Module:ESP32-S3-MINI-1",
+      "file": "mcu-wireless/esp32-s3-mini-1.json"
     },
     {
       "mpn": "ESP32-C3-MINI-1",
       "manufacturer": "Espressif",
       "family": "mcu-wireless",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "2.4 GHz Wi-Fi + Bluetooth 5 (LE) Mini Module (ESP32-C3FN4/FH4, PCB Antenna)",
+      "package": "LGA-53 (13.2x16.6 mm)",
+      "footprint": "RF_Module:ESP32-C3-MINI-1",
+      "symbol": null,
+      "file": "mcu-wireless/esp32-c3-mini-1.json"
     },
     {
       "mpn": "ESP32-S2-MINI-1",
@@ -160,7 +195,12 @@
       "mpn": "STM32F103C8T6",
       "manufacturer": "STMicroelectronics",
       "family": "mcu-wireless",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "ARM Cortex-M3 32-bit MCU (72 MHz, 64 KB Flash, 20 KB SRAM, USB/CAN, LQFP-48)",
+      "package": "LQFP-48 (7x7 mm)",
+      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+      "symbol": "MCU_ST_STM32F1:STM32F103C8Tx",
+      "file": "mcu-wireless/stm32f103c8t6.json"
     },
     {
       "mpn": "STM32F103CBT6",
@@ -184,7 +224,12 @@
       "mpn": "STM32F401CCU6",
       "manufacturer": "STMicroelectronics",
       "family": "mcu-wireless",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "ARM Cortex-M4F 32-bit MCU (84 MHz, 256 KB Flash, 64 KB SRAM, USB OTG FS, UFQFPN-48)",
+      "package": "UFQFPN-48 (7x7 mm)",
+      "footprint": "Package_DFN_QFN:QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm_ThermalVias",
+      "symbol": "MCU_ST_STM32F4:STM32F401CCUx",
+      "file": "mcu-wireless/stm32f401ccu6.json"
     },
     {
       "mpn": "STM32F411CEU6",
@@ -274,7 +319,12 @@
       "mpn": "ATmega328P-AU",
       "manufacturer": "Microchip",
       "family": "mcu-wireless",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "8-bit AVR RISC MCU (20 MHz, 32 KB Flash, 2 KB SRAM, 1 KB EEPROM, TQFP-32)",
+      "package": "TQFP-32 (7x7 mm)",
+      "footprint": "Package_QFP:TQFP-32_7x7mm_P0.8mm",
+      "symbol": "MCU_Microchip_ATmega:ATmega328P-A",
+      "file": "mcu-wireless/atmega328p-au.json"
     },
     {
       "mpn": "ATmega328P-PU",
@@ -292,7 +342,12 @@
       "mpn": "ATtiny85-20PU",
       "manufacturer": "Microchip",
       "family": "mcu-wireless",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "8-bit AVR RISC MCU (20 MHz, 8 KB Flash, 512 B SRAM, 512 B EEPROM, PDIP-8)",
+      "package": "PDIP-8 (300 mil)",
+      "footprint": "Package_DIP:DIP-8_W7.62mm",
+      "symbol": "MCU_Microchip_ATtiny:ATtiny85-20P",
+      "file": "mcu-wireless/attiny85-20pu.json"
     },
     {
       "mpn": "ATtiny1616-MNR",
@@ -357,7 +412,12 @@
       "mpn": "LM7805CT",
       "manufacturer": "STMicroelectronics",
       "family": "power",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "1.5 A 5.0V Fixed Positive Linear Voltage Regulator",
+      "package": "TO-220-3",
+      "footprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
+      "symbol": "Regulator_Linear:LM7805_TO220",
+      "file": "power/lm7805ct.json"
     },
     {
       "mpn": "LM7809CT",
@@ -381,7 +441,12 @@
       "mpn": "LM317T",
       "manufacturer": "STMicroelectronics",
       "family": "power",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "1.5 A Adjustable Positive Linear Voltage Regulator (1.25V to 37V)",
+      "package": "TO-220-3",
+      "footprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
+      "symbol": "Regulator_Linear:LM317_TO-220",
+      "file": "power/lm317t.json"
     },
     {
       "mpn": "LM337T",
@@ -399,7 +464,12 @@
       "mpn": "LD1117S33TR",
       "manufacturer": "STMicroelectronics",
       "family": "power",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "800 mA 3.3V Fixed Low-Dropout Linear Voltage Regulator",
+      "package": "SOT-223",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "symbol": "Regulator_Linear:LD1117S33TR_SOT223",
+      "file": "power/ld1117s33tr.json"
     },
     {
       "mpn": "LD1117S50TR",
@@ -433,7 +503,12 @@
       "mpn": "LM1117MPX-3.3",
       "manufacturer": "Texas Instruments",
       "family": "power",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "800 mA 3.3V Fixed Low-Dropout Linear Voltage Regulator",
+      "package": "SOT-223",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "symbol": "Regulator_Linear:LM1117MP-3.3",
+      "file": "power/lm1117mpx-3.3.json"
     },
     {
       "mpn": "MCP1700-3302E/TT",
@@ -445,7 +520,12 @@
       "mpn": "MCP1702-3302E/TO",
       "manufacturer": "Microchip",
       "family": "power",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "250 mA Low Quiescent Current 3.3V LDO Linear Regulator",
+      "package": "TO-92",
+      "footprint": "Package_TO_SOT_THT:TO-92_Inline",
+      "symbol": null,
+      "file": "power/mcp1702-3302e-to.json"
     },
     {
       "mpn": "MCP1825S-3302E/DB",
@@ -457,7 +537,12 @@
       "mpn": "MIC5504-3.3YM5",
       "manufacturer": "Microchip",
       "family": "power",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "300 mA 3.3V Fixed LDO Linear Regulator with Enable and Auto-Discharge",
+      "package": "SOT-23-5",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "symbol": "Regulator_Linear:MIC5504-3.3YM5",
+      "file": "power/mic5504-3.3ym5.json"
     },
     {
       "mpn": "MIC5219-3.3YM5",
@@ -480,7 +565,12 @@
       "mpn": "XC6206P332MR",
       "manufacturer": "Torex",
       "family": "power",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "200 mA Ultra-Low Quiescent Current 3.3V LDO Linear Regulator",
+      "package": "SOT-23",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "symbol": "Regulator_Linear:XC6206PxxxMR",
+      "file": "power/xc6206p332mr.json"
     },
     {
       "mpn": "RT9013-33GB",
@@ -498,7 +588,12 @@
       "mpn": "TPS7A2033PDBVR",
       "manufacturer": "Texas Instruments",
       "family": "power",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "300 mA Ultra-Low-Noise, High-PSRR, Low-IQ 3.3V LDO Linear Regulator",
+      "package": "SOT-23-5",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "symbol": "Regulator_Linear:TPS7A20xxxDBV",
+      "file": "power/tps7a2033pdbvr.json"
     },
     {
       "mpn": "TPS7A0533PDBVR",
@@ -563,7 +658,12 @@
       "mpn": "LM2596S-5.0",
       "manufacturer": "Texas Instruments",
       "family": "power",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "3 A 150 kHz 5.0V Step-Down Buck Switching Regulator",
+      "package": "TO-263-5",
+      "footprint": "Package_TO_SOT_SMD:TO-263-5_TabPin3",
+      "symbol": "Regulator_Switching:LM2596S-5",
+      "file": "power/lm2596s-5.0.json"
     },
     {
       "mpn": "LM2576T-5.0",
@@ -575,7 +675,12 @@
       "mpn": "MP1584EN",
       "manufacturer": "Monolithic Power Systems",
       "family": "power",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "3 A 28V High-Frequency (up to 1.5 MHz) Step-Down Buck Converter",
+      "package": "SOIC-8-1EP",
+      "footprint": "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm",
+      "symbol": null,
+      "file": "power/mp1584en.json"
     },
     {
       "mpn": "MP2307DN",
@@ -641,7 +746,12 @@
       "mpn": "TP4056",
       "manufacturer": "NanJing Top Power",
       "family": "power",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "1 A Standalone Linear Li-Ion Battery Charger (4.2V CC/CV)",
+      "package": "ESOP-8",
+      "footprint": "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm",
+      "symbol": "Battery_Management:TP4056-42-ESOP8",
+      "file": "power/tp4056.json"
     },
     {
       "mpn": "MAX17048G+T10",
@@ -683,7 +793,12 @@
       "mpn": "LM358DR",
       "manufacturer": "Texas Instruments",
       "family": "analog",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Dual General-Purpose Single-Supply Operational Amplifier",
+      "package": "SOIC-8 (3.9x4.9mm, 1.27mm pitch)",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "symbol": "Amplifier_Operational:LM358",
+      "file": "analog/lm358dr.json"
     },
     {
       "mpn": "LM324N",
@@ -695,7 +810,12 @@
       "mpn": "LM324DR",
       "manufacturer": "Texas Instruments",
       "family": "analog",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Quad General-Purpose Single-Supply Operational Amplifier",
+      "package": "SOIC-14 (3.9x8.7mm, 1.27mm pitch)",
+      "footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm",
+      "symbol": "Amplifier_Operational:LM324",
+      "file": "analog/lm324dr.json"
     },
     {
       "mpn": "LM2904N",
@@ -707,7 +827,12 @@
       "mpn": "TL072CP",
       "manufacturer": "Texas Instruments",
       "family": "analog",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Dual Low-Noise JFET-Input Operational Amplifier",
+      "package": "DIP-8 (7.62mm row spacing)",
+      "footprint": "Package_DIP:DIP-8_W7.62mm",
+      "symbol": "Amplifier_Operational:TL072",
+      "file": "analog/tl072cp.json"
     },
     {
       "mpn": "TL074CN",
@@ -719,7 +844,12 @@
       "mpn": "NE5532P",
       "manufacturer": "Texas Instruments",
       "family": "analog",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Dual Low-Noise High-Speed Audio Operational Amplifier",
+      "package": "DIP-8 (7.62mm row spacing)",
+      "footprint": "Package_DIP:DIP-8_W7.62mm",
+      "symbol": "Amplifier_Operational:NE5532",
+      "file": "analog/ne5532p.json"
     },
     {
       "mpn": "OPA2134PA",
@@ -845,7 +975,12 @@
       "mpn": "INA219AIDCNR",
       "manufacturer": "Texas Instruments",
       "family": "analog",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Bidirectional High/Low-Side Current Shunt and Power Monitor (0-26V Bus, I2C)",
+      "package": "SOT-23-8 (DCN)",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-8",
+      "symbol": "Sensor_Energy:INA219AxDCN",
+      "file": "sensors/ina219aidcnr.json"
     },
     {
       "mpn": "INA226AIDGSR",
@@ -989,7 +1124,12 @@
       "mpn": "SN74HC04N",
       "manufacturer": "Texas Instruments",
       "family": "logic",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Hex Inverters (High-Speed CMOS)",
+      "package": "DIP-14 (7.62mm row spacing)",
+      "footprint": "Package_DIP:DIP-14_W7.62mm",
+      "symbol": "74xx:74HC04",
+      "file": "logic/sn74hc04n.json"
     },
     {
       "mpn": "SN74HC08N",
@@ -1001,7 +1141,12 @@
       "mpn": "SN74HC14N",
       "manufacturer": "Texas Instruments",
       "family": "logic",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Hex Schmitt-Trigger Inverters (High-Speed CMOS)",
+      "package": "DIP-14 (7.62mm row spacing)",
+      "footprint": "Package_DIP:DIP-14_W7.62mm",
+      "symbol": "74xx:74HC14",
+      "file": "logic/sn74hc14n.json"
     },
     {
       "mpn": "SN74HC20N",
@@ -1031,7 +1176,12 @@
       "mpn": "SN74HC125N",
       "manufacturer": "Texas Instruments",
       "family": "logic",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Quadruple Bus Buffer Gates with 3-State Outputs",
+      "package": "DIP-14 (7.62mm row spacing)",
+      "footprint": "Package_DIP:DIP-14_W7.62mm",
+      "symbol": "74xx:74LS125",
+      "file": "logic/sn74hc125n.json"
     },
     {
       "mpn": "SN74HC138N",
@@ -1109,7 +1259,12 @@
       "mpn": "SN74HC595N",
       "manufacturer": "Texas Instruments",
       "family": "logic",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "8-Bit Shift Register with 3-State Output Registers",
+      "package": "DIP-16 (7.62mm row spacing)",
+      "footprint": "Package_DIP:DIP-16_W7.62mm",
+      "symbol": "74xx:74HC595",
+      "file": "logic/sn74hc595n.json"
     },
     {
       "mpn": "SN74HC597N",
@@ -1277,7 +1432,12 @@
       "mpn": "2N2222A",
       "manufacturer": "onsemi",
       "family": "drivers-switches",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "NPN General Purpose Amplifier and Switching Transistor (40V, 600mA)",
+      "package": "TO-92-3",
+      "footprint": "Package_TO_SOT_THT:TO-92_Inline",
+      "symbol": "Transistor_BJT:PN2222A",
+      "file": "drivers-switches/2n2222a.json"
     },
     {
       "mpn": "PN2222A",
@@ -1313,13 +1473,23 @@
       "mpn": "2N3904",
       "manufacturer": "onsemi",
       "family": "drivers-switches",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "NPN General Purpose Amplifier and Switching Transistor (40V, 200mA)",
+      "package": "TO-92-3",
+      "footprint": "Package_TO_SOT_THT:TO-92_Inline",
+      "symbol": "Transistor_BJT:2N3904",
+      "file": "drivers-switches/2n3904.json"
     },
     {
       "mpn": "2N3906",
       "manufacturer": "onsemi",
       "family": "drivers-switches",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "PNP General Purpose Amplifier and Switching Transistor (-40V, -200mA)",
+      "package": "TO-92-3",
+      "footprint": "Package_TO_SOT_THT:TO-92_Inline",
+      "symbol": "Transistor_BJT:2N3906",
+      "file": "drivers-switches/2n3906.json"
     },
     {
       "mpn": "2N7000",
@@ -1331,7 +1501,12 @@
       "mpn": "2N7002",
       "manufacturer": "Nexperia",
       "family": "drivers-switches",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "60V 300mA N-Channel Trench MOSFET (Logic-Level Gate)",
+      "package": "SOT-23 (TO-236AB)",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "symbol": "Transistor_FET:2N7002",
+      "file": "drivers-switches/2n7002.json"
     },
     {
       "mpn": "BSS138",
@@ -1355,13 +1530,23 @@
       "mpn": "AO3400A",
       "manufacturer": "Alpha & Omega Semiconductor",
       "family": "drivers-switches",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "30V 5.7A N-Channel Enhancement Mode MOSFET",
+      "package": "SOT-23",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "symbol": "Transistor_FET:AO3400A",
+      "file": "drivers-switches/ao3400a.json"
     },
     {
       "mpn": "AO3401A",
       "manufacturer": "Alpha & Omega Semiconductor",
       "family": "drivers-switches",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "-30V -4.0A P-Channel Enhancement Mode MOSFET",
+      "package": "SOT-23",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "symbol": "Transistor_FET:AO3401A",
+      "file": "drivers-switches/ao3401a.json"
     },
     {
       "mpn": "AO3407A",
@@ -1373,7 +1558,12 @@
       "mpn": "IRLZ44N",
       "manufacturer": "Infineon",
       "family": "drivers-switches",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "55V 47A Logic-Level N-Channel Power MOSFET",
+      "package": "TO-220AB",
+      "footprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
+      "symbol": "Transistor_FET:IRLZ44N",
+      "file": "drivers-switches/irlz44n.json"
     },
     {
       "mpn": "IRLZ34N",
@@ -1511,7 +1701,12 @@
       "mpn": "L298N",
       "manufacturer": "STMicroelectronics",
       "family": "drivers-switches",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Dual Full-Bridge Motor Driver (46V, 2A per channel / 4A total)",
+      "package": "Multiwatt-15 (Vertical)",
+      "footprint": "Package_TO_SOT_THT:TO-220-15_P2.54x5.08mm_StaggerOdd_Lead4.58mm_Vertical",
+      "symbol": "Driver_Motor:L298N",
+      "file": "drivers-switches/l298n.json"
     },
     {
       "mpn": "DRV8833PWP",
@@ -1577,13 +1772,23 @@
       "mpn": "MAX232CPE",
       "manufacturer": "Texas Instruments",
       "family": "comms-interface",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Dual EIA-232 Driver/Receiver with Integrated Charge Pump (5V)",
+      "package": "PDIP-16",
+      "footprint": "Package_DIP:DIP-16_W7.62mm",
+      "symbol": "Interface_UART:MAX232",
+      "file": "comms-interface/max232cpe.json"
     },
     {
       "mpn": "MAX3232ESE+",
       "manufacturer": "Analog Devices",
       "family": "comms-interface",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "3.0V to 5.5V Low-Power Dual RS-232 Transceiver",
+      "package": "SOIC-16 (150 mil)",
+      "footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
+      "symbol": "Interface_UART:MAX3232",
+      "file": "comms-interface/max3232ese.json"
     },
     {
       "mpn": "SP3232EEN-L/TR",
@@ -1595,7 +1800,12 @@
       "mpn": "MAX485ESA+",
       "manufacturer": "Analog Devices",
       "family": "comms-interface",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Low-Power Half-Duplex RS-485 / RS-422 Transceiver (up to 2.5 Mbps)",
+      "package": "SOIC-8 (150 mil)",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "symbol": "Interface_UART:MAX485E",
+      "file": "comms-interface/max485esa.json"
     },
     {
       "mpn": "MAX3485ESA+",
@@ -1607,7 +1817,12 @@
       "mpn": "SN65HVD230DR",
       "manufacturer": "Texas Instruments",
       "family": "comms-interface",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "3.3V CAN Bus Transceiver (ISO 11898-2, up to 1 Mbps)",
+      "package": "SOIC-8 (150 mil)",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "symbol": "Interface_CAN_LIN:SN65HVD230",
+      "file": "comms-interface/sn65hvd230dr.json"
     },
     {
       "mpn": "SN65HVD232DR",
@@ -1637,7 +1852,12 @@
       "mpn": "MCP2515-I/SO",
       "manufacturer": "Microchip",
       "family": "comms-interface",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Stand-Alone CAN 2.0B Controller with 10 MHz SPI Interface",
+      "package": "SOIC-18W (300 mil)",
+      "footprint": "Package_SO:SOIC-18W_7.5x11.6mm_P1.27mm",
+      "symbol": "Interface_CAN_LIN:MCP2515-xSO",
+      "file": "comms-interface/mcp2515-i-so.json"
     },
     {
       "mpn": "MCP2517FD-H/SO",
@@ -1697,7 +1917,12 @@
       "mpn": "CH340G",
       "manufacturer": "WCH",
       "family": "comms-interface",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "USB 2.0 Full-Speed to UART Bridge (Requires External 12 MHz Crystal)",
+      "package": "SOP-16 (SOIC-16 Narrow)",
+      "footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
+      "symbol": "Interface_USB:CH340G",
+      "file": "comms-interface/ch340g.json"
     },
     {
       "mpn": "CH341A",
@@ -1709,7 +1934,12 @@
       "mpn": "CP2102N-A02-GQFN28",
       "manufacturer": "Silicon Labs",
       "family": "comms-interface",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "USB 2.0 Full-Speed to UART Bridge (up to 3 Mbaud, Integrated Oscillator & Regulator)",
+      "package": "QFN-28 (5x5 mm)",
+      "footprint": "Package_DFN_QFN:QFN-28-1EP_5x5mm_P0.5mm_EP3.35x3.35mm",
+      "symbol": "Interface_USB:CP2102N-Axx-xQFN28",
+      "file": "comms-interface/cp2102n-a02-gqfn28.json"
     },
     {
       "mpn": "CP2104-F03-GMR",
@@ -1721,7 +1951,12 @@
       "mpn": "FT232RL",
       "manufacturer": "FTDI",
       "family": "comms-interface",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "USB 2.0 Full-Speed to UART Bridge with Integrated EEPROM and Oscillator",
+      "package": "SSOP-28",
+      "footprint": "Package_SO:SSOP-28_5.3x10.2mm_P0.65mm",
+      "symbol": "Interface_USB:FT232RL",
+      "file": "comms-interface/ft232rl.json"
     },
     {
       "mpn": "FT231XQ-R",
@@ -1774,7 +2009,12 @@
       "mpn": "W5500",
       "manufacturer": "WIZnet",
       "family": "comms-interface",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Hardwired TCP/IP 10/100 Ethernet Controller with 80 MHz SPI Interface",
+      "package": "LQFP-48 (7x7 mm)",
+      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+      "symbol": "Interface_Ethernet:W5500",
+      "file": "comms-interface/w5500.json"
     },
     {
       "mpn": "ENC28J60-I/SP",
@@ -1882,25 +2122,45 @@
       "mpn": "BME280",
       "manufacturer": "Bosch Sensortec",
       "family": "sensors",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Combined Digital Humidity, Pressure, and Temperature Sensor (I2C/SPI)",
+      "package": "LGA-8 (2.5x2.5mm)",
+      "footprint": "Package_LGA:Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering",
+      "symbol": "Sensor:BME280",
+      "file": "sensors/bme280.json"
     },
     {
       "mpn": "BMP280",
       "manufacturer": "Bosch Sensortec",
       "family": "sensors",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Digital Barometric Pressure and Temperature Sensor (I2C/SPI)",
+      "package": "LGA-8 (2.0x2.5mm)",
+      "footprint": "Package_LGA:Bosch_LGA-8_2x2.5mm_P0.65mm_ClockwisePinNumbering",
+      "symbol": "Sensor_Pressure:BMP280",
+      "file": "sensors/bmp280.json"
     },
     {
       "mpn": "BMP388",
       "manufacturer": "Bosch Sensortec",
       "family": "sensors",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "High-Precision Digital Barometric Pressure and Temperature Sensor (I2C/SPI)",
+      "package": "LGA-10 (2.0x2.0mm)",
+      "footprint": "Package_LGA:Bosch_LGA-10_2x2mm_P0.5mm",
+      "symbol": null,
+      "file": "sensors/bmp388.json"
     },
     {
       "mpn": "BME680",
       "manufacturer": "Bosch Sensortec",
       "family": "sensors",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "4-in-1 Digital Gas (VOC), Humidity, Pressure, and Temperature Sensor (I2C/SPI)",
+      "package": "LGA-8 (3.0x3.0mm)",
+      "footprint": "Package_LGA:Bosch_LGA-8_3x3mm_P0.8mm_ClockwisePinNumbering",
+      "symbol": "Sensor:BME680",
+      "file": "sensors/bme680.json"
     },
     {
       "mpn": "BME688",
@@ -1924,7 +2184,12 @@
       "mpn": "SHT31-DIS-B",
       "manufacturer": "Sensirion",
       "family": "sensors",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Digital I2C Humidity and Temperature Sensor (\u00b12% RH, \u00b10.2 \u00b0C)",
+      "package": "DFN-8-1EP (2.5x2.5mm)",
+      "footprint": "Sensor_Humidity:Sensirion_DFN-8-1EP_2.5x2.5mm_P0.5mm_EP1.1x1.7mm",
+      "symbol": "Sensor_Humidity:SHT31-DIS",
+      "file": "sensors/sht31-dis-b.json"
     },
     {
       "mpn": "SHT35-DIS-B",
@@ -1947,7 +2212,12 @@
       "mpn": "HTU21D(F)",
       "manufacturer": "TE Connectivity",
       "family": "sensors",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Digital I2C Relative Humidity and Temperature Sensor (\u00b12% RH, \u00b10.3 \u00b0C)",
+      "package": "DFN-6-1EP (3.0x3.0mm)",
+      "footprint": "Package_DFN_QFN:DFN-6-1EP_3x3mm_P1mm_EP1.5x2.4mm",
+      "symbol": null,
+      "file": "sensors/htu21d-f.json"
     },
     {
       "mpn": "HDC1080DMBR",
@@ -2037,7 +2307,12 @@
       "mpn": "MPU-6050",
       "manufacturer": "TDK InvenSense",
       "family": "sensors",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "6-Axis MEMS MotionTracking Device (3-Axis Gyroscope + 3-Axis Accelerometer, I2C)",
+      "package": "QFN-24 (4.0x4.0mm)",
+      "footprint": "Sensor_Motion:InvenSense_QFN-24_4x4mm_P0.5mm",
+      "symbol": "Sensor_Motion:MPU-6050",
+      "file": "sensors/mpu-6050.json"
     },
     {
       "mpn": "MPU-6500",
@@ -2049,7 +2324,12 @@
       "mpn": "ICM-20948",
       "manufacturer": "TDK InvenSense",
       "family": "sensors",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Low-Power 9-Axis MEMS MotionTracking Device (Gyroscope + Accelerometer + Magnetometer, I2C/SPI)",
+      "package": "QFN-24 (3.0x3.0mm)",
+      "footprint": "Sensor_Motion:InvenSense_QFN-24_3x3mm_P0.4mm",
+      "symbol": "Sensor_Motion:ICM-20948",
+      "file": "sensors/icm-20948.json"
     },
     {
       "mpn": "ICM-42688-P",
@@ -2127,7 +2407,12 @@
       "mpn": "VL53L0X",
       "manufacturer": "STMicroelectronics",
       "family": "sensors",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Time-of-Flight (ToF) Laser-Ranging Sensor up to 2m (I2C, 940nm VCSEL)",
+      "package": "LGA-12 (4.4x2.4mm)",
+      "footprint": "OptoDevice:ST_VL53L0X",
+      "symbol": "Sensor_Distance:VL53L0CXV0DH1",
+      "file": "sensors/vl53l0x.json"
     },
     {
       "mpn": "VL53L1X",
@@ -2157,7 +2442,12 @@
       "mpn": "BH1750FVI",
       "manufacturer": "ROHM",
       "family": "sensors",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "16-Bit Digital Ambient Light Sensor (1 to 65535 lx, I2C)",
+      "package": "WSOF6 (1.6x3.0mm)",
+      "footprint": "Package_SON:ROHM_WSOF6_1.6x3.0mm_P0.5mm",
+      "symbol": null,
+      "file": "sensors/bh1750fvi.json"
     },
     {
       "mpn": "TSL2561",
@@ -2235,7 +2525,12 @@
       "mpn": "24LC256",
       "manufacturer": "Microchip",
       "family": "memory-timing",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "256-Kbit (32K x 8) I2C Serial EEPROM",
+      "package": "SOIC-8",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "symbol": "Memory_EEPROM:24LC256",
+      "file": "memory-timing/24lc256.json"
     },
     {
       "mpn": "24LC512",
@@ -2271,7 +2566,12 @@
       "mpn": "AT24C256",
       "manufacturer": "Microchip",
       "family": "memory-timing",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "256-Kbit (32,768 x 8) I2C-Compatible Two-Wire Serial EEPROM",
+      "package": "SOIC-8",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "symbol": "Memory_EEPROM:CAT24C256",
+      "file": "memory-timing/at24c256.json"
     },
     {
       "mpn": "M24C02",
@@ -2379,7 +2679,12 @@
       "mpn": "DS3231SN",
       "manufacturer": "Analog Devices",
       "family": "memory-timing",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Extremely Accurate I2C-Integrated RTC/TCXO/Crystal (-40C to +85C)",
+      "package": "SOIC-16W",
+      "footprint": "Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm",
+      "symbol": "Timer_RTC:DS3231M",
+      "file": "memory-timing/ds3231sn.json"
     },
     {
       "mpn": "PCF8523T",
@@ -2391,7 +2696,12 @@
       "mpn": "PCF8563T",
       "manufacturer": "NXP Semiconductors",
       "family": "memory-timing",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Low-Power CMOS Real-Time Clock/Calendar with I2C-Bus Interface",
+      "package": "SOIC-8",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "symbol": "Timer_RTC:PCF8563T",
+      "file": "memory-timing/pcf8563t.json"
     },
     {
       "mpn": "MCP7940N",
@@ -2487,7 +2797,12 @@
       "mpn": "1N4148",
       "manufacturer": "Nexperia",
       "family": "protection-isolation",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "High-Speed Small-Signal Switching Diode (100V, 200mA)",
+      "package": "DO-35 (SOD-27)",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+      "symbol": "Diode:1N4148",
+      "file": "protection-isolation/1n4148.json"
     },
     {
       "mpn": "1N914",
@@ -2523,7 +2838,12 @@
       "mpn": "1N5819",
       "manufacturer": "Vishay",
       "family": "protection-isolation",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "40V 1A Schottky Barrier Rectifier Diode",
+      "package": "DO-41 (DO-204AL)",
+      "footprint": "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal",
+      "symbol": "Diode:1N5819",
+      "file": "protection-isolation/1n5819.json"
     },
     {
       "mpn": "SS14",
@@ -2541,7 +2861,12 @@
       "mpn": "SS34",
       "manufacturer": "Diodes Incorporated",
       "family": "protection-isolation",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "40V 3A Surface-Mount Schottky Barrier Rectifier",
+      "package": "SMC (DO-214AB)",
+      "footprint": "Diode_SMD:D_SMC",
+      "symbol": "Diode:SS34",
+      "file": "protection-isolation/ss34.json"
     },
     {
       "mpn": "SS54",
@@ -2787,7 +3112,12 @@
       "mpn": "MAX7219CNG",
       "manufacturer": "Analog Devices",
       "family": "audio-display",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "Serially Interfaced 8-Digit / 8x8 Matrix Common-Cathode LED Display Driver",
+      "package": "DIP-24 (Narrow 7.62mm)",
+      "footprint": "Package_DIP:DIP-24_W7.62mm",
+      "symbol": "Driver_LED:MAX7219",
+      "file": "audio-display/max7219cng.json"
     },
     {
       "mpn": "HT16K33",
@@ -2829,7 +3159,12 @@
       "mpn": "PCA9685",
       "manufacturer": "NXP Semiconductors",
       "family": "audio-display",
-      "status": "todo"
+      "status": "ia_extracted",
+      "role": "16-Channel, 12-Bit PWM Fm+ I2C-Bus LED & Servo Controller",
+      "package": "TSSOP-28",
+      "footprint": "Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm",
+      "symbol": "Driver_LED:PCA9685PW",
+      "file": "audio-display/pca9685.json"
     },
     {
       "mpn": "IS31FL3731",
@@ -3296,6 +3631,72 @@
       "footprint": "Package_QFP:TQFP-64-1EP_10x10mm_P0.5mm_EP5.305x5.305mm",
       "symbol": "XMOS:XU208-256-TQ64",
       "file": "comms-interface/xu208-256-tq64.json"
+    },
+    {
+      "mpn": "ADS1115IDGST",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "ia_extracted",
+      "role": "16-Bit, 860-SPS, 4-Channel Delta-Sigma ADC with Internal Reference and I2C Interface",
+      "package": "VSSOP-10 / MSOP-10 (3.0x3.0mm, 0.5mm pitch)",
+      "footprint": "Package_SO:MSOP-10_3x3mm_P0.5mm",
+      "symbol": "Analog_ADC:ADS1115IDGS",
+      "file": "analog/ads1115idgst.json"
+    },
+    {
+      "mpn": "CD74HC4067SM",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "ia_extracted",
+      "role": "16-Channel High-Speed CMOS Analog Multiplexer/Demultiplexer",
+      "package": "SSOP-24 (5.3x8.2mm, 0.65mm pitch)",
+      "footprint": "Package_SO:SSOP-24_5.3x8.2mm_P0.65mm",
+      "symbol": "74xx:CD74HC4067SM",
+      "file": "logic/cd74hc4067sm.json"
+    },
+    {
+      "mpn": "DRV8833PWPR",
+      "manufacturer": "Texas Instruments",
+      "family": "drivers-switches",
+      "status": "ia_extracted",
+      "role": "Dual H-Bridge Motor Driver (10.8V, 1.5A RMS / 2A Peak per channel)",
+      "package": "HTSSOP-16-1EP (PWP PowerPAD)",
+      "footprint": "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm_ThermalVias",
+      "symbol": "Driver_Motor:DRV8833PWP",
+      "file": "drivers-switches/drv8833pwpr.json"
+    },
+    {
+      "mpn": "LAN8720A",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "ia_extracted",
+      "role": "Small-Footprint RMII 10/100 Ethernet PHY Transceiver",
+      "package": "QFN-24 (4x4 mm)",
+      "footprint": "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.5x2.5mm",
+      "symbol": "Interface_Ethernet:LAN8720A",
+      "file": "comms-interface/lan8720a.json"
+    },
+    {
+      "mpn": "SMBJ16A",
+      "manufacturer": "Vishay",
+      "family": "protection-isolation",
+      "status": "ia_extracted",
+      "role": "600W 16V Unidirectional Surface-Mount TVS Surge Protection Diode",
+      "package": "SMB (DO-214AA)",
+      "footprint": "Diode_SMD:D_SMB",
+      "symbol": "Device:D_TVS",
+      "file": "protection-isolation/smbj16a.json"
+    },
+    {
+      "mpn": "ULN2003ADR",
+      "manufacturer": "Texas Instruments",
+      "family": "drivers-switches",
+      "status": "ia_extracted",
+      "role": "7-Channel 50V 500mA NPN Darlington Transistor Array with Clamp Diodes",
+      "package": "SOIC-16 (D)",
+      "footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
+      "symbol": "Transistor_Array:ULN2003A",
+      "file": "drivers-switches/uln2003adr.json"
     }
   ]
 }

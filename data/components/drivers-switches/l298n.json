@@ -1,0 +1,123 @@
+{
+  "mpn": "L298N",
+  "manufacturer": "STMicroelectronics",
+  "family": "drivers-switches",
+  "role": "Dual Full-Bridge Motor Driver (46V, 2A per channel / 4A total)",
+  "package": "Multiwatt-15 (Vertical)",
+  "footprint": "Package_TO_SOT_THT:TO-220-15_P2.54x5.08mm_StaggerOdd_Lead4.58mm_Vertical",
+  "symbol": "Driver_Motor:L298N",
+  "datasheet_url": "https://www.st.com/resource/en/datasheet/l298.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vs_min_v": 4.8,
+    "vs_max_v": 46.0,
+    "vss_min_v": 4.5,
+    "vss_max_v": 7.0,
+    "iout_dc_per_channel_a": 2.0,
+    "iout_total_dc_a": 4.0,
+    "vih_min_v": 2.3,
+    "pd_max_w": 25.0
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "SENSE_A",
+      "type": "input",
+      "description": "Bridge A current sense resistor connection to GND (connect directly to GND if unused)"
+    },
+    {
+      "number": "2",
+      "name": "OUT1",
+      "type": "output",
+      "description": "Bridge A output 1"
+    },
+    {
+      "number": "3",
+      "name": "OUT2",
+      "type": "output",
+      "description": "Bridge A output 2"
+    },
+    {
+      "number": "4",
+      "name": "Vs",
+      "type": "power_in",
+      "description": "Motor power supply input (up to 46V; bypass with 100nF + bulk capacitor to GND)"
+    },
+    {
+      "number": "5",
+      "name": "IN1",
+      "type": "input",
+      "description": "Bridge A logic input 1 (TTL compatible)"
+    },
+    {
+      "number": "6",
+      "name": "EnA",
+      "type": "input",
+      "description": "Bridge A enable input (active high; supports PWM)"
+    },
+    {
+      "number": "7",
+      "name": "IN2",
+      "type": "input",
+      "description": "Bridge A logic input 2 (TTL compatible)"
+    },
+    {
+      "number": "8",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Device ground"
+    },
+    {
+      "number": "9",
+      "name": "Vss",
+      "type": "power_in",
+      "description": "Logic supply voltage (5V nominal, 4.5V to 7.0V; bypass with 100nF to GND)"
+    },
+    {
+      "number": "10",
+      "name": "IN3",
+      "type": "input",
+      "description": "Bridge B logic input 1 (TTL compatible)"
+    },
+    {
+      "number": "11",
+      "name": "EnB",
+      "type": "input",
+      "description": "Bridge B enable input (active high; supports PWM)"
+    },
+    {
+      "number": "12",
+      "name": "IN4",
+      "type": "input",
+      "description": "Bridge B logic input 2 (TTL compatible)"
+    },
+    {
+      "number": "13",
+      "name": "OUT3",
+      "type": "output",
+      "description": "Bridge B output 1"
+    },
+    {
+      "number": "14",
+      "name": "OUT4",
+      "type": "output",
+      "description": "Bridge B output 2"
+    },
+    {
+      "number": "15",
+      "name": "SENSE_B",
+      "type": "input",
+      "description": "Bridge B current sense resistor connection to GND (connect directly to GND if unused)"
+    }
+  ],
+  "schematic_guidelines": [
+    "L298N does NOT have internal flyback diodes; place 8 fast-recovery or Schottky diodes (e.g. 1N5819/SS34 or 1N4937, trr <= 200ns) from each output (OUT1-OUT4) to Vs and to GND.",
+    "Bypass both Vs (pin 4) and Vss (pin 9) with 100nF ceramic capacitors close to the IC, plus a bulk electrolytic capacitor (e.g. 100uF-470uF) on Vs.",
+    "Connect SENSE_A (pin 1) and SENSE_B (pin 15) directly to GND if current sensing is not used, or through low-inductance 0.5-1 ohm sense resistors to GND."
+  ],
+  "pcb_guidelines": [
+    "Mount an external heatsink to the Multiwatt-15 metal tab (tab is connected to GND/substrate, verify isolation if needed) for continuous operation above ~1A.",
+    "Use wide power traces (>= 1.5mm) for Vs, GND, SENSE_A/B, and OUT1-OUT4.",
+    "Keep flyback diodes and decoupling capacitors as close as possible to the Multiwatt-15 pins to minimize switching ringing."
+  ]
+}

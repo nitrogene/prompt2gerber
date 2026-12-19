@@ -1,0 +1,48 @@
+{
+  "mpn": "LM317T",
+  "manufacturer": "Texas Instruments",
+  "family": "power",
+  "role": "1.5 A Adjustable Positive Linear Voltage Regulator (1.25V to 37V)",
+  "package": "TO-220-3",
+  "footprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
+  "symbol": "Regulator_Linear:LM317_TO-220",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/lm317.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vref_v": 1.25,
+    "vout_min_v": 1.25,
+    "vout_max_v": 37.0,
+    "vin_vout_diff_max_v": 40.0,
+    "iout_max_a": 1.5,
+    "iadj_typ_ua": 50.0
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "ADJ",
+      "type": "input",
+      "description": "Output voltage adjustment pin (1.25V reference below VO)"
+    },
+    {
+      "number": "2",
+      "name": "VO",
+      "type": "power_out",
+      "description": "Regulated output voltage (connected to TO-220 metal tab)"
+    },
+    {
+      "number": "3",
+      "name": "VI",
+      "type": "power_in",
+      "description": "Unregulated input supply voltage"
+    }
+  ],
+  "schematic_guidelines": [
+    "Set output voltage using R1 (typically 240 ohm between VO and ADJ) and R2 (from ADJ to GND): VOUT = 1.25V * (1 + R2 / R1) + IADJ * R2.",
+    "Place a 0.1 uF ceramic capacitor on VI (pin 3) to GND if the regulator is more than 15 cm from the main filter capacitor, and a 1 uF to 10 uF capacitor on VO (pin 2) for transient response.",
+    "Add a 10 uF bypass capacitor from ADJ (pin 1) to GND to improve ripple rejection (add protection diodes if ADJ bypass or large output capacitance is used)."
+  ],
+  "pcb_guidelines": [
+    "Note that the TO-220 metal tab is electrically connected to VO (pin 2), not GND; isolate the heatsink if mounted to a grounded chassis.",
+    "Keep R1 and R2 feedback traces short and Kelvin-connected at VO and load ground to minimize output voltage error."
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "mpn": "ATmega328P-AU",
+  "manufacturer": "Microchip Technology",
+  "family": "mcu-wireless",
+  "role": "8-bit AVR RISC MCU (20 MHz, 32 KB Flash, 2 KB SRAM, 1 KB EEPROM, TQFP-32)",
+  "package": "TQFP-32 (7x7 mm)",
+  "footprint": "Package_QFP:TQFP-32_7x7mm_P0.8mm",
+  "symbol": "MCU_Microchip_ATmega:ATmega328P-A",
+  "datasheet_url": "https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061A.pdf",
+  "datasheet_revision": "DS40002061A",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_range_v": "1.8 to 5.5",
+    "cpu_freq_max_mhz": 20,
+    "flash_kb": 32,
+    "sram_kb": 2,
+    "eeprom_kb": 1,
+    "operating_temp_c": "-40 to +85"
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "PD3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "2",
+      "name": "PD4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "3",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "4",
+      "name": "VCC",
+      "type": "power_in"
+    },
+    {
+      "number": "5",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "6",
+      "name": "VCC",
+      "type": "passive"
+    },
+    {
+      "number": "7",
+      "name": "XTAL1/PB6",
+      "type": "bidirectional"
+    },
+    {
+      "number": "8",
+      "name": "XTAL2/PB7",
+      "type": "bidirectional"
+    },
+    {
+      "number": "9",
+      "name": "PD5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "10",
+      "name": "PD6",
+      "type": "bidirectional"
+    },
+    {
+      "number": "11",
+      "name": "PD7",
+      "type": "bidirectional"
+    },
+    {
+      "number": "12",
+      "name": "PB0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "13",
+      "name": "PB1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "14",
+      "name": "PB2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "15",
+      "name": "PB3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "16",
+      "name": "PB4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "17",
+      "name": "PB5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "18",
+      "name": "AVCC",
+      "type": "power_in"
+    },
+    {
+      "number": "19",
+      "name": "ADC6",
+      "type": "input"
+    },
+    {
+      "number": "20",
+      "name": "AREF",
+      "type": "passive"
+    },
+    {
+      "number": "21",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "22",
+      "name": "ADC7",
+      "type": "input"
+    },
+    {
+      "number": "23",
+      "name": "PC0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "24",
+      "name": "PC1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "25",
+      "name": "PC2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "26",
+      "name": "PC3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "27",
+      "name": "PC4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "28",
+      "name": "PC5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "29",
+      "name": "~{RESET}/PC6",
+      "type": "bidirectional"
+    },
+    {
+      "number": "30",
+      "name": "PD0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "31",
+      "name": "PD1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "32",
+      "name": "PD2",
+      "type": "bidirectional"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place 100 nF ceramic decoupling capacitors on VCC (pins 4, 6) and AVCC (pin 18), plus 100 nF on AREF (pin 20) to GND.",
+    "Add a 10 kOhm pull-up resistor on ~RESET/PC6 (pin 29) to VCC (and optional 100 nF series DTR cap for UART bootloader).",
+    "Connect an external crystal/resonator across XTAL1/XTAL2 (pins 7/8) when precise timing or UART baud rates are required."
+  ],
+  "pcb_guidelines": [
+    "Keep crystal and load capacitor traces short and away from high-speed digital lines.",
+    "Connect all GND pins (3, 5, 21) to a continuous ground plane."
+  ]
+}

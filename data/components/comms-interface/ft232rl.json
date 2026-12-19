@@ -1,0 +1,61 @@
+{
+  "mpn": "FT232RL",
+  "manufacturer": "FTDI",
+  "family": "comms-interface",
+  "role": "USB 2.0 Full-Speed to UART Bridge with Integrated EEPROM and Oscillator",
+  "package": "SSOP-28",
+  "footprint": "Package_SO:SSOP-28_5.3x10.2mm_P0.65mm",
+  "symbol": "Interface_USB:FT232RL",
+  "datasheet_url": "https://www.ftdichip.com/Support/Documents/DataSheets/ICs/DS_FT232R.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_min_v": 4.0,
+    "vcc_nom_v": 5.0,
+    "vcc_max_v": 5.25,
+    "vccio_min_v": 1.8,
+    "vccio_max_v": 5.25,
+    "uart_max_mbps": 3.0,
+    "temp_min_c": -40,
+    "temp_max_c": 85
+  },
+  "pins": [
+    {"number": "1", "name": "TXD", "type": "output", "description": "Transmit asynchronous data output"},
+    {"number": "2", "name": "DTR", "type": "output", "description": "Data Terminal Ready output (active low)"},
+    {"number": "3", "name": "RTS", "type": "output", "description": "Request To Send output (active low)"},
+    {"number": "4", "name": "VCCIO", "type": "power_in", "description": "UART and CBUS I/O supply voltage (1.8V to 5.25V)"},
+    {"number": "5", "name": "RXD", "type": "input", "description": "Receiving asynchronous data input"},
+    {"number": "6", "name": "RI", "type": "input", "description": "Ring Indicator input (active low)"},
+    {"number": "7", "name": "GND", "type": "power_in", "description": "Device ground"},
+    {"number": "8", "name": "NC", "type": "no_connect", "description": "No internal connection"},
+    {"number": "9", "name": "DCR", "type": "input", "description": "Data Set Ready input (active low)"},
+    {"number": "10", "name": "DCD", "type": "input", "description": "Data Carrier Detect input (active low)"},
+    {"number": "11", "name": "CTS", "type": "input", "description": "Clear To Send input (active low)"},
+    {"number": "12", "name": "CBUS4", "type": "bidirectional", "description": "Configurable CBUS I/O pin 4"},
+    {"number": "13", "name": "CBUS2", "type": "bidirectional", "description": "Configurable CBUS I/O pin 2"},
+    {"number": "14", "name": "CBUS3", "type": "bidirectional", "description": "Configurable CBUS I/O pin 3"},
+    {"number": "15", "name": "USBD+", "type": "bidirectional", "description": "USB data signal positive"},
+    {"number": "16", "name": "USBD-", "type": "bidirectional", "description": "USB data signal negative"},
+    {"number": "17", "name": "3V3OUT", "type": "power_out", "description": "3.3V integrated LDO output (up to 50 mA); decouple with 100 nF"},
+    {"number": "18", "name": "GND", "type": "power_in", "description": "Device ground"},
+    {"number": "19", "name": "~{RESET}", "type": "input", "description": "Active-low reset input (tie to VCC or leave pulled up)"},
+    {"number": "20", "name": "VCC", "type": "power_in", "description": "5V supply input (4.0V to 5.25V)"},
+    {"number": "21", "name": "GND", "type": "power_in", "description": "Device ground"},
+    {"number": "22", "name": "CBUS1", "type": "bidirectional", "description": "Configurable CBUS I/O pin 1 (default RXLED#)"},
+    {"number": "23", "name": "CBUS0", "type": "bidirectional", "description": "Configurable CBUS I/O pin 0 (default TXLED#)"},
+    {"number": "24", "name": "NC", "type": "no_connect", "description": "No internal connection"},
+    {"number": "25", "name": "AGND", "type": "power_in", "description": "Analog ground for internal clock multiplier (tie to GND)"},
+    {"number": "26", "name": "TEST", "type": "input", "description": "Device test input (must be tied to GND for normal operation)"},
+    {"number": "27", "name": "OSCI", "type": "input", "description": "Oscillator input (tie to GND if using internal oscillator)"},
+    {"number": "28", "name": "OSCO", "type": "output", "description": "Oscillator output (leave unconnected if using internal oscillator)"}
+  ],
+  "schematic_guidelines": [
+    "Tie TEST (pin 26) and AGND (pin 25) directly to GND.",
+    "Decouple 3V3OUT (pin 17) to GND with a 100 nF ceramic capacitor; tie VCCIO (pin 4) to 3V3OUT for 3.3V UART logic or to VCC for 5V logic.",
+    "Decouple VCC (pin 20) with 100 nF + 4.7 uF to GND and optionally add a ferrite bead on USB VBUS.",
+    "No external crystal or USB D+/D- series resistors are required when using the internal oscillator."
+  ],
+  "pcb_guidelines": [
+    "Route USBD+ and USBD- as a 90 Ohm differential pair with matched lengths.",
+    "Keep decoupling capacitors on VCC, VCCIO, and 3V3OUT close to the IC pins."
+  ]
+}

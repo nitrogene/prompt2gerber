@@ -1,0 +1,86 @@
+{
+  "mpn": "MP1584EN",
+  "manufacturer": "Monolithic Power Systems",
+  "family": "power",
+  "role": "3 A 28V High-Frequency (up to 1.5 MHz) Step-Down Buck Converter",
+  "package": "SOIC-8-1EP",
+  "footprint": "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm",
+  "symbol": null,
+  "datasheet_url": "https://www.monolithicpower.com/en/mp1584.html",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vin_min_v": 4.5,
+    "vin_max_v": 28.0,
+    "vref_v": 0.8,
+    "iout_max_a": 3.0,
+    "fsw_max_khz": 1500,
+    "iq_typ_ua": 100.0
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "SW",
+      "type": "power_out",
+      "description": "Switching node output to inductor and catch diode"
+    },
+    {
+      "number": "2",
+      "name": "EN",
+      "type": "input",
+      "description": "Enable input (internal pull-up; leave floating or pull high to enable)"
+    },
+    {
+      "number": "3",
+      "name": "COMP",
+      "type": "passive",
+      "description": "Error amplifier compensation node (RC network to GND)"
+    },
+    {
+      "number": "4",
+      "name": "FB",
+      "type": "input",
+      "description": "Feedback input (0.8V internal reference)"
+    },
+    {
+      "number": "5",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground reference"
+    },
+    {
+      "number": "6",
+      "name": "FREQ",
+      "type": "passive",
+      "description": "Switching frequency programming resistor to GND (100 kHz to 1.5 MHz)"
+    },
+    {
+      "number": "7",
+      "name": "VIN",
+      "type": "power_in",
+      "description": "Input supply voltage (4.5V to 28V)"
+    },
+    {
+      "number": "8",
+      "name": "BST",
+      "type": "passive",
+      "description": "Bootstrap capacitor connection (100 nF to SW)"
+    },
+    {
+      "number": "9",
+      "name": "EPAD",
+      "type": "power_in",
+      "description": "Exposed thermal pad (must be soldered to GND plane)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Connect a 100 nF ceramic bootstrap capacitor between BST (pin 8) and SW (pin 1).",
+    "Set the output voltage via a resistor divider from VOUT to FB (pin 4) and GND using the 0.8V internal reference.",
+    "Connect a frequency-setting resistor from FREQ (pin 6) to GND (100 kHz to 1.5 MHz) and an RC compensation network from COMP (pin 3) to GND.",
+    "Use a Schottky catch diode from SW (pin 1) to GND and ceramic input/output decoupling capacitors near VIN (pin 7) and VOUT."
+  ],
+  "pcb_guidelines": [
+    "Solder the exposed thermal pad (pin 9) to a large GND copper plane with multiple thermal vias.",
+    "Minimize the high-di/dt switching loop between VIN decoupling capacitor, VIN (pin 7), SW (pin 1), catch diode, and GND.",
+    "Keep FB (pin 4) and COMP (pin 3) traces short and shielded from the SW switching node and inductor."
+  ]
+}

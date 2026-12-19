@@ -1,0 +1,42 @@
+{
+  "mpn": "SN65HVD230DR",
+  "manufacturer": "Texas Instruments",
+  "family": "comms-interface",
+  "role": "3.3V CAN Bus Transceiver (ISO 11898-2, up to 1 Mbps)",
+  "package": "SOIC-8 (150 mil)",
+  "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+  "symbol": "Interface_CAN_LIN:SN65HVD230",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/sn65hvd230.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_min_v": 3.0,
+    "vcc_nom_v": 3.3,
+    "vcc_max_v": 3.6,
+    "vcc_abs_max_v": 6.0,
+    "max_data_rate_mbps": 1.0,
+    "bus_fault_min_v": -2.5,
+    "bus_fault_max_v": 7.5,
+    "esd_hbm_kv": 16.0,
+    "temp_min_c": -40,
+    "temp_max_c": 85
+  },
+  "pins": [
+    {"number": "1", "name": "D", "type": "input", "description": "CAN transmit data input (from MCU CAN_TX)"},
+    {"number": "2", "name": "GND", "type": "power_in", "description": "Ground"},
+    {"number": "3", "name": "VCC", "type": "power_in", "description": "3.3V supply voltage (3.0V to 3.6V)"},
+    {"number": "4", "name": "R", "type": "output", "description": "CAN receive data output (to MCU CAN_RX)"},
+    {"number": "5", "name": "Vref", "type": "output", "description": "Reference voltage output (~VCC/2), leave unconnected if unused"},
+    {"number": "6", "name": "CANL", "type": "bidirectional", "description": "Low-level CAN bus line"},
+    {"number": "7", "name": "CANH", "type": "bidirectional", "description": "High-level CAN bus line"},
+    {"number": "8", "name": "Rs", "type": "input", "description": "Mode select / slope control (GND = high-speed, 10k-100k to GND = slope control, >0.75*VCC = standby)"}
+  ],
+  "schematic_guidelines": [
+    "Decouple VCC (pin 3) to GND (pin 2) with a 100 nF ceramic capacitor close to the pin.",
+    "Tie Rs (pin 8) to GND for full high-speed mode, or through a 10 kOhm resistor to GND for slew-rate control.",
+    "Add a 120 Ohm termination resistor (or split termination: two 60 Ohm resistors with 4.7 nF to GND) across CANH and CANL at bus ends."
+  ],
+  "pcb_guidelines": [
+    "Route CANH and CANL as a 120 Ohm differential pair with matched lengths and minimal stub length to the connector.",
+    "Place ESD protection (e.g., PESD1CAN) on CANH/CANL near the bus connector."
+  ]
+}

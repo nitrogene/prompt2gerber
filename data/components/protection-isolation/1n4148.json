@@ -1,0 +1,43 @@
+{
+  "mpn": "1N4148",
+  "manufacturer": "Vishay",
+  "family": "protection-isolation",
+  "role": "High-Speed Small-Signal Switching Diode (100V, 200mA)",
+  "package": "DO-35 (SOD-27)",
+  "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+  "symbol": "Diode:1N4148",
+  "datasheet_url": "https://www.vishay.com/docs/81857/1n4148.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vrrm_max_v": 100.0,
+    "vr_max_v": 75.0,
+    "if_max_ma": 200.0,
+    "ifsm_max_a": 2.0,
+    "vf_max_v": 1.0,
+    "trr_max_ns": 4.0,
+    "cd_max_pf": 4.0,
+    "ptot_max_mw": 500.0
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "K",
+      "type": "passive",
+      "description": "Cathode (marked with body band)"
+    },
+    {
+      "number": "2",
+      "name": "A",
+      "type": "passive",
+      "description": "Anode"
+    }
+  ],
+  "schematic_guidelines": [
+    "Do not exceed 200 mA continuous forward current or 75V continuous reverse voltage (100V repetitive peak).",
+    "Well-suited for fast signal switching, logic steering, and low-energy inductive flyback clamping (e.g., small signal relays)."
+  ],
+  "pcb_guidelines": [
+    "Use 7.62mm (0.3 inch) lead pitch for standard horizontal DO-35 mounting.",
+    "Mark cathode band orientation clearly on the silkscreen."
+  ]
+}

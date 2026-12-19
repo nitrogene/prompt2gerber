@@ -1,0 +1,81 @@
+{
+  "mpn": "LM358DR",
+  "manufacturer": "Texas Instruments",
+  "family": "analog",
+  "role": "Dual General-Purpose Single-Supply Operational Amplifier",
+  "package": "SOIC-8 (3.9x4.9mm, 1.27mm pitch)",
+  "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+  "symbol": "Amplifier_Operational:LM358",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/lm358.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_single_min_v": 3.0,
+    "vcc_single_max_v": 30.0,
+    "vcc_dual_max_v": 15.0,
+    "gbw_mhz": 0.7,
+    "slew_rate_v_us": 0.3,
+    "vicr_min_v": 0.0,
+    "ta_min_c": 0,
+    "ta_max_c": 70
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "1OUT",
+      "type": "output",
+      "description": "Channel 1 operational amplifier output"
+    },
+    {
+      "number": "2",
+      "name": "1IN-",
+      "type": "input",
+      "description": "Channel 1 inverting input"
+    },
+    {
+      "number": "3",
+      "name": "1IN+",
+      "type": "input",
+      "description": "Channel 1 non-inverting input"
+    },
+    {
+      "number": "4",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground or negative supply (V-)"
+    },
+    {
+      "number": "5",
+      "name": "2IN+",
+      "type": "input",
+      "description": "Channel 2 non-inverting input"
+    },
+    {
+      "number": "6",
+      "name": "2IN-",
+      "type": "input",
+      "description": "Channel 2 inverting input"
+    },
+    {
+      "number": "7",
+      "name": "2OUT",
+      "type": "output",
+      "description": "Channel 2 operational amplifier output"
+    },
+    {
+      "number": "8",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "Positive supply voltage (V+)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place a 100 nF ceramic decoupling capacitor close to VCC (Pin 8) and GND (Pin 4); for dual-supply operation, decouple both V+ and V- to ground.",
+    "Keep input common-mode voltage within 0 V to VCC - 1.5 V (or VCC - 2 V over temperature); output does not swing rail-to-rail to VCC.",
+    "Terminate any unused op-amp channel as a unity-gain voltage follower with its non-inverting input tied to a valid mid-rail or ground reference within the common-mode range.",
+    "Note that the Class-B output stage exhibits crossover distortion when sinking/sourcing small currents; add a small pull-down resistor if driving light loads near ground."
+  ],
+  "pcb_guidelines": [
+    "Place the 100 nF bypass capacitor immediately adjacent to Pins 8 and 4 with short, low-inductance traces.",
+    "Keep feedback network resistors and inverting input traces short and away from noisy digital or switching signals to minimize stray capacitance."
+  ]
+}

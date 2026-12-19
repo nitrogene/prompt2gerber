@@ -1,0 +1,62 @@
+{
+  "mpn": "PCA9685",
+  "manufacturer": "NXP Semiconductors",
+  "family": "audio-display",
+  "role": "16-Channel, 12-Bit PWM Fm+ I2C-Bus LED & Servo Controller",
+  "package": "TSSOP-28",
+  "footprint": "Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm",
+  "symbol": "Driver_LED:PCA9685PW",
+  "datasheet_url": "https://www.nxp.com/products/interfaces/i2c-controllers-and-bridges/ic-bus-constant-current-led-controllers/16-channel-12-bit-pwm-fm-i2c-bus-led-controller:PCA9685",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_min_v": 2.3,
+    "vdd_max_v": 5.5,
+    "i2c_max_khz": 1000,
+    "pwm_resolution_bits": 12,
+    "pwm_freq_min_hz": 24,
+    "pwm_freq_max_hz": 1526,
+    "led_sink_max_ma": 25.0,
+    "led_source_max_ma": 10.0
+  },
+  "pins": [
+    { "number": "1", "name": "A0", "type": "input", "description": "I2C hardware address bit 0 (tie to VDD or VSS)" },
+    { "number": "2", "name": "A1", "type": "input", "description": "I2C hardware address bit 1 (tie to VDD or VSS)" },
+    { "number": "3", "name": "A2", "type": "input", "description": "I2C hardware address bit 2 (tie to VDD or VSS)" },
+    { "number": "4", "name": "A3", "type": "input", "description": "I2C hardware address bit 3 (tie to VDD or VSS)" },
+    { "number": "5", "name": "A4", "type": "input", "description": "I2C hardware address bit 4 (tie to VDD or VSS)" },
+    { "number": "6", "name": "LED0", "type": "output", "description": "PWM output channel 0" },
+    { "number": "7", "name": "LED1", "type": "output", "description": "PWM output channel 1" },
+    { "number": "8", "name": "LED2", "type": "output", "description": "PWM output channel 2" },
+    { "number": "9", "name": "LED3", "type": "output", "description": "PWM output channel 3" },
+    { "number": "10", "name": "LED4", "type": "output", "description": "PWM output channel 4" },
+    { "number": "11", "name": "LED5", "type": "output", "description": "PWM output channel 5" },
+    { "number": "12", "name": "LED6", "type": "output", "description": "PWM output channel 6" },
+    { "number": "13", "name": "LED7", "type": "output", "description": "PWM output channel 7" },
+    { "number": "14", "name": "VSS", "type": "power_in", "description": "Ground reference" },
+    { "number": "15", "name": "LED8", "type": "output", "description": "PWM output channel 8" },
+    { "number": "16", "name": "LED9", "type": "output", "description": "PWM output channel 9" },
+    { "number": "17", "name": "LED10", "type": "output", "description": "PWM output channel 10" },
+    { "number": "18", "name": "LED11", "type": "output", "description": "PWM output channel 11" },
+    { "number": "19", "name": "LED12", "type": "output", "description": "PWM output channel 12" },
+    { "number": "20", "name": "LED13", "type": "output", "description": "PWM output channel 13" },
+    { "number": "21", "name": "LED14", "type": "output", "description": "PWM output channel 14" },
+    { "number": "22", "name": "LED15", "type": "output", "description": "PWM output channel 15" },
+    { "number": "23", "name": "~{OE}", "type": "input", "description": "Active-low output enable (tie to VSS to always enable outputs)" },
+    { "number": "24", "name": "A5", "type": "input", "description": "I2C hardware address bit 5 (tie to VDD or VSS)" },
+    { "number": "25", "name": "EXTCLK", "type": "input", "description": "External clock input up to 50 MHz (tie to VSS if using internal 25 MHz oscillator)" },
+    { "number": "26", "name": "SCL", "type": "input", "description": "I2C serial clock input (requires external pull-up)" },
+    { "number": "27", "name": "SDA", "type": "bidirectional", "description": "I2C serial data (open-drain; requires external pull-up)" },
+    { "number": "28", "name": "VDD", "type": "power_in", "description": "Supply voltage (2.3V to 5.5V)" }
+  ],
+  "schematic_guidelines": [
+    "Place a 0.1 uF ceramic decoupling capacitor and a 10 uF bulk capacitor close to pin 28 (VDD) and pin 14 (VSS).",
+    "Tie address pins A0..A5 explicitly to VDD or VSS (base 7-bit I2C address 0x40..0x7F); do not leave floating.",
+    "Tie EXTCLK (pin 25) to VSS if using the internal 25 MHz oscillator.",
+    "Tie ~{OE} (pin 23) to VSS for always-enabled outputs, or drive via MCU GPIO with a pull-up/pull-down.",
+    "Add series current-limiting resistors (e.g. 220 Ohm - 1 kOhm) on LED0..LED15 when driving LEDs or servos."
+  ],
+  "pcb_guidelines": [
+    "Place the 0.1 uF decoupling capacitor within 2 mm of pin 28 (VDD) and pin 14 (VSS).",
+    "Route PWM outputs (LED0..LED15) away from SDA and SCL to prevent capacitive crosstalk."
+  ]
+}

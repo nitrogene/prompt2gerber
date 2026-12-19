@@ -1,0 +1,42 @@
+{
+  "mpn": "SMBJ16A",
+  "manufacturer": "Vishay",
+  "family": "protection-isolation",
+  "role": "600W 16V Unidirectional Surface-Mount TVS Surge Protection Diode",
+  "package": "SMB (DO-214AA)",
+  "footprint": "Diode_SMD:D_SMB",
+  "symbol": "Device:D_TVS",
+  "datasheet_url": "https://www.vishay.com/docs/88392/smbj.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "v_rwm_v": 16.0,
+    "v_br_min_v": 17.8,
+    "v_br_max_v": 19.7,
+    "v_c_max_v": 26.0,
+    "i_pp_max_a": 23.1,
+    "p_ppm_w": 600
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "K",
+      "type": "passive",
+      "description": "Cathode (marked with body band; connect to protected positive rail)"
+    },
+    {
+      "number": "2",
+      "name": "A",
+      "type": "passive",
+      "description": "Anode (connect to GND)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Use on DC rails with nominal operating voltage <= 15V (V_RWM = 16.0V, V_BR min = 17.8V).",
+    "Verify downstream protected ICs can withstand the maximum clamping voltage (26.0V at 23.1A 10/1000us surge).",
+    "Connect cathode (pin 1, banded end) to the protected rail and anode (pin 2) to GND."
+  ],
+  "pcb_guidelines": [
+    "Place the SMBJ16A directly at the power/connector entry point before downstream filtering and regulators.",
+    "Use short, wide traces from the protected line to the TVS cathode and multiple vias from the anode pad directly to the GND plane."
+  ]
+}

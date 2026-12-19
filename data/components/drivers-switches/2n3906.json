@@ -1,0 +1,50 @@
+{
+  "mpn": "2N3906",
+  "manufacturer": "onsemi",
+  "family": "drivers-switches",
+  "role": "PNP General Purpose Amplifier and Switching Transistor (-40V, -200mA)",
+  "package": "TO-92-3",
+  "footprint": "Package_TO_SOT_THT:TO-92_Inline",
+  "symbol": "Transistor_BJT:2N3906",
+  "datasheet_url": "https://www.onsemi.com/pub/Collateral/2N3906-D.PDF",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vceo_max_v": -40.0,
+    "vcbo_max_v": -40.0,
+    "vebo_max_v": -5.0,
+    "ic_max_a": -0.2,
+    "pd_max_w": 0.625,
+    "vce_sat_max_v": -0.25,
+    "hfe_min": 100,
+    "ft_mhz": 250.0
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "E",
+      "type": "passive",
+      "description": "Emitter"
+    },
+    {
+      "number": "2",
+      "name": "B",
+      "type": "input",
+      "description": "Base"
+    },
+    {
+      "number": "3",
+      "name": "C",
+      "type": "passive",
+      "description": "Collector"
+    }
+  ],
+  "schematic_guidelines": [
+    "Include a series base resistor on pin 2 (B) and a pull-up resistor from base to emitter (pin 1) to ensure reliable turn-off.",
+    "When high-side switching a rail higher than the MCU logic supply, drive the base via an NPN pre-driver (e.g. 2N3904) to prevent parasitic conduction through MCU protection diodes.",
+    "Complementary PNP counterpart to 2N3904."
+  ],
+  "pcb_guidelines": [
+    "Observe TO-92 E-B-C (pins 1-2-3) silkscreen orientation.",
+    "Keep base and emitter traces short to avoid oscillation in linear/amplifier circuits."
+  ]
+}

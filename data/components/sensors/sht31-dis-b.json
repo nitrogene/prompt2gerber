@@ -1,0 +1,84 @@
+{
+  "mpn": "SHT31-DIS-B",
+  "manufacturer": "Sensirion",
+  "family": "sensors",
+  "role": "Digital I2C Humidity and Temperature Sensor (±2% RH, ±0.2 °C)",
+  "package": "DFN-8-1EP (2.5x2.5mm)",
+  "footprint": "Sensor_Humidity:Sensirion_DFN-8-1EP_2.5x2.5mm_P0.5mm_EP1.1x1.7mm",
+  "symbol": "Sensor_Humidity:SHT31-DIS",
+  "datasheet_url": "https://www.sensirion.com/media/documents/C365C8EA/65C59F7C/Datasheet_SHT3x_DIS.pdf",
+  "datasheet_revision": "Datasheet_SHT3x_DIS",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_min_v": 2.4,
+    "vdd_max_v": 5.5,
+    "vdd_abs_max_v": 6.0,
+    "i2c_max_mhz": 1.0,
+    "temp_min_c": -40,
+    "temp_max_c": 125
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "SDA",
+      "type": "bidirectional",
+      "description": "I2C serial data (open-drain, requires external pull-up)"
+    },
+    {
+      "number": "2",
+      "name": "ADDR",
+      "type": "input",
+      "description": "I2C address select (VSS=0x44, VDD=0x45)"
+    },
+    {
+      "number": "3",
+      "name": "ALERT",
+      "type": "output",
+      "description": "Alert output (programmable humidity/temperature threshold)"
+    },
+    {
+      "number": "4",
+      "name": "SCL",
+      "type": "input",
+      "description": "I2C serial clock (requires external pull-up)"
+    },
+    {
+      "number": "5",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "Power supply (2.4V to 5.5V)"
+    },
+    {
+      "number": "6",
+      "name": "~{RESET}",
+      "type": "input",
+      "description": "Active-low hardware reset input (pull up to VDD if unused)"
+    },
+    {
+      "number": "7",
+      "name": "R",
+      "type": "passive",
+      "description": "No electrical function; connect to VSS"
+    },
+    {
+      "number": "8",
+      "name": "VSS",
+      "type": "power_in",
+      "description": "Ground reference"
+    },
+    {
+      "number": "9",
+      "name": "VSS",
+      "type": "passive",
+      "description": "Exposed die pad; connect to VSS"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place a 100nF ceramic decoupling capacitor close to VDD (pin 5) and VSS (pin 8).",
+    "Connect external I2C pull-ups (e.g., 4.7kOhm or 10kOhm) on SDA/SCL, tie pin 7 (R) and pin 9 (EP) to VSS, and tie ADDR (pin 2) to VSS (0x44) or VDD (0x45)."
+  ],
+  "pcb_guidelines": [
+    "Thermally isolate the sensor from heat-generating components (LDOs, LEDs, MCUs) using PCB cutouts or spacing.",
+    "Do not perform board washing after reflow and keep solder mask/flux clear of the top sensor opening."
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "mpn": "PCF8563T",
+  "manufacturer": "NXP Semiconductors",
+  "family": "memory-timing",
+  "role": "Low-Power CMOS Real-Time Clock/Calendar with I2C-Bus Interface",
+  "package": "SOIC-8",
+  "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+  "symbol": "Timer_RTC:PCF8563T",
+  "datasheet_url": "https://www.nxp.com/products/interfaces/i2c-controllers-and-bridges/real-time-clocks/real-time-clocks-rtcs/real-time-clock-calendar:PCF8563",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_min_v": 1.8,
+    "vdd_max_v": 5.5,
+    "vdd_clock_min_v": 1.0,
+    "i2c_max_khz": 400,
+    "backup_current_typ_ua": 0.25,
+    "xtal_freq_hz": 32768
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "OSCI",
+      "type": "input",
+      "description": "32.768 kHz crystal oscillator input (internal ~25 pF load capacitance)"
+    },
+    {
+      "number": "2",
+      "name": "OSCO",
+      "type": "output",
+      "description": "32.768 kHz crystal oscillator output"
+    },
+    {
+      "number": "3",
+      "name": "~{INT}",
+      "type": "output",
+      "description": "Active-low interrupt output (open-drain; requires pull-up if used)"
+    },
+    {
+      "number": "4",
+      "name": "VSS",
+      "type": "power_in",
+      "description": "Ground reference"
+    },
+    {
+      "number": "5",
+      "name": "SDA",
+      "type": "bidirectional",
+      "description": "I2C serial data (open-drain; requires external pull-up)"
+    },
+    {
+      "number": "6",
+      "name": "SCL",
+      "type": "input",
+      "description": "I2C serial clock input (requires external pull-up)"
+    },
+    {
+      "number": "7",
+      "name": "CLKO",
+      "type": "output",
+      "description": "Programmable clock output (open-drain; 32.768 kHz, 1024 Hz, 32 Hz, or 1 Hz)"
+    },
+    {
+      "number": "8",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "Supply voltage (1.8V to 5.5V for I2C; 1.0V to 5.5V for clock retention)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Connect a 32.768 kHz tuning-fork crystal (CL = 12.5 pF) between OSCI (pin 1) and OSCO (pin 2); an external trimmer/load capacitor on OSCI is optional for fine calibration.",
+    "Place a 0.1 uF ceramic decoupling capacitor close to pin 8 (VDD) and pin 4 (VSS).",
+    "Add pull-up resistors on SDA, SCL, and on ~{INT} / CLKO if those open-drain outputs are used."
+  ],
+  "pcb_guidelines": [
+    "Place the 32.768 kHz crystal as close as possible to OSCI (pin 1) and OSCO (pin 2) with short, symmetric traces.",
+    "Surround the OSCI/OSCO crystal traces with a ground guard ring and keep digital/power signals away from the crystal area."
+  ]
+}

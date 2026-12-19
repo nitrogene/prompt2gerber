@@ -1,0 +1,83 @@
+{
+  "mpn": "TP4056",
+  "manufacturer": "NanJing Top Power ASIC",
+  "family": "power",
+  "role": "1 A Standalone Linear Li-Ion Battery Charger (4.2V CC/CV)",
+  "package": "ESOP-8",
+  "footprint": "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm",
+  "symbol": "Battery_Management:TP4056-42-ESOP8",
+  "datasheet_url": "https://www.rlocman.ru/datasheet/img.php?di=169473",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vin_min_v": 4.0,
+    "vin_max_v": 8.0,
+    "vbat_float_v": 4.2,
+    "ichg_max_a": 1.0
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "TEMP",
+      "type": "input",
+      "description": "Battery temperature sense input (connect to NTC divider or tie to GND to disable)"
+    },
+    {
+      "number": "2",
+      "name": "PROG",
+      "type": "passive",
+      "description": "Constant-current charge rate programming resistor to GND"
+    },
+    {
+      "number": "3",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground reference"
+    },
+    {
+      "number": "4",
+      "name": "V_{CC}",
+      "type": "power_in",
+      "description": "Positive input supply voltage (4.0V to 8.0V)"
+    },
+    {
+      "number": "5",
+      "name": "BAT",
+      "type": "power_out",
+      "description": "Battery positive terminal connection (4.2V regulated float)"
+    },
+    {
+      "number": "6",
+      "name": "~{STDBY}",
+      "type": "open_collector",
+      "description": "Open-drain charge termination status output (active low when full)"
+    },
+    {
+      "number": "7",
+      "name": "~{CHRG}",
+      "type": "open_collector",
+      "description": "Open-drain charging status output (active low while charging)"
+    },
+    {
+      "number": "8",
+      "name": "CE",
+      "type": "input",
+      "description": "Chip enable input (active high; tie to VCC to enable)"
+    },
+    {
+      "number": "9",
+      "name": "EPAD",
+      "type": "passive",
+      "description": "Exposed thermal pad (solder to GND plane)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Set the constant-current charge rate with a resistor from PROG (pin 2) to GND (e.g., 1.2 kohm for 1 A, 2.4 kohm for 500 mA).",
+    "Connect TEMP (pin 1) to a battery NTC thermistor divider, or tie TEMP directly to GND to disable temperature sensing.",
+    "Tie CE (pin 8) to V_{CC} (pin 4) to enable charging; place 10 uF ceramic capacitors close to V_{CC} (pin 4) and BAT (pin 5).",
+    "Connect ~{CHRG} (pin 7) and ~{STDBY} (pin 6) open-drain status outputs to indicator LEDs with series current-limiting resistors to V_{CC}."
+  ],
+  "pcb_guidelines": [
+    "Solder the exposed thermal pad (pin 9, EPAD) to a large GND copper area with thermal vias to dissipate linear charger heat.",
+    "Keep V_{CC} and BAT decoupling capacitors directly adjacent to pins 4, 5, and 3."
+  ]
+}

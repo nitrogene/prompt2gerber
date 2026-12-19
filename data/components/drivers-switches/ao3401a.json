@@ -1,0 +1,51 @@
+{
+  "mpn": "AO3401A",
+  "manufacturer": "Alpha & Omega Semiconductor",
+  "family": "drivers-switches",
+  "role": "-30V -4.0A P-Channel Enhancement Mode MOSFET",
+  "package": "SOT-23",
+  "footprint": "Package_TO_SOT_SMD:SOT-23",
+  "symbol": "Transistor_FET:AO3401A",
+  "datasheet_url": "https://www.aosmd.com/res/datasheets/AO3401A.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vds_max_v": -30.0,
+    "vgs_max_v": 12.0,
+    "id_max_a": -4.0,
+    "vgs_th_min_v": -0.5,
+    "vgs_th_max_v": -1.3,
+    "rds_on_mohm_10v": 50.0,
+    "rds_on_mohm_4v5": 60.0,
+    "rds_on_mohm_2v5": 85.0,
+    "pd_max_w": 1.4
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "G",
+      "type": "input",
+      "description": "Gate"
+    },
+    {
+      "number": "2",
+      "name": "S",
+      "type": "passive",
+      "description": "Source"
+    },
+    {
+      "number": "3",
+      "name": "D",
+      "type": "passive",
+      "description": "Drain"
+    }
+  ],
+  "schematic_guidelines": [
+    "Connect a 10k-100k pull-up resistor between Gate (pin 1) and Source (pin 2) so the MOSFET defaults to OFF when the control signal is floating.",
+    "Do not exceed +/-12V on Vgs; when switching rails >12V (up to 24V), use an NPN/N-MOS level-shifter with a resistive divider or Zener clamp on the gate.",
+    "Suitable for high-side load switching and reverse-polarity protection (with Drain connected to input supply and Source to load for ideal-diode style orientation)."
+  ],
+  "pcb_guidelines": [
+    "Use wide copper pours on Drain (pin 3) and Source (pin 2) to minimize I2R losses and provide thermal dissipation.",
+    "Keep the gate drive trace short and away from high-dv/dt switching nodes."
+  ]
+}

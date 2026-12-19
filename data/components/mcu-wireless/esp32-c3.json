@@ -1,0 +1,196 @@
+{
+  "mpn": "ESP32-C3",
+  "manufacturer": "Espressif Systems",
+  "family": "mcu-wireless",
+  "role": "2.4 GHz Wi-Fi + Bluetooth 5 (LE) RISC-V SoC (single-core, QFN-32)",
+  "package": "QFN-32 (5x5 mm)",
+  "footprint": "Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.7x3.7mm_ThermalVias",
+  "symbol": "MCU_Espressif:ESP32-C3",
+  "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf",
+  "datasheet_revision": "v2.5",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_range_v": "3.0 to 3.6",
+    "cpu_freq_max_mhz": 160,
+    "wireless": "2.4 GHz Wi-Fi 802.11b/g/n + Bluetooth 5 LE",
+    "usb_serial_jtag": "GPIO18 (D-) / GPIO19 (D+)",
+    "operating_temp_c": "-40 to +105"
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "LNA_IN",
+      "type": "bidirectional"
+    },
+    {
+      "number": "2",
+      "name": "VDD3P3",
+      "type": "power_in"
+    },
+    {
+      "number": "3",
+      "name": "VDD3P3",
+      "type": "passive"
+    },
+    {
+      "number": "4",
+      "name": "XTAL_32K_P",
+      "type": "bidirectional"
+    },
+    {
+      "number": "5",
+      "name": "XTAL_32K_N",
+      "type": "bidirectional"
+    },
+    {
+      "number": "6",
+      "name": "GPIO2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "7",
+      "name": "CHIP_EN",
+      "type": "bidirectional"
+    },
+    {
+      "number": "8",
+      "name": "GPIO3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "9",
+      "name": "MTMS",
+      "type": "bidirectional"
+    },
+    {
+      "number": "10",
+      "name": "MTDI",
+      "type": "bidirectional"
+    },
+    {
+      "number": "11",
+      "name": "VDD3P3_RTC",
+      "type": "power_in"
+    },
+    {
+      "number": "12",
+      "name": "MTCK",
+      "type": "bidirectional"
+    },
+    {
+      "number": "13",
+      "name": "MTDO",
+      "type": "bidirectional"
+    },
+    {
+      "number": "14",
+      "name": "GPIO8",
+      "type": "bidirectional"
+    },
+    {
+      "number": "15",
+      "name": "GPIO9",
+      "type": "bidirectional"
+    },
+    {
+      "number": "16",
+      "name": "GPIO10",
+      "type": "bidirectional"
+    },
+    {
+      "number": "17",
+      "name": "VDD3P3_CPU",
+      "type": "power_in"
+    },
+    {
+      "number": "18",
+      "name": "VDD_SPI",
+      "type": "power_out"
+    },
+    {
+      "number": "19",
+      "name": "SPIHD",
+      "type": "bidirectional"
+    },
+    {
+      "number": "20",
+      "name": "SPIWP",
+      "type": "bidirectional"
+    },
+    {
+      "number": "21",
+      "name": "SPICS0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "22",
+      "name": "SPICLK",
+      "type": "bidirectional"
+    },
+    {
+      "number": "23",
+      "name": "SPID",
+      "type": "bidirectional"
+    },
+    {
+      "number": "24",
+      "name": "SPIQ",
+      "type": "bidirectional"
+    },
+    {
+      "number": "25",
+      "name": "GPIO18",
+      "type": "bidirectional"
+    },
+    {
+      "number": "26",
+      "name": "GPIO19",
+      "type": "bidirectional"
+    },
+    {
+      "number": "27",
+      "name": "U0RXD",
+      "type": "bidirectional"
+    },
+    {
+      "number": "28",
+      "name": "U0TXD",
+      "type": "bidirectional"
+    },
+    {
+      "number": "29",
+      "name": "XTAL_N",
+      "type": "bidirectional"
+    },
+    {
+      "number": "30",
+      "name": "XTAL_P",
+      "type": "bidirectional"
+    },
+    {
+      "number": "31",
+      "name": "VDDA",
+      "type": "power_in"
+    },
+    {
+      "number": "32",
+      "name": "VDDA",
+      "type": "passive"
+    },
+    {
+      "number": "33",
+      "name": "GND",
+      "type": "power_in"
+    }
+  ],
+  "schematic_guidelines": [
+    "Decouple VDD3P3, VDD3P3_RTC, VDD3P3_CPU, and VDDA pins with 100 nF ceramic capacitors and a 10 uF bulk capacitor.",
+    "Provide RC reset circuit on CHIP_PU (10 kOhm pull-up to 3.3V, 1 uF to GND).",
+    "Ensure strapping pins GPIO2, GPIO8, and GPIO9 are properly biased (GPIO9 low enters download mode).",
+    "Add 40 MHz crystal on XTAL_P/XTAL_N with tuned load capacitors."
+  ],
+  "pcb_guidelines": [
+    "Connect the 3.7x3.7 mm exposed pad (pin 33) to GND with a 4x4 or 5x5 grid of thermal vias.",
+    "Keep the RF path from LNA_IN (pin 1) short and 50-ohm impedance controlled with a pi-matching network."
+  ]
+}

@@ -1,0 +1,278 @@
+{
+  "mpn": "ESP32-C6",
+  "manufacturer": "Espressif Systems",
+  "family": "mcu-wireless",
+  "role": "Wi-Fi 6 + Bluetooth 5 (LE) + IEEE 802.15.4 (Zigbee/Thread) RISC-V SoC (QFN-40)",
+  "package": "VQFN-40 (5x5 mm)",
+  "footprint": "Package_DFN_QFN:VQFN-40-1EP_5x5mm_P0.4mm_EP3.3x3.3mm_ThermalVias",
+  "symbol": null,
+  "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf",
+  "datasheet_revision": "v1.6",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_range_v": "3.0 to 3.6",
+    "cpu_freq_max_mhz": 160,
+    "wireless": "2.4 GHz Wi-Fi 6 (802.11ax) + Bluetooth 5.3 LE + 802.15.4",
+    "usb_serial_jtag": "GPIO12 (D-) / GPIO13 (D+)",
+    "operating_temp_c": "-40 to +105"
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "ANT",
+      "type": "passive",
+      "description": "2.4 GHz RF antenna port"
+    },
+    {
+      "number": "2",
+      "name": "VDDA3P3",
+      "type": "power_in",
+      "description": "Analog power supply (3.0-3.6V)"
+    },
+    {
+      "number": "3",
+      "name": "VDDA3P3",
+      "type": "power_in",
+      "description": "Analog power supply (3.0-3.6V)"
+    },
+    {
+      "number": "4",
+      "name": "CHIP_PU",
+      "type": "input",
+      "description": "Chip enable/reset (active high)"
+    },
+    {
+      "number": "5",
+      "name": "VDDPST1",
+      "type": "power_in",
+      "description": "LP digital and analog I/O power supply"
+    },
+    {
+      "number": "6",
+      "name": "XTAL_32K_P",
+      "type": "bidirectional",
+      "description": "GPIO0 / LP_GPIO0 / ADC1_CH0 / XTAL_32K_P"
+    },
+    {
+      "number": "7",
+      "name": "XTAL_32K_N",
+      "type": "bidirectional",
+      "description": "GPIO1 / LP_GPIO1 / ADC1_CH1 / XTAL_32K_N"
+    },
+    {
+      "number": "8",
+      "name": "GPIO2",
+      "type": "bidirectional",
+      "description": "GPIO2 / LP_GPIO2 / FSPIQ / ADC1_CH2"
+    },
+    {
+      "number": "9",
+      "name": "GPIO3",
+      "type": "bidirectional",
+      "description": "GPIO3 / LP_GPIO3 / ADC1_CH3"
+    },
+    {
+      "number": "10",
+      "name": "MTMS",
+      "type": "bidirectional",
+      "description": "GPIO4 / LP_GPIO4 / FSPIHD / ADC1_CH4 / strapping"
+    },
+    {
+      "number": "11",
+      "name": "MTDI",
+      "type": "bidirectional",
+      "description": "GPIO5 / LP_GPIO5 / FSPIWP / ADC1_CH5 / strapping"
+    },
+    {
+      "number": "12",
+      "name": "MTCK",
+      "type": "bidirectional",
+      "description": "GPIO6 / LP_GPIO6 / FSPICLK / ADC1_CH6"
+    },
+    {
+      "number": "13",
+      "name": "MTDO",
+      "type": "bidirectional",
+      "description": "GPIO7 / LP_GPIO7 / FSPID"
+    },
+    {
+      "number": "14",
+      "name": "GPIO8",
+      "type": "bidirectional",
+      "description": "GPIO8 / strapping pin"
+    },
+    {
+      "number": "15",
+      "name": "GPIO9",
+      "type": "bidirectional",
+      "description": "GPIO9 / boot mode strapping pin"
+    },
+    {
+      "number": "16",
+      "name": "GPIO10",
+      "type": "bidirectional",
+      "description": "GPIO10"
+    },
+    {
+      "number": "17",
+      "name": "GPIO11",
+      "type": "bidirectional",
+      "description": "GPIO11"
+    },
+    {
+      "number": "18",
+      "name": "GPIO12",
+      "type": "bidirectional",
+      "description": "GPIO12 / USB_D-"
+    },
+    {
+      "number": "19",
+      "name": "GPIO13",
+      "type": "bidirectional",
+      "description": "GPIO13 / USB_D+"
+    },
+    {
+      "number": "20",
+      "name": "SPICS0",
+      "type": "bidirectional",
+      "description": "GPIO24 / SPI flash CS0"
+    },
+    {
+      "number": "21",
+      "name": "SPIQ",
+      "type": "bidirectional",
+      "description": "GPIO25 / SPI flash Q"
+    },
+    {
+      "number": "22",
+      "name": "SPIWP",
+      "type": "bidirectional",
+      "description": "GPIO26 / SPI flash WP"
+    },
+    {
+      "number": "23",
+      "name": "VDD_SPI",
+      "type": "power_out",
+      "description": "SPI flash power supply"
+    },
+    {
+      "number": "24",
+      "name": "SPIHD",
+      "type": "bidirectional",
+      "description": "GPIO28 / SPI flash HD"
+    },
+    {
+      "number": "25",
+      "name": "SPICLK",
+      "type": "bidirectional",
+      "description": "GPIO29 / SPI flash CLK"
+    },
+    {
+      "number": "26",
+      "name": "SPID",
+      "type": "bidirectional",
+      "description": "GPIO30 / SPI flash D"
+    },
+    {
+      "number": "27",
+      "name": "GPIO15",
+      "type": "bidirectional",
+      "description": "GPIO15 / strapping pin"
+    },
+    {
+      "number": "28",
+      "name": "VDDPST2",
+      "type": "power_in",
+      "description": "HP digital I/O power supply"
+    },
+    {
+      "number": "29",
+      "name": "U0TXD",
+      "type": "bidirectional",
+      "description": "GPIO16 / UART0 TX"
+    },
+    {
+      "number": "30",
+      "name": "U0RXD",
+      "type": "bidirectional",
+      "description": "GPIO17 / UART0 RX"
+    },
+    {
+      "number": "31",
+      "name": "SDIO_CMD",
+      "type": "bidirectional",
+      "description": "GPIO18 / SDIO_CMD"
+    },
+    {
+      "number": "32",
+      "name": "SDIO_CLK",
+      "type": "bidirectional",
+      "description": "GPIO19 / SDIO_CLK"
+    },
+    {
+      "number": "33",
+      "name": "SDIO_DATA0",
+      "type": "bidirectional",
+      "description": "GPIO20 / SDIO_DATA0"
+    },
+    {
+      "number": "34",
+      "name": "SDIO_DATA1",
+      "type": "bidirectional",
+      "description": "GPIO21 / SDIO_DATA1"
+    },
+    {
+      "number": "35",
+      "name": "SDIO_DATA2",
+      "type": "bidirectional",
+      "description": "GPIO22 / SDIO_DATA2"
+    },
+    {
+      "number": "36",
+      "name": "SDIO_DATA3",
+      "type": "bidirectional",
+      "description": "GPIO23 / SDIO_DATA3"
+    },
+    {
+      "number": "37",
+      "name": "VDDA1",
+      "type": "power_in",
+      "description": "Analog power supply"
+    },
+    {
+      "number": "38",
+      "name": "XTAL_N",
+      "type": "passive",
+      "description": "40 MHz crystal oscillator negative"
+    },
+    {
+      "number": "39",
+      "name": "XTAL_P",
+      "type": "passive",
+      "description": "40 MHz crystal oscillator positive"
+    },
+    {
+      "number": "40",
+      "name": "VDDA2",
+      "type": "power_in",
+      "description": "Analog power supply"
+    },
+    {
+      "number": "41",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Exposed thermal ground pad"
+    }
+  ],
+  "schematic_guidelines": [
+    "Decouple VDDA3P3, VDDPST1, VDDPST2, VDDA1, and VDDA2 with 100 nF ceramic capacitors close to each pin plus 10 uF bulk capacitance.",
+    "Provide RC reset network on CHIP_PU (10 kOhm pull-up to 3.3V and 1 uF to GND).",
+    "Check strapping pins MTMS (GPIO4), MTDI (GPIO5), GPIO8, GPIO9, and GPIO15 for boot mode and flash voltage selection.",
+    "Connect a 40 MHz crystal across XTAL_P/XTAL_N."
+  ],
+  "pcb_guidelines": [
+    "Connect the 3.3x3.3 mm center exposed pad (pin 41) to GND via thermal vias.",
+    "Route ANT (pin 1) as a 50-ohm coplanar waveguide with pi-matching network and uninterrupted ground plane.",
+    "Route USB D-/D+ (GPIO12/GPIO13) as a 90-ohm differential pair."
+  ]
+}

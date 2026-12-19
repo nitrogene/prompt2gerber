@@ -1,0 +1,52 @@
+{
+  "mpn": "MCP2515-I/SO",
+  "manufacturer": "Microchip",
+  "family": "comms-interface",
+  "role": "Stand-Alone CAN 2.0B Controller with 10 MHz SPI Interface",
+  "package": "SOIC-18W (300 mil)",
+  "footprint": "Package_SO:SOIC-18W_7.5x11.6mm_P1.27mm",
+  "symbol": "Interface_CAN_LIN:MCP2515-xSO",
+  "datasheet_url": "https://www.microchip.com/en-us/product/MCP2515",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_min_v": 2.7,
+    "vdd_nom_v": 5.0,
+    "vdd_max_v": 5.5,
+    "vdd_abs_max_v": 7.0,
+    "spi_max_mhz": 10.0,
+    "can_max_mbps": 1.0,
+    "osc_max_mhz": 40.0,
+    "temp_min_c": -40,
+    "temp_max_c": 85
+  },
+  "pins": [
+    {"number": "1", "name": "TXCAN", "type": "output", "description": "Transmit output pin to CAN transceiver"},
+    {"number": "2", "name": "RXCAN", "type": "input", "description": "Receive input pin from CAN transceiver"},
+    {"number": "3", "name": "CLKOUT/SOF", "type": "output", "description": "Clock output or Start-of-Frame signal"},
+    {"number": "4", "name": "~{TX0RTS}", "type": "input", "description": "Transmit buffer 0 request-to-send (active low, internal 100k pull-up)"},
+    {"number": "5", "name": "~{TX1RTS}", "type": "input", "description": "Transmit buffer 1 request-to-send (active low, internal 100k pull-up)"},
+    {"number": "6", "name": "~{TX2RTS}", "type": "input", "description": "Transmit buffer 2 request-to-send (active low, internal 100k pull-up)"},
+    {"number": "7", "name": "OSC2", "type": "output", "description": "Oscillator crystal output"},
+    {"number": "8", "name": "OSC1", "type": "input", "description": "Oscillator crystal or external clock input"},
+    {"number": "9", "name": "VSS", "type": "power_in", "description": "Ground reference"},
+    {"number": "10", "name": "~{RX1BF}", "type": "output", "description": "Receive buffer 1 full interrupt or general-purpose output"},
+    {"number": "11", "name": "~{RX0BF}", "type": "output", "description": "Receive buffer 0 full interrupt or general-purpose output"},
+    {"number": "12", "name": "~{INT}", "type": "output", "description": "Interrupt output to host MCU (active low)"},
+    {"number": "13", "name": "SCK", "type": "input", "description": "SPI serial clock input"},
+    {"number": "14", "name": "SI", "type": "input", "description": "SPI serial data input (MOSI)"},
+    {"number": "15", "name": "SO", "type": "output", "description": "SPI serial data output (MISO)"},
+    {"number": "16", "name": "~{CS}", "type": "input", "description": "SPI chip select input (active low)"},
+    {"number": "17", "name": "~{RESET}", "type": "input", "description": "Active-low reset input"},
+    {"number": "18", "name": "VDD", "type": "power_in", "description": "Positive supply voltage (2.7V to 5.5V)"}
+  ],
+  "schematic_guidelines": [
+    "Decouple VDD (pin 18) to VSS (pin 9) with a 100 nF ceramic capacitor close to the pin.",
+    "Connect an 8 MHz, 16 MHz, or 20 MHz crystal across OSC1 (pin 8) and OSC2 (pin 7) with appropriate load capacitors to VSS.",
+    "Pull ~{RESET} (pin 17) up to VDD with a 10 kOhm resistor (or drive from MCU GPIO) and pull ~{CS} (pin 16) up to VDD with 10 kOhm.",
+    "Match VDD to the host MCU logic level (e.g., 3.3V) if directly interfacing SPI without level shifting; pair with a 3.3V transceiver (SN65HVD230) or dual-supply transceiver (TJA1051T/3)."
+  ],
+  "pcb_guidelines": [
+    "Place the crystal and its load capacitors adjacent to OSC1/OSC2 with a clean ground return to VSS and no high-speed signals routed underneath.",
+    "Keep TXCAN and RXCAN traces short between the MCP2515 and the CAN transceiver."
+  ]
+}

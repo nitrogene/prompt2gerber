@@ -1,0 +1,114 @@
+{
+  "mpn": "SN74HC04N",
+  "manufacturer": "Texas Instruments",
+  "family": "logic",
+  "role": "Hex Inverters (High-Speed CMOS)",
+  "package": "DIP-14 (7.62mm row spacing)",
+  "footprint": "Package_DIP:DIP-14_W7.62mm",
+  "symbol": "74xx:74HC04",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/sn74hc04.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_min_v": 2.0,
+    "vcc_max_v": 6.0,
+    "io_max_ma": 25.0,
+    "icc_max_ma": 50.0,
+    "ta_min_c": -40,
+    "ta_max_c": 85
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "1A",
+      "type": "input",
+      "description": "Channel 1 inverter input"
+    },
+    {
+      "number": "2",
+      "name": "1Y",
+      "type": "output",
+      "description": "Channel 1 inverter output"
+    },
+    {
+      "number": "3",
+      "name": "2A",
+      "type": "input",
+      "description": "Channel 2 inverter input"
+    },
+    {
+      "number": "4",
+      "name": "2Y",
+      "type": "output",
+      "description": "Channel 2 inverter output"
+    },
+    {
+      "number": "5",
+      "name": "3A",
+      "type": "input",
+      "description": "Channel 3 inverter input"
+    },
+    {
+      "number": "6",
+      "name": "3Y",
+      "type": "output",
+      "description": "Channel 3 inverter output"
+    },
+    {
+      "number": "7",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground reference"
+    },
+    {
+      "number": "8",
+      "name": "4Y",
+      "type": "output",
+      "description": "Channel 4 inverter output"
+    },
+    {
+      "number": "9",
+      "name": "4A",
+      "type": "input",
+      "description": "Channel 4 inverter input"
+    },
+    {
+      "number": "10",
+      "name": "5Y",
+      "type": "output",
+      "description": "Channel 5 inverter output"
+    },
+    {
+      "number": "11",
+      "name": "5A",
+      "type": "input",
+      "description": "Channel 5 inverter input"
+    },
+    {
+      "number": "12",
+      "name": "6Y",
+      "type": "output",
+      "description": "Channel 6 inverter output"
+    },
+    {
+      "number": "13",
+      "name": "6A",
+      "type": "input",
+      "description": "Channel 6 inverter input"
+    },
+    {
+      "number": "14",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "Positive supply voltage (2.0 V to 6.0 V)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place a 100 nF ceramic decoupling capacitor close to VCC (Pin 14) and GND (Pin 7).",
+    "Tie all unused CMOS inputs directly to VCC or GND (never leave floating) to prevent shoot-through current and oscillation; leave unused outputs unconnected.",
+    "Ensure input rise/fall times meet CMOS slew-rate limits; use SN74HC14 for slow or noisy analog-like edges."
+  ],
+  "pcb_guidelines": [
+    "Place the 100 nF bypass capacitor adjacent to Pin 14 with a short return path to Pin 7 / ground plane.",
+    "Keep high-speed switching traces short to minimize ringing and crosstalk."
+  ]
+}

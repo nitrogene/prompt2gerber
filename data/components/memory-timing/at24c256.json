@@ -1,0 +1,80 @@
+{
+  "mpn": "AT24C256",
+  "manufacturer": "Microchip",
+  "family": "memory-timing",
+  "role": "256-Kbit (32,768 x 8) I2C-Compatible Two-Wire Serial EEPROM",
+  "package": "SOIC-8",
+  "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+  "symbol": "Memory_EEPROM:CAT24C256",
+  "datasheet_url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/AT24C256C-I%C2%B2C-Compatible-%28Two-Wire%29-Serial-EEPROM-256-Kbit-%2832%2C768x8%29-Data-Sheet-DS20006042.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_min_v": 1.7,
+    "vcc_max_v": 5.5,
+    "i2c_max_khz": 1000,
+    "page_size_bytes": 64,
+    "write_cycle_max_ms": 5.0,
+    "standby_current_max_ua": 6.0,
+    "endurance_cycles": 1000000
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "A0",
+      "type": "input",
+      "description": "Device address input bit 0 (internal pulldown)"
+    },
+    {
+      "number": "2",
+      "name": "A1",
+      "type": "input",
+      "description": "Device address input bit 1 (internal pulldown)"
+    },
+    {
+      "number": "3",
+      "name": "A2",
+      "type": "input",
+      "description": "Device address input bit 2 (internal pulldown)"
+    },
+    {
+      "number": "4",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground reference"
+    },
+    {
+      "number": "5",
+      "name": "SDA",
+      "type": "bidirectional",
+      "description": "Serial data (open-drain; requires external pull-up resistor)"
+    },
+    {
+      "number": "6",
+      "name": "SCL",
+      "type": "input",
+      "description": "Serial clock input (requires external pull-up resistor)"
+    },
+    {
+      "number": "7",
+      "name": "WP",
+      "type": "input",
+      "description": "Write protect (tie to GND for normal write, VCC to protect full array)"
+    },
+    {
+      "number": "8",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "Supply voltage (1.7V to 5.5V for AT24C256C)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place a 0.1 uF ceramic decoupling capacitor close to pin 8 (VCC) and pin 4 (GND).",
+    "Tie A0, A1, A2 explicitly to GND or VCC to set the 7-bit I2C address (0x50..0x57).",
+    "Tie WP (pin 7) to GND for normal write operations or to VCC/MCU GPIO for hardware write protection.",
+    "Include external I2C pull-up resistors (typically 2.2 kOhm to 4.7 kOhm) on SDA and SCL."
+  ],
+  "pcb_guidelines": [
+    "Place the 0.1 uF decoupling capacitor adjacent to VCC (pin 8) and GND (pin 4).",
+    "Route SDA and SCL together with a solid ground reference plane underneath."
+  ]
+}

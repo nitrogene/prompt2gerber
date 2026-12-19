@@ -1,0 +1,275 @@
+{
+  "mpn": "STM32F401CCU6",
+  "manufacturer": "STMicroelectronics",
+  "family": "mcu-wireless",
+  "role": "ARM Cortex-M4F 32-bit MCU (84 MHz, 256 KB Flash, 64 KB SRAM, USB OTG FS, UFQFPN-48)",
+  "package": "UFQFPN-48 (7x7 mm)",
+  "footprint": "Package_DFN_QFN:QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm_ThermalVias",
+  "symbol": "MCU_ST_STM32F4:STM32F401CCUx",
+  "datasheet_url": "https://www.st.com/resource/en/datasheet/stm32f401cc.pdf",
+  "datasheet_revision": "DS9716 Rev 11",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_range_v": "1.7 to 3.6",
+    "cpu_freq_max_mhz": 84,
+    "flash_kb": 256,
+    "sram_kb": 64,
+    "operating_temp_c": "-40 to +85"
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "VBAT",
+      "type": "power_in"
+    },
+    {
+      "number": "2",
+      "name": "PC13",
+      "type": "bidirectional"
+    },
+    {
+      "number": "3",
+      "name": "PC14",
+      "type": "bidirectional"
+    },
+    {
+      "number": "4",
+      "name": "PC15",
+      "type": "bidirectional"
+    },
+    {
+      "number": "5",
+      "name": "PH0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "6",
+      "name": "PH1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "7",
+      "name": "NRST",
+      "type": "input"
+    },
+    {
+      "number": "8",
+      "name": "VSSA",
+      "type": "power_in"
+    },
+    {
+      "number": "9",
+      "name": "VREF+",
+      "type": "input"
+    },
+    {
+      "number": "10",
+      "name": "PA0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "11",
+      "name": "PA1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "12",
+      "name": "PA2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "13",
+      "name": "PA3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "14",
+      "name": "PA4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "15",
+      "name": "PA5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "16",
+      "name": "PA6",
+      "type": "bidirectional"
+    },
+    {
+      "number": "17",
+      "name": "PA7",
+      "type": "bidirectional"
+    },
+    {
+      "number": "18",
+      "name": "PB0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "19",
+      "name": "PB1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "20",
+      "name": "PB2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "21",
+      "name": "PB10",
+      "type": "bidirectional"
+    },
+    {
+      "number": "22",
+      "name": "VCAP1",
+      "type": "power_out"
+    },
+    {
+      "number": "23",
+      "name": "VSS",
+      "type": "power_in"
+    },
+    {
+      "number": "24",
+      "name": "VDD",
+      "type": "power_in"
+    },
+    {
+      "number": "25",
+      "name": "PB12",
+      "type": "bidirectional"
+    },
+    {
+      "number": "26",
+      "name": "PB13",
+      "type": "bidirectional"
+    },
+    {
+      "number": "27",
+      "name": "PB14",
+      "type": "bidirectional"
+    },
+    {
+      "number": "28",
+      "name": "PB15",
+      "type": "bidirectional"
+    },
+    {
+      "number": "29",
+      "name": "PA8",
+      "type": "bidirectional"
+    },
+    {
+      "number": "30",
+      "name": "PA9",
+      "type": "bidirectional"
+    },
+    {
+      "number": "31",
+      "name": "PA10",
+      "type": "bidirectional"
+    },
+    {
+      "number": "32",
+      "name": "PA11",
+      "type": "bidirectional"
+    },
+    {
+      "number": "33",
+      "name": "PA12",
+      "type": "bidirectional"
+    },
+    {
+      "number": "34",
+      "name": "PA13",
+      "type": "bidirectional"
+    },
+    {
+      "number": "35",
+      "name": "VSS",
+      "type": "passive"
+    },
+    {
+      "number": "36",
+      "name": "VDD",
+      "type": "power_in"
+    },
+    {
+      "number": "37",
+      "name": "PA14",
+      "type": "bidirectional"
+    },
+    {
+      "number": "38",
+      "name": "PA15",
+      "type": "bidirectional"
+    },
+    {
+      "number": "39",
+      "name": "PB3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "40",
+      "name": "PB4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "41",
+      "name": "PB5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "42",
+      "name": "PB6",
+      "type": "bidirectional"
+    },
+    {
+      "number": "43",
+      "name": "PB7",
+      "type": "bidirectional"
+    },
+    {
+      "number": "44",
+      "name": "BOOT0",
+      "type": "input"
+    },
+    {
+      "number": "45",
+      "name": "PB8",
+      "type": "bidirectional"
+    },
+    {
+      "number": "46",
+      "name": "PB9",
+      "type": "bidirectional"
+    },
+    {
+      "number": "47",
+      "name": "VSS",
+      "type": "passive"
+    },
+    {
+      "number": "48",
+      "name": "VDD",
+      "type": "power_in"
+    },
+    {
+      "number": "49",
+      "name": "VSS",
+      "type": "passive"
+    }
+  ],
+  "schematic_guidelines": [
+    "Connect a 4.7 uF (or 2x 2.2 uF) low-ESR ceramic capacitor from VCAP1 (pin 22) to GND for the internal 1.2V core regulator.",
+    "Decouple every VDD pin (pins 1, 24, 36, 48) and VDDA (pin 9) with 100 nF ceramic capacitors close to the package.",
+    "Pull BOOT0 (pin 44) to GND via 10 kOhm for flash boot and add 100 nF on NRST (pin 7)."
+  ],
+  "pcb_guidelines": [
+    "Solder the 5.6x5.6 mm exposed thermal pad (pin 49) to GND with thermal vias; ensure no exposed signal vias sit underneath.",
+    "Route USB_OTG_FS PA11/PA12 (pins 32/33) as a 90-ohm differential pair and keep the HSE crystal traces short."
+  ]
+}

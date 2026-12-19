@@ -1,0 +1,94 @@
+{
+  "mpn": "BMP388",
+  "manufacturer": "Bosch Sensortec",
+  "family": "sensors",
+  "role": "High-Precision Digital Barometric Pressure and Temperature Sensor (I2C/SPI)",
+  "package": "LGA-10 (2.0x2.0mm)",
+  "footprint": "Package_LGA:Bosch_LGA-10_2x2mm_P0.5mm",
+  "symbol": null,
+  "datasheet_url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp388-ds001.pdf",
+  "datasheet_revision": "BST-BMP388-DS001",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_min_v": 1.65,
+    "vdd_max_v": 3.6,
+    "vddio_min_v": 1.2,
+    "vddio_max_v": 3.6,
+    "pressure_min_hpa": 300,
+    "pressure_max_hpa": 1250,
+    "i2c_max_mhz": 3.4,
+    "spi_max_mhz": 10.0,
+    "temp_min_c": -40,
+    "temp_max_c": 85
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "VDDIO",
+      "type": "power_in",
+      "description": "Digital I/O interface supply (1.2V to 3.6V)"
+    },
+    {
+      "number": "2",
+      "name": "SCK",
+      "type": "input",
+      "description": "Serial clock input (SCL in I2C mode, SCK in SPI)"
+    },
+    {
+      "number": "3",
+      "name": "VSS",
+      "type": "power_in",
+      "description": "Ground"
+    },
+    {
+      "number": "4",
+      "name": "SDI",
+      "type": "bidirectional",
+      "description": "Serial data input (SDA in I2C mode, SDI in 4-wire SPI)"
+    },
+    {
+      "number": "5",
+      "name": "SDO",
+      "type": "bidirectional",
+      "description": "Serial data output (I2C address LSB: GND=0x76, VDDIO=0x77)"
+    },
+    {
+      "number": "6",
+      "name": "CSB",
+      "type": "input",
+      "description": "Chip select (active low for SPI; tie to VDDIO for I2C mode)"
+    },
+    {
+      "number": "7",
+      "name": "INT",
+      "type": "output",
+      "description": "Interrupt output (push-pull or open-drain configurable)"
+    },
+    {
+      "number": "8",
+      "name": "VSS",
+      "type": "power_in",
+      "description": "Ground"
+    },
+    {
+      "number": "9",
+      "name": "VSS",
+      "type": "power_in",
+      "description": "Ground"
+    },
+    {
+      "number": "10",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "Analog/core power supply (1.65V to 3.6V)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place 100nF ceramic decoupling capacitors close to both VDD (pin 10) and VDDIO (pin 1).",
+    "Tie CSB (pin 6) to VDDIO to select I2C mode, and tie SDO (pin 5) to GND (0x76) or VDDIO (0x77)."
+  ],
+  "pcb_guidelines": [
+    "Keep the sensor thermally isolated from heat-generating regulators and power inductors to minimize pressure drift.",
+    "Do not cover or apply conformal coating or solder paste over the metal lid vent hole."
+  ]
+}

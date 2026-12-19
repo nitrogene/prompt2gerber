@@ -1,0 +1,43 @@
+{
+  "mpn": "VL53L0X",
+  "manufacturer": "STMicroelectronics",
+  "family": "sensors",
+  "role": "Time-of-Flight (ToF) Laser-Ranging Sensor up to 2m (I2C, 940nm VCSEL)",
+  "package": "LGA-12 (4.4x2.4mm)",
+  "footprint": "OptoDevice:ST_VL53L0X",
+  "symbol": "Sensor_Distance:VL53L0CXV0DH1",
+  "datasheet_url": "https://www.st.com/resource/en/datasheet/vl53l0x.pdf",
+  "datasheet_revision": "DS11555",
+  "reviewed_by_human": false,
+  "ratings": {
+    "avdd_min_v": 2.6,
+    "avdd_max_v": 3.5,
+    "avdd_abs_max_v": 3.6,
+    "i2c_addr_hex": "0x29",
+    "i2c_max_khz": 400,
+    "temp_min_c": -20,
+    "temp_max_c": 70
+  },
+  "pins": [
+    { "number": "1", "name": "AVDDVCSEL", "type": "power_in", "description": "VCSEL supply voltage (connect to AVDD)" },
+    { "number": "2", "name": "AVSSVCSEL", "type": "power_in", "description": "VCSEL ground (connect to GND)" },
+    { "number": "3", "name": "GND", "type": "power_in", "description": "Ground" },
+    { "number": "4", "name": "GND", "type": "passive", "description": "Ground" },
+    { "number": "5", "name": "XSHUT", "type": "input", "description": "Active-low shutdown input (must be pulled up to AVDD or driven by host)" },
+    { "number": "6", "name": "GND", "type": "passive", "description": "Ground" },
+    { "number": "7", "name": "GPIO1", "type": "open_collector", "description": "Programmable interrupt output (open-drain; pull up to I/O rail if used)" },
+    { "number": "8", "name": "DNC", "type": "no_connect", "description": "Do not connect; leave floating" },
+    { "number": "9", "name": "SDA", "type": "bidirectional", "description": "I2C serial data (open-drain, requires external pull-up)" },
+    { "number": "10", "name": "SCL", "type": "input", "description": "I2C serial clock (requires external pull-up)" },
+    { "number": "11", "name": "AVDD", "type": "power_in", "description": "Main analog/digital supply voltage (2.6V to 3.5V, nominal 2.8V)" },
+    { "number": "12", "name": "GND", "type": "passive", "description": "Ground" }
+  ],
+  "schematic_guidelines": [
+    "Place 100nF and 4.7uF decoupling capacitors close to AVDD (pin 11) and AVDDVCSEL (pin 1), and connect all GND/AVSSVCSEL pins to the ground plane.",
+    "Pull up XSHUT (pin 5), SDA (pin 9), SCL (pin 10), and GPIO1 (pin 7, if used) to the I/O supply; leave DNC (pin 8) unconnected."
+  ],
+  "pcb_guidelines": [
+    "Keep the top optical emitter/receiver apertures completely clear of solder mask, silkscreen, and mechanical obstructions within the 25-degree FOV.",
+    "Do not perform ultrasonic cleaning or board washing after reflow, as moisture can damage the optical cavity."
+  ]
+}

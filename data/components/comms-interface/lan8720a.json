@@ -1,0 +1,60 @@
+{
+  "mpn": "LAN8720A",
+  "manufacturer": "Microchip",
+  "family": "comms-interface",
+  "role": "Small-Footprint RMII 10/100 Ethernet PHY Transceiver",
+  "package": "QFN-24 (4x4 mm)",
+  "footprint": "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.5x2.5mm",
+  "symbol": "Interface_Ethernet:LAN8720A",
+  "datasheet_url": "https://www.microchip.com/en-us/product/LAN8720A",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_min_v": 3.0,
+    "vdd_nom_v": 3.3,
+    "vdd_max_v": 3.6,
+    "vddio_min_v": 1.62,
+    "vddio_max_v": 3.6,
+    "crystal_mhz": 25.0,
+    "rmii_refclk_mhz": 50.0,
+    "temp_min_c": 0,
+    "temp_max_c": 70
+  },
+  "pins": [
+    {"number": "1", "name": "VDD2A", "type": "power_in", "description": "3.3V analog power supply"},
+    {"number": "2", "name": "LED2/~{INTSEL}", "type": "bidirectional", "description": "LED 2 output / interrupt select strap"},
+    {"number": "3", "name": "LED1/REGOFF", "type": "bidirectional", "description": "LED 1 output / internal 1.2V regulator disable strap"},
+    {"number": "4", "name": "XTAL2", "type": "output", "description": "25 MHz crystal output"},
+    {"number": "5", "name": "XTAL1/CLKIN", "type": "input", "description": "25 MHz crystal or 50 MHz RMII external clock input"},
+    {"number": "6", "name": "VDDCR", "type": "power_in", "description": "1.2V core supply / internal regulator decoupling (1 uF + 470 pF to VSS)"},
+    {"number": "7", "name": "RXD1/MODE1", "type": "bidirectional", "description": "RMII receive data 1 / mode strap 1"},
+    {"number": "8", "name": "RXD0/MODE0", "type": "bidirectional", "description": "RMII receive data 0 / mode strap 0"},
+    {"number": "9", "name": "VDDIO", "type": "power_in", "description": "Digital I/O supply (1.8V to 3.3V)"},
+    {"number": "10", "name": "RXER/PHYAD0", "type": "output", "description": "RMII receive error / PHY address 0 strap"},
+    {"number": "11", "name": "CRS_DV/MODE2", "type": "bidirectional", "description": "RMII carrier sense / data valid / mode strap 2"},
+    {"number": "12", "name": "MDIO", "type": "bidirectional", "description": "Management data I/O (pull up 1.5k-10k to VDDIO)"},
+    {"number": "13", "name": "MDC", "type": "input", "description": "Management data clock"},
+    {"number": "14", "name": "~{INT}/REFCLKO", "type": "output", "description": "Interrupt output or 50 MHz RMII reference clock output"},
+    {"number": "15", "name": "~{RST}", "type": "input", "description": "Active-low system reset"},
+    {"number": "16", "name": "TXEN", "type": "input", "description": "RMII transmit enable"},
+    {"number": "17", "name": "TXD0", "type": "input", "description": "RMII transmit data 0"},
+    {"number": "18", "name": "TXD1", "type": "input", "description": "RMII transmit data 1"},
+    {"number": "19", "name": "VDD1A", "type": "power_in", "description": "3.3V analog power supply"},
+    {"number": "20", "name": "TXN", "type": "bidirectional", "description": "Ethernet differential transmit/receive negative"},
+    {"number": "21", "name": "TXP", "type": "bidirectional", "description": "Ethernet differential transmit/receive positive"},
+    {"number": "22", "name": "RXN", "type": "bidirectional", "description": "Ethernet differential receive/transmit negative"},
+    {"number": "23", "name": "RXP", "type": "bidirectional", "description": "Ethernet differential receive/transmit positive"},
+    {"number": "24", "name": "RBIAS", "type": "passive", "description": "External bias resistor (12.1 kOhm 1% to VSS)"},
+    {"number": "25", "name": "VSS", "type": "power_in", "description": "Exposed ground pad (connect to GND)"}
+  ],
+  "schematic_guidelines": [
+    "Connect RBIAS (pin 24) to VSS via a 12.1 kOhm (1%) resistor.",
+    "Decouple VDDCR (pin 6) with 1 uF and 470 pF ceramic capacitors to VSS (internal 1.2V regulator output when REGOFF = 0).",
+    "Add 49.9 Ohm (1%) termination resistors on TXP, TXN, RXP, RXN to 3.3V magnetics center-tap (decoupled with 100 nF).",
+    "Configure bootstrap pins (MODE0-2, PHYAD0, REGOFF, nINTSEL) with 10 kOhm pull-ups/pull-downs as required, and pull MDIO (pin 12) up to VDDIO with 1.5-4.7 kOhm."
+  ],
+  "pcb_guidelines": [
+    "Route TXP/TXN and RXP/RXN as 100 Ohm differential pairs with matched lengths and no ground plane under the RJ45 magnetics.",
+    "Length-match RMII 50 MHz signals (TXD0, TXD1, TXEN, RXD0, RXD1, CRS_DV, REFCLK) and place 22-33 Ohm series damping resistors near drivers.",
+    "Connect the exposed center pad (pin 25) to the ground plane using a 3x3 thermal/ground via array."
+  ]
+}

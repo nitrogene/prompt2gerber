@@ -1,0 +1,50 @@
+{
+  "mpn": "2N3904",
+  "manufacturer": "onsemi",
+  "family": "drivers-switches",
+  "role": "NPN General Purpose Amplifier and Switching Transistor (40V, 200mA)",
+  "package": "TO-92-3",
+  "footprint": "Package_TO_SOT_THT:TO-92_Inline",
+  "symbol": "Transistor_BJT:2N3904",
+  "datasheet_url": "https://www.onsemi.com/pub/Collateral/2N3903-D.PDF",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vceo_max_v": 40.0,
+    "vcbo_max_v": 60.0,
+    "vebo_max_v": 6.0,
+    "ic_max_a": 0.2,
+    "pd_max_w": 0.625,
+    "vce_sat_max_v": 0.2,
+    "hfe_min": 100,
+    "ft_mhz": 300.0
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "E",
+      "type": "passive",
+      "description": "Emitter"
+    },
+    {
+      "number": "2",
+      "name": "B",
+      "type": "input",
+      "description": "Base"
+    },
+    {
+      "number": "3",
+      "name": "C",
+      "type": "passive",
+      "description": "Collector"
+    }
+  ],
+  "schematic_guidelines": [
+    "Always place a series base resistor (e.g. 1k-10k) on pin 2 (B) when driving from a microcontroller GPIO.",
+    "Use forced beta (Ic/Ib = 10) for low Vce(sat) <= 0.2V in saturated switching applications.",
+    "Pair with 2N3906 for complementary push-pull or level-shifting stages."
+  ],
+  "pcb_guidelines": [
+    "Keep base traces short to minimize noise pickup in high-speed switching or small-signal amplifier stages.",
+    "Observe TO-92 E-B-C (pins 1-2-3) orientation on the silkscreen."
+  ]
+}

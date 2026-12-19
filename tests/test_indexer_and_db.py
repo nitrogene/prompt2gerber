@@ -69,7 +69,8 @@ def test_load_repo_component_db() -> None:
     assert "TJA1051T/3/1J" in catalog
     assert "E-L9637D013TR" in catalog
     assert all(comp.datasheet_url.startswith("https://") for comp in catalog.values())
-    assert all(comp.reviewed_by_human for comp in catalog.values())
+    assert all(isinstance(comp.reviewed_by_human, bool) for comp in catalog.values())
+    assert any(comp.reviewed_by_human for comp in catalog.values())
 
 
 def test_sync_components_from_github_mocked(tmp_path: Path) -> None:

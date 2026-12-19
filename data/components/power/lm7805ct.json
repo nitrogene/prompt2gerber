@@ -1,0 +1,46 @@
+{
+  "mpn": "LM7805CT",
+  "manufacturer": "Texas Instruments",
+  "family": "power",
+  "role": "1.5 A 5.0V Fixed Positive Linear Voltage Regulator",
+  "package": "TO-220-3",
+  "footprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
+  "symbol": "Regulator_Linear:LM7805_TO220",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/lm340.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vin_min_v": 7.5,
+    "vin_max_v": 35.0,
+    "vout_nom_v": 5.0,
+    "iout_max_a": 1.5,
+    "dropout_typ_v": 2.0
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "VI",
+      "type": "power_in",
+      "description": "Unregulated input supply voltage (7.5V to 35V)"
+    },
+    {
+      "number": "2",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground reference (connected to TO-220 metal tab)"
+    },
+    {
+      "number": "3",
+      "name": "VO",
+      "type": "power_out",
+      "description": "Regulated 5.0V output"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place a 0.33 uF (or larger) bypass capacitor from VI (pin 1) to GND (pin 2) close to the regulator if located far from the power supply filter.",
+    "Place a 0.1 uF (or 1 uF to 10 uF) capacitor from VO (pin 3) to GND (pin 2) to improve transient response."
+  ],
+  "pcb_guidelines": [
+    "Provide adequate copper area or a heatsink attached to the TO-220 metal tab (connected to GND, pin 2) based on power dissipation P = (VIN - 5V) * IOUT.",
+    "Keep input and output decoupling capacitors close to the TO-220 pins with short GND return paths."
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "mpn": "MAX7219CNG",
+  "manufacturer": "Analog Devices",
+  "family": "audio-display",
+  "role": "Serially Interfaced 8-Digit / 8x8 Matrix Common-Cathode LED Display Driver",
+  "package": "DIP-24 (Narrow 7.62mm)",
+  "footprint": "Package_DIP:DIP-24_W7.62mm",
+  "symbol": "Driver_LED:MAX7219",
+  "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX7219-MAX7221.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_min_v": 4.0,
+    "vcc_max_v": 5.5,
+    "spi_max_mhz": 10.0,
+    "seg_current_max_ma": 40.0,
+    "dig_sink_current_max_ma": 500.0,
+    "temp_min_c": 0,
+    "temp_max_c": 70
+  },
+  "pins": [
+    { "number": "1", "name": "DIN", "type": "input", "description": "Serial data input" },
+    { "number": "2", "name": "DIG_0", "type": "output", "description": "Digit 0 common-cathode sink driver" },
+    { "number": "3", "name": "DIG_4", "type": "output", "description": "Digit 4 common-cathode sink driver" },
+    { "number": "4", "name": "GND", "type": "power_in", "description": "Ground (connect both pins 4 and 9 to GND)" },
+    { "number": "5", "name": "DIG_6", "type": "output", "description": "Digit 6 common-cathode sink driver" },
+    { "number": "6", "name": "DIG_2", "type": "output", "description": "Digit 2 common-cathode sink driver" },
+    { "number": "7", "name": "DIG_3", "type": "output", "description": "Digit 3 common-cathode sink driver" },
+    { "number": "8", "name": "DIG_7", "type": "output", "description": "Digit 7 common-cathode sink driver" },
+    { "number": "9", "name": "GND", "type": "passive", "description": "Ground (connect both pins 4 and 9 to GND)" },
+    { "number": "10", "name": "DIG_5", "type": "output", "description": "Digit 5 common-cathode sink driver" },
+    { "number": "11", "name": "DIG_1", "type": "output", "description": "Digit 1 common-cathode sink driver" },
+    { "number": "12", "name": "LOAD", "type": "input", "description": "Load-data input (latches serial data on rising edge)" },
+    { "number": "13", "name": "CLK", "type": "input", "description": "Serial clock input (up to 10 MHz)" },
+    { "number": "14", "name": "SEG_A", "type": "output", "description": "Segment A current source driver" },
+    { "number": "15", "name": "SEG_F", "type": "output", "description": "Segment F current source driver" },
+    { "number": "16", "name": "SEG_B", "type": "output", "description": "Segment B current source driver" },
+    { "number": "17", "name": "SEG_G", "type": "output", "description": "Segment G current source driver" },
+    { "number": "18", "name": "ISET", "type": "input", "description": "Peak segment current set resistor to V+ (min 9.53 kOhm)" },
+    { "number": "19", "name": "V+", "type": "power_in", "description": "Positive supply voltage (+4.0V to +5.5V)" },
+    { "number": "20", "name": "SEG_C", "type": "output", "description": "Segment C current source driver" },
+    { "number": "21", "name": "SEG_E", "type": "output", "description": "Segment E current source driver" },
+    { "number": "22", "name": "SEG_DP", "type": "output", "description": "Decimal point current source driver" },
+    { "number": "23", "name": "SEG_D", "type": "output", "description": "Segment D current source driver" },
+    { "number": "24", "name": "DOUT", "type": "output", "description": "Serial data output for daisy-chaining" }
+  ],
+  "schematic_guidelines": [
+    "Connect R_SET (>= 9.53 kOhm, typically 10 kOhm to 47 kOhm depending on LED current) between pin 18 (ISET) and V+ (pin 19).",
+    "Place both a 10 uF bulk capacitor and a 0.1 uF ceramic bypass capacitor between V+ (pin 19) and GND as close to the IC as possible.",
+    "Connect both GND pins (pins 4 and 9) to ground.",
+    "Use common-cathode 7-segment displays or 8x8 LED matrices (digits to cathodes, segments to anodes)."
+  ],
+  "pcb_guidelines": [
+    "Place the 0.1 uF and 10 uF decoupling capacitors immediately adjacent to pin 19 (V+) and pins 4/9 (GND) to suppress multiplex switching noise.",
+    "Use wide traces for V+, GND, and DIG_0..DIG_7 (which sink up to 320-500 mA peak multiplexed current)."
+  ]
+}

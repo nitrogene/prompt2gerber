@@ -1,0 +1,136 @@
+{
+  "mpn": "DRV8833PWPR",
+  "manufacturer": "Texas Instruments",
+  "family": "drivers-switches",
+  "role": "Dual H-Bridge Motor Driver (10.8V, 1.5A RMS / 2A Peak per channel)",
+  "package": "HTSSOP-16-1EP (PWP PowerPAD)",
+  "footprint": "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm_ThermalVias",
+  "symbol": "Driver_Motor:DRV8833PWP",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vm_min_v": 2.7,
+    "vm_max_v": 10.8,
+    "iout_rms_per_channel_a": 1.5,
+    "iout_peak_per_channel_a": 2.0,
+    "rds_on_total_mohm": 360.0,
+    "vih_min_v": 2.0,
+    "vin_logic_max_v": 5.75
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "~{SLEEP}",
+      "type": "input",
+      "description": "Active-low sleep mode input (internal pulldown; pull high to enable)"
+    },
+    {
+      "number": "2",
+      "name": "AOUT1",
+      "type": "power_out",
+      "description": "H-bridge A output 1"
+    },
+    {
+      "number": "3",
+      "name": "AISEN",
+      "type": "bidirectional",
+      "description": "H-bridge A current sense resistor connection to GND (tie directly to GND if unused)"
+    },
+    {
+      "number": "4",
+      "name": "AOUT2",
+      "type": "power_out",
+      "description": "H-bridge A output 2"
+    },
+    {
+      "number": "5",
+      "name": "BOUT2",
+      "type": "power_out",
+      "description": "H-bridge B output 2"
+    },
+    {
+      "number": "6",
+      "name": "BISEN",
+      "type": "bidirectional",
+      "description": "H-bridge B current sense resistor connection to GND (tie directly to GND if unused)"
+    },
+    {
+      "number": "7",
+      "name": "BOUT1",
+      "type": "power_out",
+      "description": "H-bridge B output 1"
+    },
+    {
+      "number": "8",
+      "name": "~{FAULT}",
+      "type": "open_collector",
+      "description": "Active-low open-drain fault indicator (requires external pull-up resistor if used)"
+    },
+    {
+      "number": "9",
+      "name": "BIN1",
+      "type": "input",
+      "description": "H-bridge B logic input 1 (internal 100k pulldown)"
+    },
+    {
+      "number": "10",
+      "name": "BIN2",
+      "type": "input",
+      "description": "H-bridge B logic input 2 (internal 100k pulldown)"
+    },
+    {
+      "number": "11",
+      "name": "VCP",
+      "type": "bidirectional",
+      "description": "Charge pump output (connect 0.01uF 16V ceramic capacitor to VM)"
+    },
+    {
+      "number": "12",
+      "name": "VM",
+      "type": "power_in",
+      "description": "Motor power supply input (2.7V to 10.8V)"
+    },
+    {
+      "number": "13",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Device ground"
+    },
+    {
+      "number": "14",
+      "name": "VINT",
+      "type": "power_in",
+      "description": "Internal logic regulator output (bypass with 2.2uF 6.3V ceramic capacitor to GND)"
+    },
+    {
+      "number": "15",
+      "name": "AIN2",
+      "type": "input",
+      "description": "H-bridge A logic input 2 (internal 100k pulldown)"
+    },
+    {
+      "number": "16",
+      "name": "AIN1",
+      "type": "input",
+      "description": "H-bridge A logic input 1 (internal 100k pulldown)"
+    },
+    {
+      "number": "17",
+      "name": "GND",
+      "type": "passive",
+      "description": "Exposed thermal PowerPAD (must be soldered to GND)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Connect a 0.01uF (>=16V) X7R ceramic capacitor between VCP (pin 11) and VM (pin 12) for the charge pump.",
+    "Bypass VINT (pin 14) to GND with a 2.2uF (>=6.3V) ceramic capacitor; do not draw external current from VINT.",
+    "Bypass VM (pin 12) to GND with a 10uF ceramic capacitor close to the pin plus bulk capacitance.",
+    "Pull ~{SLEEP} (pin 1) high to logic supply (or MCU GPIO) to enable outputs; it has an internal pulldown and defaults to sleep.",
+    "Connect AISEN (pin 3) and BISEN (pin 6) directly to GND if current regulation is not used, or via low-inductance sense resistors (I_TRIP = 200mV / R_SENSE)."
+  ],
+  "pcb_guidelines": [
+    "Solder the exposed PowerPAD (pin 17) to a solid GND copper pour with thermal vias to the bottom GND plane for heat dissipation.",
+    "Keep VCP, VINT, and VM decoupling capacitors immediately adjacent to pins 11, 12, 13, and 14.",
+    "Route motor outputs (AOUT1/2, BOUT1/2) and VM with wide traces (>= 0.8mm-1.2mm) to handle 1.5A RMS / 2A peak."
+  ]
+}

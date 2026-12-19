@@ -1,0 +1,355 @@
+{
+  "mpn": "ESP32-S3-MINI-1",
+  "manufacturer": "Espressif Systems",
+  "family": "mcu-wireless",
+  "role": "2.4 GHz Wi-Fi + Bluetooth 5 (LE) Mini Module (ESP32-S3FN8/FH4R2, PCB Antenna)",
+  "package": "LGA-65 (15.4x20.5 mm)",
+  "footprint": "RF_Module:ESP32-S3-MINI-1",
+  "symbol": "RF_Module:ESP32-S3-MINI-1",
+  "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3-mini-1_mini-1u_datasheet_en.pdf",
+  "datasheet_revision": "v1.7",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vdd_range_v": "3.0 to 3.6",
+    "peak_tx_current_ma": 500,
+    "cpu_freq_max_mhz": 240,
+    "wireless": "2.4 GHz Wi-Fi 802.11b/g/n + Bluetooth 5 LE",
+    "operating_temp_c": "-40 to +85 (105 C option)"
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "2",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "3",
+      "name": "3V3",
+      "type": "power_in"
+    },
+    {
+      "number": "4",
+      "name": "IO0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "5",
+      "name": "IO1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "6",
+      "name": "IO2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "7",
+      "name": "IO3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "8",
+      "name": "IO4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "9",
+      "name": "IO5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "10",
+      "name": "IO6",
+      "type": "bidirectional"
+    },
+    {
+      "number": "11",
+      "name": "IO7",
+      "type": "bidirectional"
+    },
+    {
+      "number": "12",
+      "name": "IO8",
+      "type": "bidirectional"
+    },
+    {
+      "number": "13",
+      "name": "IO9",
+      "type": "bidirectional"
+    },
+    {
+      "number": "14",
+      "name": "IO10",
+      "type": "bidirectional"
+    },
+    {
+      "number": "15",
+      "name": "IO11",
+      "type": "bidirectional"
+    },
+    {
+      "number": "16",
+      "name": "IO12",
+      "type": "bidirectional"
+    },
+    {
+      "number": "17",
+      "name": "IO13",
+      "type": "bidirectional"
+    },
+    {
+      "number": "18",
+      "name": "IO14",
+      "type": "bidirectional"
+    },
+    {
+      "number": "19",
+      "name": "IO15",
+      "type": "bidirectional"
+    },
+    {
+      "number": "20",
+      "name": "IO16",
+      "type": "bidirectional"
+    },
+    {
+      "number": "21",
+      "name": "IO17",
+      "type": "bidirectional"
+    },
+    {
+      "number": "22",
+      "name": "IO18",
+      "type": "bidirectional"
+    },
+    {
+      "number": "23",
+      "name": "USB_D-",
+      "type": "bidirectional"
+    },
+    {
+      "number": "24",
+      "name": "USB_D+",
+      "type": "bidirectional"
+    },
+    {
+      "number": "25",
+      "name": "IO21",
+      "type": "bidirectional"
+    },
+    {
+      "number": "26",
+      "name": "IO26",
+      "type": "bidirectional"
+    },
+    {
+      "number": "27",
+      "name": "IO47",
+      "type": "bidirectional"
+    },
+    {
+      "number": "28",
+      "name": "IO33",
+      "type": "bidirectional"
+    },
+    {
+      "number": "29",
+      "name": "IO34",
+      "type": "bidirectional"
+    },
+    {
+      "number": "30",
+      "name": "IO48",
+      "type": "bidirectional"
+    },
+    {
+      "number": "31",
+      "name": "IO35",
+      "type": "bidirectional"
+    },
+    {
+      "number": "32",
+      "name": "IO36",
+      "type": "bidirectional"
+    },
+    {
+      "number": "33",
+      "name": "IO37",
+      "type": "bidirectional"
+    },
+    {
+      "number": "34",
+      "name": "IO38",
+      "type": "bidirectional"
+    },
+    {
+      "number": "35",
+      "name": "IO39",
+      "type": "bidirectional"
+    },
+    {
+      "number": "36",
+      "name": "IO40",
+      "type": "bidirectional"
+    },
+    {
+      "number": "37",
+      "name": "IO41",
+      "type": "bidirectional"
+    },
+    {
+      "number": "38",
+      "name": "IO42",
+      "type": "bidirectional"
+    },
+    {
+      "number": "39",
+      "name": "TXD0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "40",
+      "name": "RXD0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "41",
+      "name": "IO45",
+      "type": "bidirectional"
+    },
+    {
+      "number": "42",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "43",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "44",
+      "name": "IO46",
+      "type": "bidirectional"
+    },
+    {
+      "number": "45",
+      "name": "EN",
+      "type": "input"
+    },
+    {
+      "number": "46",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "47",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "48",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "49",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "50",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "51",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "52",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "53",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "54",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "55",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "56",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "57",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "58",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "59",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "60",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "61",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "62",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "63",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "64",
+      "name": "GND",
+      "type": "passive"
+    },
+    {
+      "number": "65",
+      "name": "GND",
+      "type": "passive"
+    }
+  ],
+  "schematic_guidelines": [
+    "Power pin 3 (3V3) from a >= 500 mA 3.3V regulator with 22 uF + 100 nF decoupling near the pin.",
+    "Add RC delay on EN (pin 8) using a 10 kOhm pull-up to 3.3V and 1 uF capacitor to GND.",
+    "Bring out IO19/IO20 for native USB JTAG/OTG and/or TXD0/RXD0 for UART flashing; respect strapping pins IO0, IO3, IO45, IO46."
+  ],
+  "pcb_guidelines": [
+    "Maintain full copper keepout on all PCB layers beneath the top PCB antenna area (5.05 mm overhang) or overhang off the board edge.",
+    "Connect the 3x3 central thermal pad array (pin 61) and all perimeter/corner GND pads to the ground plane with thermal vias."
+  ]
+}

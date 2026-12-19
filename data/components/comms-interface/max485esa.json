@@ -1,0 +1,41 @@
+{
+  "mpn": "MAX485ESA+",
+  "manufacturer": "Analog Devices",
+  "family": "comms-interface",
+  "role": "Low-Power Half-Duplex RS-485 / RS-422 Transceiver (up to 2.5 Mbps)",
+  "package": "SOIC-8 (150 mil)",
+  "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+  "symbol": "Interface_UART:MAX485E",
+  "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max481-max1487.pdf",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vcc_min_v": 4.75,
+    "vcc_nom_v": 5.0,
+    "vcc_max_v": 5.25,
+    "vcc_abs_max_v": 12.0,
+    "max_data_rate_mbps": 2.5,
+    "bus_common_mode_min_v": -7.0,
+    "bus_common_mode_max_v": 12.0,
+    "temp_min_c": -40,
+    "temp_max_c": 85
+  },
+  "pins": [
+    {"number": "1", "name": "RO", "type": "output", "description": "Receiver output (high when A > B by >=200 mV)"},
+    {"number": "2", "name": "~{RE}", "type": "input", "description": "Receiver output enable (active low)"},
+    {"number": "3", "name": "DE", "type": "input", "description": "Driver output enable (active high)"},
+    {"number": "4", "name": "DI", "type": "input", "description": "Driver input"},
+    {"number": "5", "name": "GND", "type": "power_in", "description": "Ground"},
+    {"number": "6", "name": "A", "type": "bidirectional", "description": "Non-inverting receiver input and non-inverting driver output"},
+    {"number": "7", "name": "B", "type": "bidirectional", "description": "Inverting receiver input and inverting driver output"},
+    {"number": "8", "name": "VCC", "type": "power_in", "description": "5V power supply input (4.75V to 5.25V)"}
+  ],
+  "schematic_guidelines": [
+    "Tie ~{RE} (pin 2) and DE (pin 3) together to a single MCU direction-control GPIO for half-duplex RS-485 operation.",
+    "Decouple VCC (pin 8) to GND (pin 5) with a 100 nF ceramic capacitor.",
+    "Place a 120 Ohm differential termination resistor across A (pin 6) and B (pin 7) at the bus endpoints, and optionally add fail-safe bias resistors (e.g., 560-680 Ohm pull-up on A to VCC and pull-down on B to GND)."
+  ],
+  "pcb_guidelines": [
+    "Route A and B as a tightly coupled 120 Ohm differential pair with minimal stub length.",
+    "Place TVS ESD/surge protection diodes on A and B close to the bus connector."
+  ]
+}
