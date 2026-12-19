@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-12-19
+
+### Added
+- **Component DB & Builtin Footprint Library (`data/components/`, `data/footprints/`, `component_db.py`, `pcb_adapter.py`):** Promoted 14 human-reviewed components from `sandbox/` (`28` total) and 7 custom/patched `.kicad_mod` footprints (including `USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal` with `>= 0.325 mm` NPTH hole clearance); wired `get_builtin_footprints_dir()` with `local > data/footprints > KiCad` precedence.
+- **Unanchored `side_overrides` & DB `.kicad_sym` Fallback (`constraints.py`, `pipeline2.py`, `annealer.py`, `sch_compiler.py`):** Added `side_overrides` (supporting `top`/`bottom`/`F.Cu`/`B.Cu` without locking XY coordinates) and automatic local `.kicad_sym` generation from `data/components/` when stock KiCad libraries lack a cataloged symbol.
+
+### Changed
+- **EMC Decoupling Weight & Read-Only 3D Review (`annealer.py`, `pcb_3d_review_skill.md.tmpl`, `agent_instructions.md.tmpl`):** Strengthened decoupling-capacitor proximity penalty in both `_evaluate` and `_IncrementalEvaluator`; made `pcb-3d-review` strictly read-only with explicit 3-option user sign-off; updated `docs/prompt-examples.md` and `docs/assets/` with benchmark PC specs, run times, 3D renders, and observed findings across Levels 1–10.
+
+### Fixed
+- **`.kicad_pro` `Default` Netclass Sync & Empty Courtyards (`pcb_adapter.py`, `annealer.py`):** Initialized `net_settings.classes[0]` (`Default`) when absent so `jlcpcb`/`jlcpcb-hdi` clearances are enforced by KiCad DRC; guarded `GetCourtyard()` against empty `BBox()` on `MH*` mounting holes and excluded synthetic `MH*` from self-overlap; fixed `_3DMODELS_DIR` and `F.Fab`-based `.wrl` 3D proxy centering.
+- **Schematic, DFM & Schema Fixes (`sch_layout.py`, `pcb_adapter.py`, `group_rules.py`, `constraints.py`):** Eliminated horizontal signal stub crossings on top/bottom pins (`PHY_VDDCR`), added silkscreen text-vs-text and text-vs-edge avoidance in `polish_board_dfm`, allowed negative `power_rails` (`nominal_v != 0`), tokenized `i2c_pullup` (`QSPI_SCLK`), normalized `AnchorPlacement.side` (`F.Cu`/`B.Cu`), and removed `_ThermalVias` from JLCPCB-targeted DB components.
+
 ## [0.1.14] - 2026-12-18
 
 ### Added
