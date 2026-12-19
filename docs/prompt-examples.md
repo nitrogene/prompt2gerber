@@ -47,6 +47,10 @@ a single WS2812B RGB LED, a 100 nF decoupling capacitor, and pin headers for 5V,
 - **3D Visual Review (`pcb-3d-review`):** `J1` header inside `Edge.Cuts`, all 5 parts on `F.Cu`, no 3D collisions; minor silkscreen clipping/overlap (`J1`/`D1` at board edges, `C1`/`TP_GND`)
 - **Observed Bugs / Feedback:** `anchors.J1.side: "F.Cu"` initially failed schema validation (subsequently aliased to `"top"`/`"bottom"` in `constraints.py`); silkscreen auto-placement still clips near board edges; `out_of_bounds=1` metric mismatches `DRC=0`.
 
+| Top View | Bottom View |
+| :---: | :---: |
+| ![LedBreakout 3D Top](assets/ledbreakout-3d.png) | ![LedBreakout 3D Bottom](assets/ledbreakout-3d-bottom.png) |
+
 ---
 
 ## Level 2 — ClimaStick: 2-Layer I2C Sensor Breakout (**Verified**)
@@ -106,6 +110,10 @@ Anchor the screw terminals on one edge.
 - **3D Visual Review (`pcb-3d-review`):** `J1`/`J2` (bottom) and `J3` (top) face outward, M3 holes clear, no 3D height collisions; `D1` silkscreen close to `TP_5V`/`U2`
 - **Observed Bugs / Feedback:** `drv8871dda.json` referenced `_ThermalVias` (`0.20 mm` drills failing JLCPCB `0.30 mm` min drill — subsequently fixed in `data/components/drv8871dda.json`); grey `.wrl` 3D proxies overlapped official KiCad models due to `_3DMODELS_DIR` resolving to `data/` (subsequently fixed in `pcb_adapter.py`).
 
+| Top View | Bottom View |
+| :---: | :---: |
+| ![MotorDriver 3D Top](assets/motordriver-3d.png) | ![MotorDriver 3D Bottom](assets/motordriver-3d-bottom.png) |
+
 ---
 
 ## Level 4 — RP2040Board: 4-Layer RP2040 USB Microcontroller (Observed)
@@ -137,6 +145,10 @@ Keep the USB differential pair as short as possible.
 - **Routing & EMC:** `100% routed` (`18` passes, `23.4 s` FastRoute, `65.8 s` PCB + `19.3 s` sch/ERC), `HPWL=356.66 mm`, `17` GND stitching vias, `max_decoupling=28.61 nH / 34.76 mm` (`C10->U1`)
 - **3D Visual Review (`pcb-3d-review`):** `J1` USB-C flush on bottom edge facing outward, M2.5 holes clear, no 3D collisions; minor silkscreen overlaps (`TP_VBUS`/`C1`, `TP_GND`/`R7`, `SW1`/`C12`)
 - **Observed Bugs / Feedback:** Remaining 4 DRC errors are `hole_clearance` (`0.1944 mm` < `0.25 mm`) inside KiCad's stock `USB4105` footprint; exposed `Default` netclass case-sensitivity (`54` clearance errors, fixed), `QSPI_SCLK` `i2c_pullup` false-positive (fixed in `group_rules.py`), and `C10`/`C11` decoupling placed 27–35 mm from `U1`.
+
+| Top View | Bottom View |
+| :---: | :---: |
+| ![RP2040Board 3D Top](assets/rp2040board-3d.png) | ![RP2040Board 3D Bottom](assets/rp2040board-3d-bottom.png) |
 
 ---
 
@@ -203,6 +215,10 @@ sticking out of the board edge, with a keep-out zone around the antenna.
 - **3D Visual Review (`pcb-3d-review`):** `J_ANT` SMA points outward on right edge, `BT1` clean on `B.Cu`, M2.5 holes clear; caught `J_PROTO` placed on `F.Cu` instead of `B.Cu` (unanchored `side` constraint gap) and `F.SilkS` edge/pad overlaps
 - **Observed Bugs / Feedback:** `43` DRC clearance violations (`0.168–0.184 mm` vs `0.200 mm`) caused by uninitialized `Default` netclass in `.kicad_pro` (subsequently fixed in `pcb_adapter.py`); no `side: "bottom"` constraint exists for unanchored components (`J_PROTO`); asymmetric `SMA_Amphenol_132289_EdgeMount` courtyard pushed `U_RF` inward.
 
+| Top View | Bottom View |
+| :---: | :---: |
+| ![LoRaNode 3D Top](assets/loranode-3d.png) | ![LoRaNode 3D Bottom](assets/loranode-3d-bottom.png) |
+
 ---
 
 ## Level 7 — UsbAudio: Mixed-Signal USB Audio Interface (**Verified**)
@@ -236,6 +252,10 @@ and keep them away from digital return paths.
 - **Routing & EMC:** `100% routed` (`20` passes, `374.0 s` final FastRoute, `936.5 s` PCB + `20.1 s` sch/ERC), `HPWL=1483.30 mm`, `27` GND stitching vias, `max_smps_loop=12.75 nH`, `max_decoupling=37.49 nH / 45.86 mm` (`C_1V0_OUT->U_XMOS`)
 - **3D Visual Review (`pcb-3d-review`):** `J_USB` (left) faces outward, M3 holes clear, no 3D height collisions; **caught `J_HP` 3.5 mm jack oriented inward** at `270°` (should be `90°`) and dense central silkscreen overlaps
 - **Observed Bugs / Feedback:** `xu208-256-tq64.json` and `tpa6132a2rte.json` referenced `_ThermalVias` (`0.20 mm` drills, subsequently fixed in `data/components/`); `XMOS:XU208-256-TQ64` lacks a stock KiCad 10 symbol; negative charge-pump rail `-3.3 V` (`AMP_HPVSS`) is rejected by `power_rails`; `3D` check proved essential to catch `J_HP` inward rotation.
+
+| Top View | Bottom View |
+| :---: | :---: |
+| ![UsbAudio 3D Top](assets/usbaudio-3d.png) | ![UsbAudio 3D Bottom](assets/usbaudio-3d-bottom.png) |
 
 ---
 
@@ -310,6 +330,10 @@ and keep the RMII clock and bus traces shorter than 25 mm.
 - **3D Visual Review (`pcb-3d-review`):** M3 holes clear, no tall collisions; caught offset `.wrl` 3D proxy boxes on asymmetric-origin footprints (`J_CAN_PWR`, `J_RS485`, `J_ETH`, subsequently fixed in `pcb_adapter.py`) and crowded silkscreen
 - **Observed Bugs / Feedback:** `sch_compiler.py` routed a vertical `VCC_3V3` wire across `LAN8720A` pin 6 (`PHY_VDDCR`), causing 1 ERC warning; post-DRC reroute + mixed `0.20 mm` class clearances left `168` DRC clearance violations and `1` unrouted `GND` thermal pad on `U_PHY`; `build_report.json`/`md` are skipped on `pcb build` `drc_fail`.
 
+| Top View | Bottom View |
+| :---: | :---: |
+| ![IndustrialEth 3D Top](assets/industrialeth-3d.png) | ![IndustrialEth 3D Bottom](assets/industrialeth-3d-bottom.png) |
+
 ---
 
 ## Level 10 — BgaRfBenchmark: Beyond Current Limits: BGA + RF (6 Layers, Benchmark)
@@ -349,3 +373,7 @@ Use 6-layer stackup with dedicated GND and power planes and controlled 50-ohm si
 - **Routing & EMC (boundary hit):** `23 unrouted` (`604.0 s` FastRoute timeout on final attempt, `1610.1 s` FastRoute total, `1751.4 s` PCB + `15.9 s` sch/ERC), `29` GND stitching vias, `ESD in-line=PASS`, `max_smps_loop=12.19 nH`, `max_decoupling=40.76 nH / 50.28 mm` (`C_1V1_OUT->U_FPGA`), KiCad DRC `227` violations / `46` unconnected (exposed `Default` netclass `0.20 mm` sync bug, subsequently fixed in `pcb_adapter.py`)
 - **3D Visual Review (`pcb-3d-review`):** `J_USB` (bottom) and `U_ESP` antenna (top) point outward, M3 holes clear; caught oversized `U_ESP` 3D proxy slab (subsequently fixed in `pcb_adapter.py`), `J_ADC_IN` far from `U_ADC`, and dense passive silkscreen overlaps
 - **Observed Bugs / Feedback:** `.kicad_pro` lacked `net_settings.classes[0]` (`Default`), so KiCad DRC enforced `0.20 mm` instead of `jlcpcb-hdi`'s `0.09 mm` (subsequently fixed in `pcb_adapter.py`); `Custom_MixedSignal.kicad_sym` was missing alongside `data/footprints/`; `285`-ball BGA with `123` `GND` pads timed out at `604 s`/attempt leaving `23` unrouted items.
+
+| Top View | Bottom View |
+| :---: | :---: |
+| ![BgaRfBenchmark 3D Top](assets/bgarfbenchmark-3d.png) | ![BgaRfBenchmark 3D Bottom](assets/bgarfbenchmark-3d-bottom.png) |
