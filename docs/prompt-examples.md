@@ -4,22 +4,31 @@ When working with `prompt2gerber` (either via an IDE agent after `prompt2gerber 
 
 > **Tip:** You do **not** need to repeat the build workflow (`datasheet-extract`, `prompt2gerber pins`, `sch build`, `pcb build`) in your prompt; the generated workspace agent instructions (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `.cursor/rules/`) already enforce it. Replace `--agent antigravity` below with your preferred agent (`antigravity`, `claude`, `codex`, `copilot`, or `cursor`).
 
+## Benchmark Environment
+
+All observed metrics, timings, and 3D renders below were recorded on:
+
+- **CPU:** Intel Core i7-6700HQ (4 cores / 8 threads @ 2.60 GHz)
+- **RAM:** 32 GB (31.9 GB usable)
+- **OS:** Microsoft Windows 10 Pro (`10.0.19045`)
+- **Toolchain:** `prompt2gerber 0.1.14`, `KiCad 10.0.8`, `FastRoute v0.2.0`
+
 ## Difficulty Progression (Levels 1–10)
 
-The ladder below progresses from a 3-component 2-layer breakout to a 6-layer BGA + RF stress test. Examples marked **Verified** include measured build metrics and 3D renders from real runs; the remaining levels are progressive prompts and boundary benchmarks.
+The ladder below progresses from a 3-component 2-layer breakout to a 6-layer BGA + RF stress test. Examples marked **Verified** passed both ERC and DRC with 0 violations; **Observed** runs completed full pipeline execution and 3D inspection with documented findings.
 
-| Level | Example | Status | Layers | Nets (approx.) | Focus & Demonstrated Capabilities |
-| :---: | :--- | :---: | :---: | :---: | :--- |
-| 1 | [LedBreakout](#level-1--ledbreakout-minimal-led-breakout-verified) | **Verified** | 2 | 3 | End-to-end pipeline, trivial placement, fast turnaround (`0.3 s` route) |
-| 2 | [ClimaStick](#level-2--climastick-2-layer-i2c-sensor-breakout-verified) | **Verified** | 2 | 8 | Component selection, edge connector, fabricator profile (`1.0 s` route) |
-| 3 | [MotorDriver](#level-3--motordriver-2-layer-dc-motor-driver-verified) | **Verified** | 2 | 9 | High-current `1.5 mm` traces, thermal vias, logic/power separation (`2.5 s` route) |
-| 4 | [RP2040Board](#level-4--rp2040board-4-layer-rp2040-usb-microcontroller-observed) | Observed | 4 | 24 | QFN-56 fanout, USB 1.1 diff pair, crystal, 3.3V regulation (`23.4 s` route, 4 stock-FP `hole_clearance`) |
-| 5 | [OpenHVAC](#level-5--openhvac-variant-of-an-existing-open-hardware-pcb-observed) | Observed | 4 | 30 | Open-hardware mechanical reuse (`outline_polygon_mm`, anchors, `1 unrouted`) |
-| 6 | [LoRaNode](#level-6--loranode-battery-powered-lora-sensor-node-observed) | Observed | 4 | 25 | RF antenna keep-out, dual power rails, current-sense jumper (`27.7 s` route, DRC clearance) |
-| 7 | [UsbAudio](#level-7--usbaudio-mixed-signal-usb-audio-interface-verified) | **Verified** | 4 | 58 | Mixed-signal A/D separation, I2S routing, clock isolation (`374.0 s` route, 3D caught `J_HP` flip) |
-| 8 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer-observed) | Observed | 4 | 134 | Multi-IC parallel buses, HDMI TMDS, RP2040 bridge (`7 unrouted` / `1354 s`) |
-| 9 | [IndustrialEth](#level-9--industrialeth-4-layer-industrial-ethernet-observed) | Observed | 4 | 53 | Critical 50 MHz RMII clock, RJ45 magnetics, dual-buck 24V input (`1 unrouted` / `1225 s`) |
-| 10 | [BgaRfBenchmark](#level-10--bgarfbenchmark-beyond-current-limits-bga--rf-6-layers-benchmark) | Benchmark (Observed) | 6 | 61 | Boundary test: BGA (`csfBGA285`), `jlcpcb-hdi`, controlled impedance (`23 unrouted` / `1751 s`) |
+| Level | Example | Status | Layers | Nets | Run Time (`Sch + PCB`) | Focus & Demonstrated Capabilities |
+| :---: | :--- | :---: | :---: | :---: | :---: | :--- |
+| 1 | [LedBreakout](#level-1--ledbreakout-minimal-led-breakout-verified) | **Verified** | 2 | 3 | `16.9 s + 90.9 s` (`0.3 s` route) | End-to-end pipeline, trivial placement, fast turnaround |
+| 2 | [ClimaStick](#level-2--climastick-2-layer-i2c-sensor-breakout-verified) | **Verified** | 2 | 8 | `18.0 s + 25.1 s` (`1.0 s` route) | Component selection, edge connector, fabricator profile |
+| 3 | [MotorDriver](#level-3--motordriver-2-layer-dc-motor-driver-verified) | **Verified** | 2 | 9 | `25.5 s + 32.7 s` (`2.5 s` route) | High-current `1.5 mm` traces, thermal vias, logic/power separation |
+| 4 | [RP2040Board](#level-4--rp2040board-4-layer-rp2040-usb-microcontroller-observed) | Observed | 4 | 24 | `19.3 s + 65.8 s` (`23.4 s` route) | QFN-56 fanout, USB 1.1 diff pair, crystal, 3.3V regulation |
+| 5 | [OpenHVAC](#level-5--openhvac-variant-of-an-existing-open-hardware-pcb-observed) | Observed | 4 | 30 | `26.4 s + 328.6 s` (`109.4 s` route) | Open-hardware mechanical reuse (`outline_polygon_mm`, anchors) |
+| 6 | [LoRaNode](#level-6--loranode-battery-powered-lora-sensor-node-observed) | Observed | 4 | 25 | `20.3 s + 145.1 s` (`27.7 s` route) | RF antenna keep-out, dual power rails, current-sense jumper |
+| 7 | [UsbAudio](#level-7--usbaudio-mixed-signal-usb-audio-interface-verified) | **Verified** | 4 | 58 | `20.1 s + 936.5 s` (`374.0 s` route) | Mixed-signal A/D separation, I2S routing, clock isolation |
+| 8 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer-observed) | Observed | 4 | 134 | `18.5 s + 1354.3 s` (`831.9 s` route) | Multi-IC parallel buses, HDMI TMDS, RP2040 bridge |
+| 9 | [IndustrialEth](#level-9--industrialeth-4-layer-industrial-ethernet-observed) | Observed | 4 | 53 | `17.9 s + 1225.1 s` (`312.9 s` best route) | Critical 50 MHz RMII clock, RJ45 magnetics, dual-buck 24V input |
+| 10 | [BgaRfBenchmark](#level-10--bgarfbenchmark-beyond-current-limits-bga--rf-6-layers-benchmark) | Benchmark (Observed) | 6 | 61 | `15.9 s + 1751.4 s` (`604.0 s` timeout) | Boundary test: BGA (`csfBGA285`), `jlcpcb-hdi`, controlled impedance |
 
 ---
 
