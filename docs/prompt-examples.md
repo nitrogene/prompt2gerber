@@ -25,7 +25,8 @@ The ladder below progresses from a 3-component 2-layer breakout to a 6-layer BGA
 | 4 | [RP2040Board](#level-4--rp2040board-4-layer-rp2040-usb-microcontroller-verified) | **Verified** | 4 | 24 | `30.5 s + 126.2 s` (`71.5 s` route) | QFN-56 fanout, USB 1.1 diff pair, `USB4105` override (`0` DRC) |
 | 5 | [OpenHVAC](#level-5--openhvac-variant-of-an-existing-open-hardware-pcb-verified) | **Verified** | 4 | 34 | `25.2 s + 105.0 s` (`54.6 s` route) | Open-hardware mechanical reuse (`outline_polygon_mm`, `0` DRC) |
 | 6 | [LoRaNode](#level-6--loranode-battery-powered-lora-sensor-node-verified) | **Verified** | 4 | 25 | `18.2 s + 42.3 s` (`5.9 s` route) | RF antenna keep-out, `side_overrides` on `B.Cu`, current-sense (`0` DRC) |
-| 7 | [UsbAudio](#level-7--usbaudio-mixed-signal-usb-audio-interface-observed) | Observed | 4 | 46 | `18.6 s + 164.6 s` (`69.1 s` route) | Mixed-signal A/D, `-3.3V` rail, `XMOS` `.kicad_sym` fallback (`0` clearance DRC) |
+| 7-1 | [UsbAudio](#level-7-1--usbaudio-mixed-signal-usb-audio-interface-observed) | Observed | 4 | 46 | `18.6 s + 164.6 s` (`69.1 s` route) | Mixed-signal A/D, `-3.3V` rail, `XMOS` `.kicad_sym` fallback (`0` clearance DRC) |
+| 7-2 | [OBD2Scanner](#level-7-2--obd2scanner-4-layer-automotive-esp32-s3-obd-ii-scanner-planned) | Planned | 4 | — | `—` | Custom SAE J1962M 16-pin edge connector, 12V automotive front-end, `TPS54331` buck, CAN + K-Line, ESP32-S3 RF |
 | 8 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer-observed) | Observed | 4 | 134 | `21.0 s + 1182.6 s` (`1024.7 s` route) | Multi-IC parallel buses, HDMI TMDS, `100% routed` (`9` DRC) |
 | 9 | [IndustrialEth](#level-9--industrialeth-4-layer-industrial-ethernet-observed) | Observed | 4 | 54 | `19.2 s + 778.0 s` (`708.5 s` route) | 50 MHz RMII clock, RJ45 magnetics, `0` ERC warnings (`1` unrouted) |
 | 10 | [BgaRfBenchmark](#level-10--bgarfbenchmark-beyond-current-limits-bga--rf-6-layers-benchmark) | Benchmark (Observed) | 6 | 57 | `20.0 s + 1533.3 s` (`1385.8 s` route) | Boundary test: BGA (`csfBGA285`), `jlcpcb-hdi`, clean 3D (`1` unrouted) |
@@ -230,7 +231,7 @@ sticking out of the board edge, with a keep-out zone around the antenna.
 
 ---
 
-## Level 7 — UsbAudio: Mixed-Signal USB Audio Interface (Observed)
+## Level 7-1 — UsbAudio: Mixed-Signal USB Audio Interface (Observed)
 
 Demonstrates mixed-signal placement/routing intentions (analog audio, I2S, USB data, separated clocks). *Known limit:* analog isolation and return-path intentions are routing/placement conventions — no SPICE or SI simulation is performed.
 
@@ -265,6 +266,50 @@ and keep them away from digital return paths.
 | Top View | Bottom View |
 | :---: | :---: |
 | ![UsbAudio 3D Top](assets/usbaudio-3d.png) | ![UsbAudio 3D Bottom](assets/usbaudio-3d-bottom.png) |
+
+---
+
+## Level 7-2 — OBD2Scanner: 4-Layer Automotive ESP32-S3 OBD-II Scanner (Planned)
+
+Demonstrates an automotive 12V mixed-protocol board with a custom right-angle 16-pin SAE J1962M edge connector, load-dump/reverse-polarity protection, switching + LDO dual-stage power, differential CAN + 12V K-Line transceivers, testbench jumpers/headers, and 2.4 GHz RF keepout.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init OBD2Scanner --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design a 4-layer ESP32-S3 automotive OBD-II diagnostic scanner and ECU-testbench PCB
+(12V passenger vehicles only, JLCPCB JLC04161H-3313 stackup: F.Cu / In1.Cu solid GND / In2.Cu power+signals / B.Cu,
+90.0 x 45.0 mm with four corner M3 mounting holes) achieving signal integrity equal to or better than the reference design.
+
+Replace the 5-pin JST harness with a right-angle 90-degree PCB-edge SAE J1962M 16-pin male OBD-II connector
+(J1, edge_flush on one short edge, custom footprint in libs/footprints/ with 2x8 4.0 mm pitch THT pins + mounting pegs):
+- Pin 4 (Chassis GND) & Pin 5 (Signal GND) -> GND
+- Pin 6 -> CANH, Pin 14 -> CANL
+- Pin 7 -> K_LINE, Pin 16 -> +12V_BATT
+
+Include the full feature set, headers, jumpers, and principal components:
+- 12V automotive front-end: 1.1 A / 33 V PPTC fuse (F1, 1812L110/33MR), 16 V unidirectional TVS (D1, SMBJ16A),
+  and active low-loss reverse-polarity protection (AO3401A P-MOSFET Q1, 2N7002 N-MOSFET Q2, BZX84C12 Zener D3).
+- Dual power stages: 12V -> 5V 570 kHz buck converter using TPS54331DR (10 uH inductor L1, SS34 Schottky D2,
+  Type II loop compensation, UVLO ~8.0 V) followed by a 5V -> 3.3V low-noise LDO (LDL1117S33R U5) with ferrite-bead
+  filtering (BLM18PG121SN1D FB1) and tight high-di/dt buck switching loops.
+- USB-C debug & bench power: edge-flush USB-C receptacle (J2, TYPE-C-31-M-12) with 5.1 kOhm CC1/CC2 resistors,
+  22 Ohm USB D+/D- series resistors, PESD5V0S1BA ESD diodes (U6, U7) placed inline at the connector, and a 1 A
+  B5819W Schottky diode (D4) blocking 12V back-feeding.
+- MCU & RF: ESP32-S3-WROOM-1-N16R2 (U1) placed edge-flush with a full all-layer copper/via/component keepout under
+  the PCB antenna, status LED (LED1), tactile BOOT/RESET circuit (SW1), and battery-voltage ADC divider (VBAT_SENSE).
+- CAN bus (ISO 11898-2 / 1 Mbps): TJA1051T/3/1J transceiver (U2, 3.3V VIO) with NUP2105LT1G CAN TVS (U8),
+  length-matched 90-120 Ohm CANH/CANL differential pair routed cleanly over the continuous In1.Cu GND reference plane,
+  and a switchable 120 Ohm termination jumper (JP1, 1x2 2.54 mm header).
+- K-Line (ISO 9141-2 / KWP2000): E-L9637D013TR transceiver (U3) with SMF24A TVS (D5), BAV199 clamping (D6),
+  and a switchable 500 Ohm tester pull-up jumper (JP2, 1x2 2.54 mm header).
+- Testbench & bring-up: 1x2 lab +12V bench-supply header (H3), two 1x3 2.54 mm logic-analyzer/UART/CAN headers
+  (H1, H2), and silkscreen test points on +12V_PROT, +5V, 3.3V, VBUS_5V, CANH, CANL, K_LINE, VBAT_SENSE,
+  PH_BUCK, COMP_BUCK, and GND.
+```
 
 ---
 
