@@ -1,42 +1,16 @@
-# Backlog (TODO)
+# TODO
 
 See [README.md](README.md) for current capabilities and [CHANGELOG.md](CHANGELOG.md) for release history.
 
-## Pipeline 2 (Schematic → PCB) & FastRoute Enhancements
+## Bugs to Fix
 
-- [x] **Targeted placement ↔ routing retry loop (`--diagnose`):** Use FastRoute `diagnose` / `unrouted_details` in `pipeline2.py` to selectively expand escape margins or relax spacing only around congested components/unrouted nets instead of uniformly inflating `routing_margin` across the entire board.
-- [x] **FastRoute native SMD fanout (`--router.fanout.enabled=true`):** Enable FastRoute's built-in SMD fanout stage (at least on boards with fine-pitch QFN/BGA packages) before inventing a custom Python pre-fanout.
-- [x] **Stackup-aware 3D length matching (`--layer-heights`):** Pass fabricator stackup layer heights from `fabricators.py` to FastRoute `--layer-heights` on 4+ layer boards so via vertical lengths are included in `--pairs` and `--tune`.
-- [x] **Parallel FastRoute optimizer (`--optimizer-mode=parallel`):** Enable FastRoute's parallel post-routing optimizer in `FastRouteRunner` for faster convergence (especially with `--thorough`).
-- [x] **Deterministic pre-fanout for GND & fine-pitch packages:** Add short fanout stubs and locked vias to ground/power planes for `GND` pads and fine-pitch QFNs/connectors before DSN export so FastRoute starts with clear routing channels.
-- [x] **Congestion-aware & double-sided placement (`annealer.py`):** Add coarse-grid ratsnest congestion estimation and bus/differential-pair crossing penalties to the simulated annealing score, and allow unconstrained passives (e.g., decoupling caps) to flip to `B.Cu` on dense/multi-layer boards.
-- [x] **Richer Specctra DSN rule patching (`dsn_patcher.py`):** Support per-`net_class` via sizes and layer-restriction rules in DSN patching (e.g., keeping high-speed/RF nets on layers adjacent to reference planes).
-- [x] **Multi-candidate selection via `.ses` metrology (`analyze_ses_file`):** Covered by default FastRoute `multi_start=4` + `--optimizer-mode=parallel` (and `.ses` metrology reporting in `pipeline2.py`).
-- [x] **Automatic post-DRC repair loop:** When `kicad-cli pcb drc` reports residual violations after `import_ses` + `add_stitching_vias`, automatically filter conflicting stitching vias and switch starved internal zones to full thermal connection.
-- [x] **Targeted post-DRC FastRoute re-route pass:** Trigger a targeted FastRoute re-route pass when residual DRC violations remain after stitching-via and zone repair.
+_No open bugs tracked._
+
+## New Features
+
+_No planned features queued._
 
 ## Backlog
 
 - [ ] Optional GitHub PR contribution workflow for approved components & custom footprints/3D models (`prompt2gerber components contribute <file.json>` / `approve --pr` via `gh` CLI), including missing `.kicad_mod` / `.step` assets from `libs/footprints/` into `data/footprints/`, with official KiCad footprints taking precedence and marking superseded community footprints `deprecated`.
 - [ ] Optional 3D enclosure generation (`--enclosure` on `pcb build` / `build` or `prompt2gerber enclosure build .`) producing parametric OpenSCAD (`.scad`) + `.stl` shells under `fab/enclosure/` from `board.outline_polygon_mm` / dimensions, `mounting_holes` standoffs, and edge-mounted `anchors` cutouts.
-- [x] **Conditional FastRoute `GND` class skipping (`--router.autorouter.ignore_net_classes`):** Skip routing `GND` only on 4+ layer boards with a dedicated internal `GND` plane (avoid on 2-layer boards where split ground islands can occur).
-- [x] **Controlled fallback neck-down (`--router.neck_width_um`):** On a retry after `unrouted > 0`, allow bounded neck-down down to `profile.min_track_width_mm` for failing connections while keeping `--no-neckdown-classes` intact.
-- [x] **Incremental session seeding (`--initial-session`):** Reuse a previous `.ses` checkpoint when placement is locked across routing passes (`run_pipeline2` / `pcb build --initial-session` and post-DRC re-route).
-- [x] **Curated PCB Design Knowledge Base (Docs First):** Build `data/knowledge/` with per-topic folders (`rules/`, `stackup/`, `bga-fanout/`, `power/`, `si-emc/`, `dfm-assembly/`, `interfaces-esd/`, `calibration/`), numbered rules (`rules-001`, `power-001`, etc.) in each `<topic>/README.md`, and `sources.md` mapping rules to URLs and standards/revisions from [WindyPro-rourou/pcb-design/references](https://github.com/WindyPro-rourou/pcb-design/tree/main/references), [szymontex/codeyourpcb/docs/pcb-knowledge](https://github.com/szymontex/codeyourpcb/tree/main/docs/pcb-knowledge), and [Averyy/pcbparts-mcp/data/design-rules](https://github.com/Averyy/pcbparts-mcp/tree/main/data/design-rules).
-- [x] **Machine-Readable Knowledge Base (`design-rules.json` + `kb` CLI):** Extract numeric thresholds from `data/knowledge/` into `data/knowledge/rules/design-rules.json`, package `data/knowledge/` in `pyproject.toml`, expose `prompt2gerber kb` (+ `kb_search`/`kb_show` MCP tools), and wire thresholds and `rule_id` traceability into `migration_audit.py`, `group_rules.py`, and EDA engines.
-- [x] **6+ layer Gerber export, `kicad-python` doctor check & UTF-8 subprocesses (review001 I6):** Dynamic copper layer list for `layers >= 6` in `export_gerbers_and_previews()`, `pcbnew` import check in `run_doctor()`, and explicit `encoding="utf-8", errors="replace"` across KiCad `subprocess.run` calls.
-- [x] **Clean up unused manifest/constraint fields & doc claims (review001 I1):** `emc_physics.py` and `separation_rules` are wired, obsolete `placement_constraints` / `cem_target` / `padstack_overrides` schema fields and unimplemented `dfm` claims in `README.md` are removed (`manifest.rigid_groups` remains tracked below).
-- [x] **CI/Release E2E & `__init__.py` version gate (review001 I7):** Add `__version__` verification for `src/prompt2gerber/__init__.py` in `.github/workflows/release.yml`, and add an optional/scheduled Linux CI job installing KiCad + FastRoute for an unmocked `smoke` / minimal `build` check.
-- [x] **EMC placement & post-routing baseline (`emc_placer_architecture`):** Pad-to-pad & weighted HPWL (`high_speed_nets`), `decoupling` (`power-001`/`power-003`), inductor `magnetic_field_coupling`, `separation_rules` (`electric_field_coupling`), `si-005` GND return vias, and post-routing `emc_metrics` in `build_report`.
-- [x] **Incremental $\Delta$-cost annealing (`annealer.py`):** Recompute only moved-component overlaps and incident nets per step to speed up pad-to-pad HPWL on large boards.
-- [x] **Exact polyline EMC metrology & IPC-2221 power widths:** Upgrade `compute_post_routing_emc_metrics()` to use exact `routed_tracks` / `dsn_metrics` lengths & via counts, and auto-size `power_rails` trace widths from `power-006` / IPC-2221 tables.
-- [x] **Domain partitioning, bus-crossing & DFM polish:** Wire `manifest.rigid_groups` and functional-block domain separation + bus/diff-pair crossing penalties in `annealer.py`, and add KiCad teardrops + silkscreen-vs-pad/via collision cleanup in `pcb_adapter.py`.
-- [x] **Parallel multi-seed placement portfolio (`place_board_portfolio`):** Run 2–4 seeds in parallel and select the best `(overlaps, oob, cost, hpwl)` candidate in `annealer.py` / `pipeline2.py`.
-- [x] **Supervised subagent E2E testing in `sandbox/`:** Run an autonomous subagent (`invoke_subagent`) executing real `prompt2gerber --init`, `sch build`, and `pcb build` workflows on `docs/prompt-examples.md` TODO boards (e.g., Level 6 `LoRaNode`, Level 9 `IndustrialEth`) and feed friction points, `emc_metrics`, and `stage_timings_sec` back into `prompt2gerber`.
-- [x] **Sync `min_hole_clearance` in `.kicad_pro` (`pcb_adapter.py`):** Set `rules["min_hole_clearance"]` / `min_hole_to_hole` from `FabricatorProfile` (`0.12 / 0.15 mm` for `jlcpcb-hdi`, `0.20 / 0.20 mm` otherwise) and auto-strip `_ThermalVias` when `min_via_drill_mm >= 0.30`.
-- [x] **Asymmetric footprint bounds in `annealer.py` & `pcb_adapter.py`:** Replace symmetric `2 * max(|x0|, |x1|)` half-extents with asymmetric `(x0, y0, x1, y1)` offsets around footprint origin so pin-1-origin footprints (`MKDS`, `JST_XH`, `Bulgin_CR123A`, `SW868`) don't double their courtyard.
-- [x] **Complete `data/components/` pinouts & KiCad 10 compatibility:** Add the 46 dedicated power/GND/JTAG/sysCONFIG pins to `lfe5u-25f-6tn144c.json` and update `tps54331dr.json` symbol compatibility for KiCad 10.
-- [x] **Guard inner-layer-only `net_classes` on SMD pads (`dsn_patcher.py` / `migration_audit.py`):** Warn in `migration_audit.py` and auto-include `F.Cu` in `dsn_patcher.py` when a `net_class` restricts layers to inner layers only (`UsbAudio` `ANALOG_AUDIO`).
-- [x] **Stitcher clearance scaling (`stitcher.py`):** Scale stitching via `pad_clearance_mm` / `trace_clearance_mm` from `constraints.net_classes` max `clearance_mm`.
-- [x] **Post-DRC stitcher/reroute hardening (`pipeline2.py`):** Prevent isolated `GND` stitch vias and `NC` pad stub shorts (`U_REG_2V5.4`) during targeted post-DRC reroutes.
-- [x] **Placer `near` hint enforcement (`annealer.py` / `pipeline2.py`):** Honor `netlist.components[ref].constraints.near` so shared-rail decoupling caps (`ClimaStick` `C2`/`C3`) stay with their intended IC.
