@@ -18,6 +18,7 @@ from prompt2gerber.cli.common import (
     resolve_build_preset,
 )
 from prompt2gerber.cli.components import components_app
+from prompt2gerber.cli.enclosure import enclosure_app
 from prompt2gerber.cli.kb import kb_app
 from prompt2gerber.cli.kicad_tools import register_kicad_commands
 from prompt2gerber.cli.pcb import pcb_app
@@ -49,6 +50,7 @@ app = typer.Typer(
 app.add_typer(cache_app, name="cache")
 app.add_typer(components_app, name="components")
 app.add_typer(pcb_app, name="pcb")
+app.add_typer(enclosure_app, name="enclosure")
 app.add_typer(sch_app, name="sch")
 app.add_typer(analog_app, name="analog")
 app.add_typer(kb_app, name="kb")

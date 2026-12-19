@@ -13,7 +13,7 @@ See [README.md](README.md) for current capabilities and [CHANGELOG.md](CHANGELOG
 
 ## New Features
 
-- [ ] **3D enclosure generation & interactive 3D fit viewer (`--enclosure` / `enclosure build` / `enclosure ui`):** Generate parametric OpenSCAD (`.scad`) + `.stl` / `.step` enclosure shells under `fab/enclosure/` from `board.outline_polygon_mm` / dimensions, `mounting_holes` standoffs, and edge-mounted `anchors` cutouts, paired with an interactive local web UI (like `pcb_ui`, e.g. Three.js) displaying both the 3D PCB and enclosure with a **compact / exploded view** toggle to verify mechanical fit and connector/hole alignment.
+- [x] **3D enclosure generation & interactive 3D fit viewer (`--enclosure` / `enclosure build` / `enclosure ui`):** Generate parametric OpenSCAD (`.scad`) + `.stl` / `.step` enclosure shells under `fab/enclosure/` from `board.outline_polygon_mm` / dimensions, `mounting_holes` standoffs, and edge-mounted `anchors` cutouts, paired with an interactive local web UI (like `pcb_ui`, e.g. Three.js) displaying both the 3D PCB and enclosure with a **compact / exploded view** toggle to verify mechanical fit and connector/hole alignment.
 
 ## Backlog
 

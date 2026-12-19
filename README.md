@@ -3,7 +3,7 @@
 [![CI](https://github.com/nitrogene/prompt2gerber/actions/workflows/ci.yml/badge.svg)](https://github.com/nitrogene/prompt2gerber/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/nitrogene/prompt2gerber/graph/badge.svg)](https://codecov.io/gh/nitrogene/prompt2gerber)
 
-[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.13+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![uv](https://img.shields.io/badge/Packaging-uv%20tool-DE5FE9?style=for-the-badge&logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
 [![EDA: KiCad Headless](https://img.shields.io/badge/EDA-KiCad%20Headless-314CB0?style=for-the-badge&logo=kicad&logoColor=white)](https://www.kicad.org/)
 [![Router: FastRoute](https://img.shields.io/badge/Router-FastRoute%20CLI-0E7C7B?style=for-the-badge)](https://github.com/parisxmas/fastroute)
@@ -40,14 +40,15 @@ prompt2gerber --init NewPCB --agent antigravity
 ## Key Capabilities
 
 * **Multi-Agent Workspace Scaffolder (`--init`, `--update`):** Generates standalone KiCad PCB workspaces with agent adapters (`antigravity`, `claude`, `copilot`, `mistral`, `codex`, `cursor`, `windsurf`), `datasheet-extract`, `review`, and `pcb-3d-review` skills, and local MCP configs. `--update` refreshes agent tooling without touching design contracts.
-* **Component Discovery & Datasheet DB:** Lazy-cached KiCad library index (`search`), O(N) pinout extraction (`pins`), and human-reviewed complex component definitions (`data/components/`, `components sync/datasheet/validate/approve`).
+* **Component Discovery & Family-Organized DB:** Fast single-file `catalog.json` index (`search`, MCP `kicad_search`) covering **101 extracted components** (`Verified` / `IA Extracted`) across 10 family folders under `data/components/<family>/` plus `To Do` candidates from a 500-part DIY catalog (`data/components/README.md`), O(N) pinout extraction (`pins`, including workspace `libs/symbols/`), and `components sync/datasheet/validate/approve`.
 * **Pipeline 1 — Schematic & ERC (`sch build`, `sch generate`):** Component-group rules (`group_rules.py`), TPS54331 buck compensation sizing (`analog buck`), hierarchical block-per-page `.kicad_sch` layout (`SKiDL`), `kicad-cli sch erc`, and an LLM self-repair loop (`<= 3` retries) syncing `board_hints` to `constraints.json`.
 * **Pipeline 2 — Placement, Routing & Fabrication (`pcb build`, `build`, `generate`):**
   * Fabricator profiles (`--fab jlcpcb|jlcpcb-hdi|pcbway|oshpark`) enforcing manufacturer track/clearance/via/edge rules, plus automatic NPTH mounting-hole drilling from `board.mounting_holes`.
   * Collision-free simulated annealing placer (`annealer.py`, `emc_physics.py`) supporting double-sided placement and custom `outline_polygon_mm` board shapes.
   * Native `FastRoute` autorouting with differential pairs (`.pairs`), length matching (`.tune`), incremental `--initial-session` seeding, adaptive `--max-time`, and per-stage `stage_timings_sec` profiling.
-  * Interactive macro PCB layout UI (`pcb ui`) to visually adjust board dimensions, mounting holes, and edge-connector orientation before routing, plus minimalist `.wrl` 3D fallback models when footprints lack `.step`/`.wrl` files.
-  * SES metrology, GND stitching vias, `kicad-cli pcb drc`, Gerber RS-274X + Excellon drills, Pick-and-Place CPL, BOM CSV, 3D STEP, SVG previews, multi-angle 3D PNG renders (`pcb render`), local region/DRC inspection (`pcb inspect`), `build_report.md`, and hardware `bringup.md` checklist.
+  * Interactive macro PCB layout UI (`pcb ui`) to visually adjust board dimensions, mounting holes, and edge-connector orientation before routing, plus multi-part VRML 2.0 fallback 3D models (`OBD-II/J1962`, `3.5 mm Jack`, `USB-C`, `RJ45`, switches, inductors, connectors, ICs) when footprints lack `.step`/`.wrl` files.
+  * Optional parametric 3D enclosure generation (`enclosure build`, `pcb build --enclosure`) producing manufacturer-ready `enclosure_bottom.stl` / `enclosure_top.stl`, editable `enclosure.scad`, and `pcb_preview.glb` under `fab/enclosure/`, plus an interactive Three.js fit viewer (`enclosure ui`) with **Compact ↔ Exploded** toggle, shell opacity slider, and automatic shutdown on tab close.
+  * SES metrology, GND stitching vias, `kicad-cli pcb drc`, Gerber RS-274X + Excellon drills, Pick-and-Place CPL, BOM CSV, 3D STEP, SVG previews, multi-angle 3D PNG renders (`pcb render`), local region/DRC inspection (`pcb inspect`), `fab/reports/build_report.md` (always written even on DRC fail), and hardware `docs/bringup.md` checklist.
 * **Curated PCB Knowledge Base (`prompt2gerber kb`, `data/knowledge/`):** Packaged, source-traceable PCB design rules (`rules`, `stackup`, `bga-fanout`, `power`, `si-emc`, `dfm-assembly`, `interfaces-esd`, `calibration`) and machine-readable `design-rules.json` wired into EDA engines, `kb list/show/search`, and MCP.
 * **Local MCP Server (`prompt2gerber mcp`, `mcp install`):** Zero-dependency JSON-RPC 2.0 stdio server exposing `search`, `pins`, `sch_build`, `pcb_build`, `build`, `pcb_inspect`, `kb_search`, and `kb_show`.
 
@@ -103,12 +104,14 @@ prompt2gerber/
 │   ├── mcp_server.py            # Local JSON-RPC 2.0 stdio MCP server (`prompt2gerber mcp`)
 │   ├── pcb_inspect.py           # Turnkey local PCB region & DRC inspector (`pcb inspect`)
 │   ├── pcb_ui.py                # Local interactive macro PCB layout web/SVG UI (`pcb ui`)
+│   ├── enclosure_ui.py          # Local Three.js 3D PCB + enclosure fit viewer (`enclosure ui`)
 │   ├── schemas/                 # Pydantic models & JSON schemas (netlist, constraints, manifest)
-│   ├── engines/                 # Pure algorithmic engines ported from OBD2 (placer, emc, dsn, fanout, stitcher)
+│   ├── engines/                 # Pure algorithmic engines ported from OBD2 (placer, emc, dsn, fanout, stitcher, enclosure)
 │   ├── kicad/                   # Isolated KiCad CLI / file adapter (replaces EasyEDA bridge)
 │   └── templates/               # Packaged PCB workspace & agent templates (--init --agent)
 ├── data/
-│   ├── components/              # Human-reviewed JSON database of complex components
+│   ├── components/              # Family-organized component DB (`<family>/`, `catalog.json`, `README.md`)
+│   ├── footprints/              # Builtin custom/patched `.kicad_mod` overrides
 │   └── knowledge/               # Curated PCB design rules, design-rules.json, and sources.md
 └── tests/                       # Unit and integration tests
 ```

@@ -1678,6 +1678,32 @@ def export_assembly_and_step(
     return out_cpl, bom_csv, out_step
 
 
+def export_pcb_glb(pcb_path: Path, glb_path: Path) -> Path | None:
+    """Export full 3D PCB (copper, mask, silk, 3D models) to binary glTF `.glb` via `kicad-cli`."""
+    kicad_cli, _, _ = _require_kicad_tools()
+    pcb_file = Path(pcb_path).resolve()
+    out_glb = Path(glb_path).resolve()
+    out_glb.parent.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.run(
+        [
+            str(kicad_cli),
+            "pcb",
+            "export",
+            "glb",
+            "--force",
+            "--output",
+            str(out_glb),
+            str(pcb_file),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    return out_glb if proc.returncode == 0 and out_glb.is_file() else None
+
+
 def render_3d_views(
     pcb_path: Path,
     reports_dir: Path,

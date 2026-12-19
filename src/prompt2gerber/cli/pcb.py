@@ -63,6 +63,13 @@ def pcb_build(
             help="Seed FastRoute from a previous .ses checkpoint when placement is unchanged.",
         ),
     ] = None,
+    enclosure: Annotated[
+        bool,
+        typer.Option(
+            "--enclosure",
+            help="Also generate 3D enclosure shells (.scad/.stl/.glb) under fab/enclosure/.",
+        ),
+    ] = False,
 ) -> None:
     """Run Pipeline 2 (netlist + constraints -> placement -> autorouter -> DRC -> Gerbers)."""
     import prompt2gerber.cli as cli_pkg
@@ -200,6 +207,21 @@ def pcb_build(
         typer.echo(f"3D Renders: {names} (in fab/reports/)")
         typer.echo(
             "Tip       : Inspect the 3D renders (or run skill pcb-3d-review) before fabrication."
+        )
+
+    if enclosure:
+        from prompt2gerber.engines.enclosure import build_enclosure
+        from prompt2gerber.kicad.pcb_adapter import export_pcb_glb, extract_board_geometry
+        from prompt2gerber.schemas import BoardConstraints
+
+        bc = BoardConstraints.model_validate_json(
+            (workspace / "constraints.json").read_text(encoding="utf-8")
+        )
+        enc_res = build_enclosure(workspace, bc, extract_board_geometry(res.pcb_file))
+        export_pcb_glb(res.pcb_file, enc_res.enclosure_dir / "pcb_preview.glb")
+        typer.echo(
+            f"Enclosure : {enc_res.bottom_stl.name}, {enc_res.top_stl.name}, {enc_res.scad_file.name} "
+            "(view with: prompt2gerber enclosure ui .)"
         )
 
     if not res.drc.ok:

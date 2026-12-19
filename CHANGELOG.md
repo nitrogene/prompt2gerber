@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
+### Added
+- **Parametric 3D Enclosure Generator & Interactive 3D Fit Viewer (`engines/enclosure.py`, `enclosure_ui.py`, `cli/enclosure.py`, `cli/pcb.py`):** Added `prompt2gerber enclosure build` (and `pcb build --enclosure`) emitting manufacturer-ready `enclosure_bottom.stl` / `enclosure_top.stl`, editable `enclosure.scad`, and `pcb_preview.glb` (via `kicad-cli pcb export glb`) with corner mounting standoffs and `edge_flush` connector cutouts. Added `prompt2gerber enclosure ui` Three.js viewer with **Compact ↔ Exploded** toggle, shell opacity slider, camera presets, and automatic server shutdown when the browser tab closes.
+- **Family-Organized Component DB & 500-Part Catalog Index (`data/components/`, `component_db.py`, `cli/kicad_tools.py`, `mcp_server.py`, `.agents/skills/component-catalog/`):** Organized `data/components/` into 10 family folders with `catalog.json` powering single-read `search` / `kicad_search` (surfacing `Verified`, `IA Extracted`, and `To Do` entries) and auto-generated `data/components/README.md`. Expanded extracted parts to **101** (`28 Verified`, `73 IA Extracted`) and added 4 custom footprints (`ESP32-S3-MINI-1`, `ESP32-C3-MINI-1`, `Bosch_LGA-10_2x2mm_P0.5mm`, `ROHM_WSOF6_1.6x3.0mm_P0.5mm`).
+- **Multi-Part VRML 2.0 Fallback 3D Models & `ESP32-S3-WROOM-1` Override (`pcb_adapter.py`, `data/footprints/`):** Upgraded `_ensure_fallback_3d_model` (`# p2g-vrml-v2`) with recognizable multi-shape models (`J1962/OBD`, 3.5 mm audio jack, USB-C, RJ45, tactile switch, inductors, connectors, ICs). Added `data/footprints/RF_Module.pretty/ESP32-S3-WROOM-1.kicad_mod` with tight `19.5 × 26.7 mm` courtyard and JLCPCB-compliant `0.30 mm` EPAD thermal-via drills.
+- **Level 7-2 `OBD2Scanner` Benchmark Example (`docs/prompt-examples.md`, `docs/assets/`):** Split Level 7 into `7-1` (`UsbAudio`) and `7-2` (`OBD2Scanner`, 4-layer automotive ESP32-S3 with right-angle SAE J1962M 16-pin connector) with observed metrics and 3D renders.
+
+### Changed
+- **Documentation & Workspace Layout (`bringup.py`, `orchestrator.py`, `agent_instructions.md.tmpl`, `migration_audit.py`, `TODO.md`):** Moved `bringup.md` to `docs/bringup.md`; enforced root `README.md` maintenance and optional post-3D-review enclosure offer in `agent_instructions.md.tmpl`; added `missing_project_readme` and `inner_only_net_class_layers` checks in `migration_audit.py`; reorganized `TODO.md` into `Bugs to Fix`, `New Features`, and `Backlog`.
+- **Component Pinouts (`data/components/`):** Completed all 144 pins in `lfe5u-25f-6tn144c.json` (from Lattice `FPGA-SC-02033` v2.0) and added the 8 datasheet pins to `tps54331dr.json` for KiCad 10 fallback symbol generation.
+
+### Fixed
+- **Placer & KiCad Rotation Consistency (`geometry.py`, `pcb_adapter.py`, `annealer.py`):** Replaced doubled symmetric courtyard extents with unrotated asymmetric `courtyard_bounds_mm`; aligned `rotate_vector` and `pcb_adapter.py` with KiCad's Y-down CCW rotation convention (fixing `JP1`/`JP2` `overlaps=0` vs DRC `courtyards_overlap`); strengthened `rigid_groups` cohesion with cluster-local jumps; honored `netlist.components[ref].constraints.near` hints during decoupling grouping.
+- **DRC, FastRoute, Stitching & Local Libs (`pcb_adapter.py`, `pipeline2.py`, `dsn_patcher.py`, `stitcher.py`, `sch_compiler.py`, `indexer.py`, `cli/pcb.py`):** Synced `min_hole_clearance`/`min_hole_to_hole` from `FabricatorProfile`; auto-stripped `_ThermalVias` and clamped sub-minimum EPAD thermal-via drills; auto-prepended `F.Cu` for inner-only `net_classes`; scaled `stitcher.py` clearances from `net_classes`; hardened post-DRC stitcher/reroute against isolated `GND` vias and `unconnected-(...)` pseudo-nets; removed `runtime_dir=ws` from `reroute_runner` to reuse the centralized FastRoute cache; added project-local `sym-lib-table`/`fp-lib-table` generation, `libs/symbols/` lookup in `pins`, and flat `.kicad_mod` loading; emitted `fab/reports/build_report.md` and `docs/bringup.md` on `pcb build` even when DRC fails.
+
 ## [0.1.15] - 2026-12-19
 
 ### Added
