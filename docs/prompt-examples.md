@@ -286,7 +286,7 @@ Design a 4-layer ESP32-S3 automotive OBD-II diagnostic scanner and ECU-testbench
 (continuous In1.Cu ground reference under CAN/USB/RF, tight high-di/dt buck switching loops, inline ESD placement,
 and clean return paths).
 
-Replace the 5-pin JST harness with a right-angle 90-degree PCB-edge SAE J1962M 16-pin male OBD-II connector
+Use a right-angle 90-degree PCB-edge SAE J1962M 16-pin male OBD-II connector
 (J1, edge_flush on one short edge, custom footprint in libs/footprints/ with 2x8 4.0 mm pitch THT pins + mounting pegs):
 - Pin 4 (Chassis GND) & Pin 5 (Signal GND) -> GND
 - Pin 6 -> CANH, Pin 14 -> CANL
