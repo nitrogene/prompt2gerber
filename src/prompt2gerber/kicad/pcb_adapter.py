@@ -403,26 +403,37 @@ for fp in board.GetFootprints():
 
     cw_mm = 0.0
     ch_mm = 0.0
+    c_bounds = None
     try:
         cy_poly = fp.GetCourtyard(fp.GetLayer())
         cy_bb = cy_poly.BBox() if cy_poly.OutlineCount() > 0 else None
         if cy_bb is not None and cy_bb.GetWidth() > 0 and cy_bb.GetHeight() > 0:
-            # Annealer centers courtyard_w_mm/h_mm on the component origin; use the
-            # symmetric envelope around (cx, cy) so asymmetric connector courtyards
-            # never overlap neighboring components in KiCad DRC.
-            half_x = max(abs(pcbnew.ToMM(cy_bb.GetX()) - cx), abs(pcbnew.ToMM(cy_bb.GetRight()) - cx))
-            half_y = max(abs(pcbnew.ToMM(cy_bb.GetY()) - cy), abs(pcbnew.ToMM(cy_bb.GetBottom()) - cy))
-            raw_w = 2.0 * half_x
-            raw_h = 2.0 * half_y
-            if round(rot) % 180 == 90:
-                cw_mm, ch_mm = raw_h, raw_w
-            else:
-                cw_mm, ch_mm = raw_w, raw_h
+            # Unrotate courtyard corners back to rot=0 footprint frame so asymmetric
+            # pin-1-origin footprints (e.g. MKDS, JST_XH, SW868) keep exact bounds.
+            bx_min = pcbnew.ToMM(cy_bb.GetX()) - cx
+            by_min = pcbnew.ToMM(cy_bb.GetY()) - cy
+            bx_max = pcbnew.ToMM(cy_bb.GetRight()) - cx
+            by_max = pcbnew.ToMM(cy_bb.GetBottom()) - cy
+            uxs, uys = [], []
+            for corner_x, corner_y in (
+                (bx_min, by_min),
+                (bx_max, by_min),
+                (bx_max, by_max),
+                (bx_min, by_max),
+            ):
+                uxs.append(corner_x * cos_a - corner_y * sin_a)
+                uys.append(corner_x * sin_a + corner_y * cos_a)
+            ubx0, uby0, ubx1, uby1 = min(uxs), min(uys), max(uxs), max(uys)
+            c_bounds = [round(ubx0, 3), round(uby0, 3), round(ubx1, 3), round(uby1, 3)]
+            cw_mm = max(0.0, ubx1 - ubx0)
+            ch_mm = max(0.0, uby1 - uby0)
         elif not ref.startswith("MH") and pads_out:
             pxs = [p["dx_0_mm"] - p["width_mm"] / 2.0 for p in pads_out] + [p["dx_0_mm"] + p["width_mm"] / 2.0 for p in pads_out]
             pys = [p["dy_0_mm"] - p["height_mm"] / 2.0 for p in pads_out] + [p["dy_0_mm"] + p["height_mm"] / 2.0 for p in pads_out]
-            cw_mm = max(0.0, max(pxs) - min(pxs))
-            ch_mm = max(0.0, max(pys) - min(pys))
+            ubx0, uby0, ubx1, uby1 = min(pxs), min(pys), max(pxs), max(pys)
+            c_bounds = [round(ubx0, 3), round(uby0, 3), round(ubx1, 3), round(uby1, 3)]
+            cw_mm = max(0.0, ubx1 - ubx0)
+            ch_mm = max(0.0, uby1 - uby0)
     except Exception:
         pass
 
@@ -438,6 +449,7 @@ for fp in board.GetFootprints():
         "pads": pads_out,
         "courtyard_w_mm": round(cw_mm, 3),
         "courtyard_h_mm": round(ch_mm, 3),
+        "courtyard_bounds_mm": c_bounds,
     }
 
 keepout_rects = []
@@ -1048,6 +1060,12 @@ def extract_board_geometry(pcb_path: Path) -> BoardGeometrySnapshot:
     components: dict[str, ComponentGeometry] = {}
     for ref, c_raw in raw["components"].items():
         pads = [PadGeometry(**p_raw) for p_raw in c_raw["pads"]]
+        raw_cb = c_raw.get("courtyard_bounds_mm")
+        cb_tuple = (
+            (float(raw_cb[0]), float(raw_cb[1]), float(raw_cb[2]), float(raw_cb[3]))
+            if isinstance(raw_cb, (list, tuple)) and len(raw_cb) == 4
+            else None
+        )
         components[ref] = ComponentGeometry(
             designator=c_raw["designator"],
             primitive_id=c_raw["primitive_id"],
@@ -1060,6 +1078,7 @@ def extract_board_geometry(pcb_path: Path) -> BoardGeometrySnapshot:
             pads=pads,
             courtyard_w_mm=float(c_raw.get("courtyard_w_mm", 0.0)),
             courtyard_h_mm=float(c_raw.get("courtyard_h_mm", 0.0)),
+            courtyard_bounds_mm=cb_tuple,
         )
 
     nets = {
@@ -1250,6 +1269,29 @@ def parse_drc_repair_targets(
     seen_vias: set[tuple[float, float]] = set()
     thermal_layers: set[str] = set()
 
+    def _collect_candidate_vias(items: list[Any]) -> None:
+        if not candidate_vias:
+            return
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            pos = item.get("pos")
+            if not isinstance(pos, dict):
+                continue
+            try:
+                ix = float(pos["x"])
+                iy = float(pos["y"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            for v in candidate_vias:
+                vx = float(v["x_mm"])
+                vy = float(v["y_mm"])
+                if abs(ix - vx) <= 0.05 and abs(iy - vy) <= 0.05:
+                    key = (vx, vy)
+                    if key not in seen_vias:
+                        seen_vias.add(key)
+                        vias_to_remove.append(key)
+
     for viol in data.get("violations", []):
         if not isinstance(viol, dict):
             continue
@@ -1265,26 +1307,11 @@ def parse_drc_repair_targets(
                     if layer_name in desc:
                         thermal_layers.add(layer_name)
 
-        if candidate_vias:
-            for item in items:
-                if not isinstance(item, dict):
-                    continue
-                pos = item.get("pos")
-                if not isinstance(pos, dict):
-                    continue
-                try:
-                    ix = float(pos["x"])
-                    iy = float(pos["y"])
-                except (KeyError, TypeError, ValueError):
-                    continue
-                for v in candidate_vias:
-                    vx = float(v["x_mm"])
-                    vy = float(v["y_mm"])
-                    if abs(ix - vx) <= 0.05 and abs(iy - vy) <= 0.05:
-                        key = (vx, vy)
-                        if key not in seen_vias:
-                            seen_vias.add(key)
-                            vias_to_remove.append(key)
+        _collect_candidate_vias(items)
+
+    for unc in data.get("unconnected_items", []):
+        if isinstance(unc, dict):
+            _collect_candidate_vias(unc.get("items") or [])
 
     return vias_to_remove, thermal_layers
 
@@ -1321,7 +1348,7 @@ def parse_drc_reroute_nets(drc_report_path: Path) -> set[str]:
                 continue
             for m in _NET_BRACKET_RE.finditer(desc):
                 net_name = m.group(1).strip()
-                if net_name and not net_name.startswith("<"):
+                if net_name and not net_name.startswith("<") and not net_name.startswith("unconnected-("):
                     nets.add(net_name)
 
     for viol in data.get("violations", []):

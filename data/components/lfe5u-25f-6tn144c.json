@@ -57,6 +57,18 @@
       "description": "ECP5 user I/O (col=0, row=8, pio=D)"
     },
     {
+      "number": "8",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
+    },
+    {
+      "number": "9",
+      "name": "VCCIO7",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCIO7)"
+    },
+    {
       "number": "10",
       "name": "PL14A",
       "type": "bidirectional",
@@ -87,6 +99,24 @@
       "description": "ECP5 user I/O (col=0, row=23, pio=D)"
     },
     {
+      "number": "15",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
+    },
+    {
+      "number": "16",
+      "name": "VCCIO6",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCIO6)"
+    },
+    {
+      "number": "17",
+      "name": "VCCAUX",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCAUX)"
+    },
+    {
       "number": "18",
       "name": "PL32B",
       "type": "bidirectional",
@@ -97,6 +127,18 @@
       "name": "PL35B",
       "type": "bidirectional",
       "description": "ECP5 user I/O (col=0, row=35, pio=B)"
+    },
+    {
+      "number": "20",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCC)"
+    },
+    {
+      "number": "21",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
     },
     {
       "number": "22",
@@ -141,6 +183,12 @@
       "description": "ECP5 user I/O (col=0, row=44, pio=A)"
     },
     {
+      "number": "29",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCC)"
+    },
+    {
       "number": "30",
       "name": "PL44B",
       "type": "bidirectional",
@@ -151,6 +199,12 @@
       "name": "PL44C",
       "type": "bidirectional",
       "description": "ECP5 user I/O (col=0, row=44, pio=C)"
+    },
+    {
+      "number": "32",
+      "name": "VSSIO6",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VSSIO6)"
     },
     {
       "number": "33",
@@ -171,10 +225,22 @@
       "description": "ECP5 user I/O (col=0, row=47, pio=B)"
     },
     {
+      "number": "36",
+      "name": "VCCIO6",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCIO6)"
+    },
+    {
       "number": "37",
       "name": "PL47C",
       "type": "bidirectional",
       "description": "ECP5 user I/O (col=0, row=47, pio=C)"
+    },
+    {
+      "number": "38",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCC)"
     },
     {
       "number": "39",
@@ -193,6 +259,18 @@
       "name": "PB6B",
       "type": "bidirectional",
       "description": "ECP5 user I/O (col=6, row=50, pio=B)"
+    },
+    {
+      "number": "42",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
+    },
+    {
+      "number": "43",
+      "name": "VCCIO8",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCIO8)"
     },
     {
       "number": "44",
@@ -249,6 +327,90 @@
       "description": "ECP5 user I/O (col=18, row=50, pio=A)"
     },
     {
+      "number": "53",
+      "name": "VCCAUX",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCAUX)"
+    },
+    {
+      "number": "54",
+      "name": "CCLK",
+      "type": "bidirectional",
+      "description": "ECP5 sysCONFIG CCLK (bank=8, dual=MCLK/SCK)"
+    },
+    {
+      "number": "55",
+      "name": "INITN",
+      "type": "bidirectional",
+      "description": "ECP5 sysCONFIG INITN (bank=8)"
+    },
+    {
+      "number": "56",
+      "name": "DONE",
+      "type": "bidirectional",
+      "description": "ECP5 sysCONFIG DONE (bank=8)"
+    },
+    {
+      "number": "57",
+      "name": "PROGRAMN",
+      "type": "input",
+      "description": "ECP5 configuration/JTAG input (bank=8)"
+    },
+    {
+      "number": "58",
+      "name": "CFG_2",
+      "type": "input",
+      "description": "ECP5 configuration/JTAG input (bank=8)"
+    },
+    {
+      "number": "59",
+      "name": "CFG_1",
+      "type": "input",
+      "description": "ECP5 configuration/JTAG input (bank=8)"
+    },
+    {
+      "number": "60",
+      "name": "TDO",
+      "type": "output",
+      "description": "ECP5 JTAG TDO output (bank=40)"
+    },
+    {
+      "number": "61",
+      "name": "TDI",
+      "type": "input",
+      "description": "ECP5 configuration/JTAG input (bank=40)"
+    },
+    {
+      "number": "62",
+      "name": "CFG_0",
+      "type": "input",
+      "description": "ECP5 configuration/JTAG input (bank=8)"
+    },
+    {
+      "number": "63",
+      "name": "TCK",
+      "type": "input",
+      "description": "ECP5 configuration/JTAG input (bank=40)"
+    },
+    {
+      "number": "64",
+      "name": "TMS",
+      "type": "input",
+      "description": "ECP5 configuration/JTAG input (bank=40)"
+    },
+    {
+      "number": "65",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
+    },
+    {
+      "number": "66",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCC)"
+    },
+    {
       "number": "67",
       "name": "PR72B",
       "type": "bidirectional",
@@ -265,6 +427,12 @@
       "name": "PR72C",
       "type": "bidirectional",
       "description": "ECP5 user I/O (col=72, row=47, pio=C)"
+    },
+    {
+      "number": "70",
+      "name": "VCCIO3",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCIO3)"
     },
     {
       "number": "71",
@@ -289,6 +457,12 @@
       "name": "PR72C",
       "type": "bidirectional",
       "description": "ECP5 user I/O (col=72, row=41, pio=C)"
+    },
+    {
+      "number": "75",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
     },
     {
       "number": "76",
@@ -333,10 +507,34 @@
       "description": "ECP5 user I/O (col=72, row=32, pio=D)"
     },
     {
+      "number": "83",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCC)"
+    },
+    {
       "number": "84",
       "name": "PR72C",
       "type": "bidirectional",
       "description": "ECP5 user I/O (col=72, row=32, pio=C)"
+    },
+    {
+      "number": "85",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
+    },
+    {
+      "number": "86",
+      "name": "VCCIO3",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCIO3)"
+    },
+    {
+      "number": "87",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
     },
     {
       "number": "88",
@@ -387,6 +585,12 @@
       "description": "ECP5 user I/O (col=72, row=20, pio=A)"
     },
     {
+      "number": "96",
+      "name": "VCCAUX",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCAUX)"
+    },
+    {
       "number": "97",
       "name": "PR72B",
       "type": "bidirectional",
@@ -403,6 +607,18 @@
       "name": "PR72A",
       "type": "bidirectional",
       "description": "ECP5 user I/O (col=72, row=14, pio=A)"
+    },
+    {
+      "number": "100",
+      "name": "VCCIO2",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCIO2)"
+    },
+    {
+      "number": "101",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
     },
     {
       "number": "102",
@@ -445,6 +661,12 @@
       "name": "PR72B",
       "type": "bidirectional",
       "description": "ECP5 user I/O (col=72, row=2, pio=B)"
+    },
+    {
+      "number": "109",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "Not connected"
     },
     {
       "number": "110",
@@ -519,6 +741,18 @@
       "description": "ECP5 user I/O (col=51, row=0, pio=A)"
     },
     {
+      "number": "122",
+      "name": "VCCIO1",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCIO1)"
+    },
+    {
+      "number": "123",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
+    },
+    {
       "number": "124",
       "name": "PT42B",
       "type": "bidirectional",
@@ -549,6 +783,30 @@
       "description": "ECP5 user I/O (col=29, row=0, pio=A)"
     },
     {
+      "number": "129",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
+    },
+    {
+      "number": "130",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCC)"
+    },
+    {
+      "number": "131",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
+    },
+    {
+      "number": "132",
+      "name": "VCCAUX",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCAUX)"
+    },
+    {
       "number": "133",
       "name": "PT15B",
       "type": "bidirectional",
@@ -571,6 +829,18 @@
       "name": "PT13A",
       "type": "bidirectional",
       "description": "ECP5 user I/O (col=13, row=0, pio=A)"
+    },
+    {
+      "number": "137",
+      "name": "VCCIO0",
+      "type": "power_in",
+      "description": "ECP5 power/ground (VCCIO0)"
+    },
+    {
+      "number": "138",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ECP5 power/ground (GND)"
     },
     {
       "number": "139",
@@ -601,6 +871,12 @@
       "name": "PT6A",
       "type": "bidirectional",
       "description": "ECP5 user I/O (col=6, row=0, pio=A)"
+    },
+    {
+      "number": "144",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "Not connected"
     }
   ],
   "schematic_guidelines": [

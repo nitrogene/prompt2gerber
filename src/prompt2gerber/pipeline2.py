@@ -569,7 +569,7 @@ def run_pipeline2(
     _emit("[5/5] Running KiCad DRC and exporting Gerbers/SVG/PCBA/STEP...")
     t_drc = time.monotonic()
     drc = run_drc(pcb_file, reports_dir / "drc.json")
-    if drc.violations_count > 0 and drc.raw_report_path.is_file():
+    if (drc.violations_count > 0 or drc.unconnected_count > 0) and drc.raw_report_path.is_file():
         removed_vias, fixed_thermals = repair_drc_violations(
             pcb_file,
             drc.raw_report_path,
@@ -622,15 +622,26 @@ def run_pipeline2(
                 )
                 reroute_runner.run()
                 if reroute_ses.is_file():
+                    prev_stitching_vias = stitching_vias_added
                     import_ses(pcb_file, reroute_ses, constraints=constraints)
                     vias = compute_stitching_vias(extract_board_geometry(pcb_file), constraints)
-                    stitching_vias_added = add_stitching_vias(
+                    new_stitching_vias = add_stitching_vias(
                         pcb_file, [asdict(v) for v in vias]
                     )
                     polish_board_dfm(pcb_file)
                     new_drc = run_drc(pcb_file, reports_dir / "drc.json")
+                    if (new_drc.violations_count > 0 or new_drc.unconnected_count > 0) and new_drc.raw_report_path.is_file():
+                        rem2, therm2 = repair_drc_violations(
+                            pcb_file,
+                            new_drc.raw_report_path,
+                            candidate_vias=[asdict(v) for v in vias],
+                        )
+                        if rem2 > 0 or therm2 > 0:
+                            new_stitching_vias = max(0, new_stitching_vias - rem2)
+                            new_drc = run_drc(pcb_file, reports_dir / "drc.json")
                     if (new_drc.violations_count + new_drc.unconnected_count) < prev_score:
                         drc = new_drc
+                        stitching_vias_added = new_stitching_vias
                         ses_metrology = analyze_ses_file(reroute_ses)
                         _emit(
                             f"      [Post-DRC Reroute] Improved DRC: "
@@ -638,6 +649,7 @@ def run_pipeline2(
                         )
                     else:
                         pcb_file.write_bytes(pcb_backup)
+                        stitching_vias_added = prev_stitching_vias
                         drc = run_drc(pcb_file, reports_dir / "drc.json")
     drc_sec = round(time.monotonic() - t_drc, 3)
 

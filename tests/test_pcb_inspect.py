@@ -233,3 +233,67 @@ def test_hole_clearance_sync_inner_layer_guard_and_near_hints(tmp_path: Path) ->
     )
     emc = _extract_emc_targets(snap, bc_inner, component_near={"C3": ["U2"]})
     assert emc.decoupling_groups == [("C3", ["U2"])]
+
+
+def test_asymmetric_bounds_component_db_and_post_drc_hardening(tmp_path: Path) -> None:
+    """Verify asymmetric `courtyard_bounds_mm`, 144-pin ECP5 / 8-pin TPS54331 DBs, and DRC repair."""
+    from prompt2gerber.engines.placer.annealer import _component_box_offsets
+    from prompt2gerber.kicad.pcb_adapter import parse_drc_repair_targets, parse_drc_reroute_nets
+    from prompt2gerber.schemas import load_component_db
+    from prompt2gerber.schemas.component_db import get_builtin_components_dir
+
+    # 1. Asymmetric pin-1-origin footprint bounds do not double their courtyard
+    comp = ComponentGeometry(
+        designator="J1",
+        primitive_id="J1",
+        footprint="TerminalBlock:MKDS_1,5-2-5,08",
+        x_mm=10.0,
+        y_mm=10.0,
+        rotation=0.0,
+        layer=1,
+        locked=False,
+        courtyard_w_mm=10.0,
+        courtyard_h_mm=7.0,
+        courtyard_bounds_mm=(-2.5, -3.5, 7.5, 3.5),
+    )
+    assert _component_box_offsets(comp, 0.0) == (-2.5, -3.5, 7.5, 3.5)
+    dx0, dy0, dx1, dy1 = _component_box_offsets(comp, 90.0)
+    assert round(dx1 - dx0, 3) == 7.0
+    assert round(dy1 - dy0, 3) == 10.0
+
+    # 2. Complete ECP5 TQFP144 (144 pins) & TPS54331DR (8 pins) in builtin component DB
+    builtin_dir = get_builtin_components_dir()
+    assert builtin_dir is not None
+    db = load_component_db([builtin_dir])
+    assert len(db["LFE5U-25F-6TN144C"].pins) == 144
+    assert len(db["TPS54331DR"].pins) == 8
+
+    # 3. parse_drc_repair_targets catches unconnected stitching vias and ignores unconnected-(...) nets
+    drc_file = tmp_path / "drc.json"
+    drc_file.write_text(
+        json.dumps(
+            {
+                "violations": [
+                    {
+                        "type": "shorting_items",
+                        "items": [
+                            {"description": "Pad 4 [unconnected-(U_REG_2V5-Pad4)]", "pos": {"x": 5.0, "y": 5.0}},
+                            {"description": "Track [VCC_2V5]", "pos": {"x": 5.1, "y": 5.0}},
+                        ],
+                    }
+                ],
+                "unconnected_items": [
+                    {
+                        "items": [
+                            {"description": "Via [GND] on F.Cu - B.Cu", "pos": {"x": 20.0, "y": 15.0}},
+                        ]
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    remove_vias, _ = parse_drc_repair_targets(drc_file, [{"x_mm": 20.0, "y_mm": 15.0, "net": "GND"}])
+    assert remove_vias == [(20.0, 15.0)]
+    reroute_nets = parse_drc_reroute_nets(drc_file)
+    assert reroute_nets == {"VCC_2V5", "GND"}

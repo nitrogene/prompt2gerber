@@ -39,6 +39,7 @@ class ComponentGeometry:
     pads: list[PadGeometry] = field(default_factory=list)
     courtyard_w_mm: float = 0.0
     courtyard_h_mm: float = 0.0
+    courtyard_bounds_mm: tuple[float, float, float, float] | None = None
 
 
 @dataclass

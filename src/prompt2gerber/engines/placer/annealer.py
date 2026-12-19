@@ -351,6 +351,52 @@ def _component_half_extents(
     return w / 2.0, h / 2.0
 
 
+def _component_box_offsets(
+    comp: ComponentGeometry,
+    rot_deg: float,
+    manifest: PcbManifest | None = None,
+    routing_margin_mm: float = 0.0,
+) -> tuple[float, float, float, float]:
+    """Return `(dx0, dy0, dx1, dy1)` offsets from origin, honoring asymmetric courtyards."""
+    if comp.courtyard_bounds_mm is not None:
+        escape = (
+            routing_margin_mm * min(1.5, 0.25 + len(comp.pads) / 16.0)
+            if routing_margin_mm > 0.0
+            else 0.0
+        )
+        bx0, by0, bx1, by1 = comp.courtyard_bounds_mm
+        rxs: list[float] = []
+        rys: list[float] = []
+        for cx, cy in ((bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1)):
+            rx, ry = rotate_vector(cx, cy, rot_deg)
+            rxs.append(rx)
+            rys.append(ry)
+        rx0, ry0, rx1, ry1 = min(rxs), min(rys), max(rxs), max(rys)
+        if manifest and comp.designator in manifest.components:
+            pkg_name = manifest.components[comp.designator].package
+            if pkg_name in manifest.packages:
+                pkg = manifest.packages[pkg_name]
+                margin = pkg.courtyard_margin_mm or float(
+                    _DFM_002.get("default_courtyard_margin_mm", 0.25)
+                )
+                req_w = pkg.width_mm + 2 * margin
+                req_h = pkg.length_mm + 2 * margin
+                if round(rot_deg) % 180 == 90:
+                    req_w, req_h = req_h, req_w
+                if req_w > (rx1 - rx0):
+                    pad_x = (req_w - (rx1 - rx0)) / 2.0
+                    rx0 -= pad_x
+                    rx1 += pad_x
+                if req_h > (ry1 - ry0):
+                    pad_y = (req_h - (ry1 - ry0)) / 2.0
+                    ry0 -= pad_y
+                    ry1 += pad_y
+        return (rx0 - escape, ry0 - escape, rx1 + escape, ry1 + escape)
+
+    hx, hy = _component_half_extents(comp, rot_deg, manifest, routing_margin_mm=routing_margin_mm)
+    return (-hx, -hy, hx, hy)
+
+
 def _hole_diameter_mm(hole: dict[str, Any]) -> float:
     """Return effective mounting-hole keepout diameter from `diameter_mm`, `pad_mm`, or `drill_mm`."""
     vals = [float(hole[k]) for k in ("diameter_mm", "pad_mm", "drill_mm") if hole.get(k) is not None]
@@ -522,8 +568,8 @@ def find_fixed_constraint_conflicts(
         cx = anchor.x_mm if anchor is not None else comp.x_mm
         cy = anchor.y_mm if anchor is not None else comp.y_mm
         rot = anchor.rot_deg if anchor is not None else comp.rotation
-        hx, hy = _component_half_extents(comp, rot, manifest)
-        boxes[ref] = (cx - hx, cy - hy, cx + hx, cy + hy)
+        dx0, dy0, dx1, dy1 = _component_box_offsets(comp, rot, manifest)
+        boxes[ref] = (cx + dx0, cy + dy0, cx + dx1, cy + dy1)
 
     layers = {ref: _component_layer(snapshot.components[ref], constraints) for ref in fixed_refs}
     tht = {ref: _is_through_hole(snapshot.components[ref]) for ref in fixed_refs}
@@ -636,8 +682,8 @@ def find_fixed_constraint_conflicts(
         top_area = 0.0
         bottom_area = 0.0
         for ref, comp in snapshot.components.items():
-            hx, hy = _component_half_extents(comp, comp.rotation, manifest)
-            c_area = 4.0 * hx * hy
+            dx0, dy0, dx1, dy1 = _component_box_offsets(comp, comp.rotation, manifest)
+            c_area = max(0.0, dx1 - dx0) * max(0.0, dy1 - dy0)
             if _component_layer(comp, constraints) == 2 and not _is_through_hole(comp):
                 bottom_area += c_area
             else:
@@ -669,7 +715,7 @@ def _compute_box_and_oob(
     comp: ComponentGeometry,
     manifest: PcbManifest | None,
     routing_margin_mm: float,
-    extents_cache: dict[tuple[str, int], tuple[float, float]] | None,
+    extents_cache: dict[tuple[str, int], tuple[float, float, float, float]] | None,
     w_mm: float,
     h_mm: float,
     clearance: float,
@@ -679,15 +725,15 @@ def _compute_box_and_oob(
     """Compute `(box, is_oob, oob_penalty)` for a single component pose."""
     cache_key = (ref, round(rot) % 360)
     if extents_cache is not None and cache_key in extents_cache:
-        hx, hy = extents_cache[cache_key]
+        dx0, dy0, dx1, dy1 = extents_cache[cache_key]
     else:
-        hx, hy = _component_half_extents(
+        dx0, dy0, dx1, dy1 = _component_box_offsets(
             comp,
             rot,
             manifest,
             routing_margin_mm=max(0.15, routing_margin_mm),
         )
-    x0, y0, x1, y1 = x - hx, y - hy, x + hx, y + hy
+    x0, y0, x1, y1 = x + dx0, y + dy0, x + dx1, y + dy1
     box = (x0, y0, x1, y1)
     if use_poly and outline_poly is not None:
         corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
@@ -736,7 +782,7 @@ def _evaluate(
     constraints: BoardConstraints,
     manifest: PcbManifest | None,
     routing_margin_mm: float = 0.0,
-    extents_cache: dict[tuple[str, int], tuple[float, float]] | None = None,
+    extents_cache: dict[tuple[str, int], tuple[float, float, float, float]] | None = None,
     layers_override: dict[str, int] | None = None,
     emc_targets: _EmcTargets | None = None,
 ) -> tuple[float, float, int, int]:
@@ -903,7 +949,7 @@ class _IncrementalEvaluator:
         constraints: BoardConstraints,
         manifest: PcbManifest | None,
         routing_margin_mm: float,
-        extents_cache: dict[tuple[str, int], tuple[float, float]] | None,
+        extents_cache: dict[tuple[str, int], tuple[float, float, float, float]] | None,
         layers: dict[str, int],
         emc_targets: _EmcTargets,
     ) -> None:
@@ -1544,7 +1590,7 @@ def place_board(
     h_mm = constraints.board.height_mm
     clearance = constraints.board.edge_clearance_mm or 0.5
 
-    extents_cache: dict[tuple[str, int], tuple[float, float]] = {}
+    extents_cache: dict[tuple[str, int], tuple[float, float, float, float]] = {}
     for ref, comp in snapshot.components.items():
         is_fixed = ref in constraints.anchors or comp.locked
         comp_margin = (
@@ -1553,7 +1599,7 @@ def place_board(
             else routing_margin_mm + (extra_margins_mm.get(ref, 0.0) if extra_margins_mm else 0.0)
         )
         for r_deg in (0, 90, 180, 270):
-            extents_cache[(ref, r_deg)] = _component_half_extents(
+            extents_cache[(ref, r_deg)] = _component_box_offsets(
                 comp, float(r_deg), manifest, routing_margin_mm=comp_margin
             )
 
@@ -1580,16 +1626,20 @@ def place_board(
             comp_margin = routing_margin_mm + (
                 extra_margins_mm.get(ref, 0.0) if extra_margins_mm else 0.0
             )
-            hx, hy = extents_cache.get(
+            dx0, dy0, dx1, dy1 = extents_cache.get(
                 (ref, round(state[ref][2]) % 360),
-                _component_half_extents(
+                _component_box_offsets(
                     snapshot.components[ref], state[ref][2], manifest, routing_margin_mm=comp_margin
                 ),
             )
             gx = (clearance + 2.0) + (idx % cols + 0.5) * (usable_w / cols)
             gy = (clearance + 2.0) + (idx // cols + 0.5) * (usable_h / rows)
-            gx = max(clearance + hx, min(w_mm - clearance - hx, gx))
-            gy = max(clearance + hy, min(h_mm - clearance - hy, gy))
+            min_x = clearance - dx0
+            max_x = max(min_x, w_mm - clearance - dx1)
+            min_y = clearance - dy0
+            max_y = max(min_y, h_mm - clearance - dy1)
+            gx = max(min_x, min(max_x, gx))
+            gy = max(min_y, min(max_y, gy))
             state[ref] = (round(gx, 2), round(gy, 2), state[ref][2])
 
     layers_state = {
@@ -1657,12 +1707,16 @@ def place_board(
         ref = rng.choice(movable)
         old_x, old_y, old_rot = state[ref]
         old_layer = layers_state[ref]
-        hx, hy = extents_cache.get(
+        dx0, dy0, dx1, dy1 = extents_cache.get(
             (ref, round(old_rot) % 360),
-            _component_half_extents(
+            _component_box_offsets(
                 snapshot.components[ref], old_rot, manifest, routing_margin_mm=routing_margin_mm
             ),
         )
+        min_x = clearance - dx0
+        max_x = max(min_x, w_mm - clearance - dx1)
+        min_y = clearance - dy0
+        max_y = max(min_y, h_mm - clearance - dy1)
 
         move_roll = rng.random()
         new_layer = old_layer
@@ -1674,18 +1728,18 @@ def place_board(
             new_x, new_y = old_x, old_y
         elif move_roll < 0.40:
             # Global jump to escape flat overlap plateaus inside large footprints.
-            new_x = rng.uniform(clearance + hx, max(clearance + hx, w_mm - clearance - hx))
-            new_y = rng.uniform(clearance + hy, max(clearance + hy, h_mm - clearance - hy))
+            new_x = rng.uniform(min_x, max_x)
+            new_y = rng.uniform(min_y, max_y)
             new_rot = old_rot
         else:
             step_mm = max(0.5, 6.0 * (1.0 - frac))
             new_x = max(
-                clearance + hx,
-                min(w_mm - clearance - hx, old_x + rng.uniform(-step_mm, step_mm)),
+                min_x,
+                min(max_x, old_x + rng.uniform(-step_mm, step_mm)),
             )
             new_y = max(
-                clearance + hy,
-                min(h_mm - clearance - hy, old_y + rng.uniform(-step_mm, step_mm)),
+                min_y,
+                min(max_y, old_y + rng.uniform(-step_mm, step_mm)),
             )
             new_rot = old_rot
 
