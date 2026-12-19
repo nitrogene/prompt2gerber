@@ -282,7 +282,9 @@ prompt2gerber --init OBD2Scanner --agent antigravity --fab jlcpcb
 ```text
 Design a 4-layer ESP32-S3 automotive OBD-II diagnostic scanner and ECU-testbench PCB
 (12V passenger vehicles only, JLCPCB JLC04161H-3313 stackup: F.Cu / In1.Cu solid GND / In2.Cu power+signals / B.Cu,
-90.0 x 45.0 mm with four corner M3 mounting holes) achieving signal integrity equal to or better than the reference design.
+90.0 x 45.0 mm with four corner M3 mounting holes) prioritizing clean signal integrity and automotive EMC
+(continuous In1.Cu ground reference under CAN/USB/RF, tight high-di/dt buck switching loops, inline ESD placement,
+and clean return paths).
 
 Replace the 5-pin JST harness with a right-angle 90-degree PCB-edge SAE J1962M 16-pin male OBD-II connector
 (J1, edge_flush on one short edge, custom footprint in libs/footprints/ with 2x8 4.0 mm pitch THT pins + mounting pegs):
