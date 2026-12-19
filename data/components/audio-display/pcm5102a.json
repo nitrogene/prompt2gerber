@@ -1,0 +1,151 @@
+{
+  "mpn": "PCM5102A",
+  "manufacturer": "Texas Instruments",
+  "role": "112 dB Stereo Audio DAC with Integrated PLL and DirectPath Line Driver",
+  "package": "TSSOP-20",
+  "footprint": "Package_SO:Texas_PW0020A_TSSOP-20_4.4x6.5mm_P0.65mm",
+  "symbol": "Audio:PCM5102A",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/pcm5102a.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "avdd_nom_v": 3.3,
+    "cpvdd_nom_v": 3.3,
+    "dvdd_nom_v": 3.3,
+    "sck_max_mhz": 50.0,
+    "vout_rms": 2.1
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "CPVDD",
+      "type": "passive",
+      "description": "Charge pump 3.3V supply"
+    },
+    {
+      "number": "2",
+      "name": "CAPP",
+      "type": "passive",
+      "description": "Charge pump flying capacitor positive"
+    },
+    {
+      "number": "3",
+      "name": "CPGND",
+      "type": "power_in",
+      "description": "Charge pump ground"
+    },
+    {
+      "number": "4",
+      "name": "CAPM",
+      "type": "passive",
+      "description": "Charge pump flying capacitor negative"
+    },
+    {
+      "number": "5",
+      "name": "VNEG",
+      "type": "passive",
+      "description": "Negative charge pump rail (-3.3V) decoupling"
+    },
+    {
+      "number": "6",
+      "name": "OUTL",
+      "type": "output",
+      "description": "Left channel ground-centered analog output"
+    },
+    {
+      "number": "7",
+      "name": "OUTR",
+      "type": "output",
+      "description": "Right channel ground-centered analog output"
+    },
+    {
+      "number": "8",
+      "name": "AVDD",
+      "type": "power_in",
+      "description": "Analog 3.3V supply"
+    },
+    {
+      "number": "9",
+      "name": "AGND",
+      "type": "power_in",
+      "description": "Analog ground"
+    },
+    {
+      "number": "10",
+      "name": "DEMP",
+      "type": "input",
+      "description": "De-emphasis control (LOW=Off, HIGH=44.1kHz On)"
+    },
+    {
+      "number": "11",
+      "name": "FLT",
+      "type": "input",
+      "description": "Filter select (LOW=Normal latency, HIGH=Low latency)"
+    },
+    {
+      "number": "12",
+      "name": "SCK",
+      "type": "input",
+      "description": "System master clock input (up to 50 MHz; 24.576 MHz for 48/96/192 kHz)"
+    },
+    {
+      "number": "13",
+      "name": "BCK",
+      "type": "input",
+      "description": "I2S bit clock input"
+    },
+    {
+      "number": "14",
+      "name": "DIN",
+      "type": "input",
+      "description": "I2S serial audio data input"
+    },
+    {
+      "number": "15",
+      "name": "LRCK",
+      "type": "input",
+      "description": "I2S left/right word clock input"
+    },
+    {
+      "number": "16",
+      "name": "FMT",
+      "type": "input",
+      "description": "Audio format (LOW=I2S, HIGH=Left-Justified)"
+    },
+    {
+      "number": "17",
+      "name": "XSMT",
+      "type": "input",
+      "description": "Soft mute control (HIGH=Unmute, LOW=Mute)"
+    },
+    {
+      "number": "18",
+      "name": "LDOO",
+      "type": "passive",
+      "description": "Internal 1.8V LDO output decoupling"
+    },
+    {
+      "number": "19",
+      "name": "DGND",
+      "type": "power_in",
+      "description": "Digital ground"
+    },
+    {
+      "number": "20",
+      "name": "DVDD",
+      "type": "power_in",
+      "description": "Digital 3.3V supply"
+    }
+  ],
+  "schematic_guidelines": [
+    "Connect 2.2uF X5R/X7R ceramic flying capacitor between CAPP (pin 2) and CAPM (pin 4), and 2.2uF from VNEG (pin 5) to GND.",
+    "Decouple AVDD, CPVDD, and DVDD with 0.1uF + 10uF capacitors; decouple LDOO (pin 18) with 0.1uF to GND.",
+    "Tie FMT (pin 16), FLT (pin 11), and DEMP (pin 10) to GND for standard I2S normal-latency mode without de-emphasis.",
+    "Drive XSMT (pin 17) from XMOS GPIO or pull HIGH to 3.3V for un-muted playback; feed 24.576 MHz master clock to SCK (pin 12).",
+    "Add 470 ohm series resistor and 2.2nF shunt capacitor low-pass filter on OUTL and OUTR before downstream amplifier."
+  ],
+  "pcb_guidelines": [
+    "Keep digital I2S/SCK traces away from OUTL/OUTR analog outputs and charge-pump capacitors.",
+    "Place charge-pump and supply decoupling capacitors as close as possible to pins."
+  ],
+  "family": "audio-display"
+}

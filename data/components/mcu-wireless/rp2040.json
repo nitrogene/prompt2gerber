@@ -1,0 +1,310 @@
+{
+  "mpn": "RP2040",
+  "manufacturer": "Raspberry Pi",
+  "role": "Dual Cortex-M0+ Microcontroller / USB-SPI Bridge",
+  "package": "QFN-56",
+  "footprint": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm",
+  "symbol": "MCU_RaspberryPi:RP2040",
+  "datasheet_url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vdd_min_v": 1.8,
+    "vdd_max_v": 3.63,
+    "core_v": 1.1,
+    "pitch_mm": 0.4
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "IOVDD",
+      "type": "power_in"
+    },
+    {
+      "number": "2",
+      "name": "GPIO0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "3",
+      "name": "GPIO1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "4",
+      "name": "GPIO2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "5",
+      "name": "GPIO3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "6",
+      "name": "GPIO4",
+      "type": "bidirectional"
+    },
+    {
+      "number": "7",
+      "name": "GPIO5",
+      "type": "bidirectional"
+    },
+    {
+      "number": "8",
+      "name": "GPIO6",
+      "type": "bidirectional"
+    },
+    {
+      "number": "9",
+      "name": "GPIO7",
+      "type": "bidirectional"
+    },
+    {
+      "number": "10",
+      "name": "IOVDD",
+      "type": "passive"
+    },
+    {
+      "number": "11",
+      "name": "GPIO8",
+      "type": "bidirectional"
+    },
+    {
+      "number": "12",
+      "name": "GPIO9",
+      "type": "bidirectional"
+    },
+    {
+      "number": "13",
+      "name": "GPIO10",
+      "type": "bidirectional"
+    },
+    {
+      "number": "14",
+      "name": "GPIO11",
+      "type": "bidirectional"
+    },
+    {
+      "number": "15",
+      "name": "GPIO12",
+      "type": "bidirectional"
+    },
+    {
+      "number": "16",
+      "name": "GPIO13",
+      "type": "bidirectional"
+    },
+    {
+      "number": "17",
+      "name": "GPIO14",
+      "type": "bidirectional"
+    },
+    {
+      "number": "18",
+      "name": "GPIO15",
+      "type": "bidirectional"
+    },
+    {
+      "number": "19",
+      "name": "TESTEN",
+      "type": "input"
+    },
+    {
+      "number": "20",
+      "name": "XIN",
+      "type": "input"
+    },
+    {
+      "number": "21",
+      "name": "XOUT",
+      "type": "output"
+    },
+    {
+      "number": "22",
+      "name": "IOVDD",
+      "type": "passive"
+    },
+    {
+      "number": "23",
+      "name": "DVDD",
+      "type": "power_in"
+    },
+    {
+      "number": "24",
+      "name": "SWCLK",
+      "type": "input"
+    },
+    {
+      "number": "25",
+      "name": "SWDIO",
+      "type": "bidirectional"
+    },
+    {
+      "number": "26",
+      "name": "RUN",
+      "type": "input"
+    },
+    {
+      "number": "27",
+      "name": "GPIO16",
+      "type": "bidirectional"
+    },
+    {
+      "number": "28",
+      "name": "GPIO17",
+      "type": "bidirectional"
+    },
+    {
+      "number": "29",
+      "name": "GPIO18",
+      "type": "bidirectional"
+    },
+    {
+      "number": "30",
+      "name": "GPIO19",
+      "type": "bidirectional"
+    },
+    {
+      "number": "31",
+      "name": "GPIO20",
+      "type": "bidirectional"
+    },
+    {
+      "number": "32",
+      "name": "GPIO21",
+      "type": "bidirectional"
+    },
+    {
+      "number": "33",
+      "name": "IOVDD",
+      "type": "passive"
+    },
+    {
+      "number": "34",
+      "name": "GPIO22",
+      "type": "bidirectional"
+    },
+    {
+      "number": "35",
+      "name": "GPIO23",
+      "type": "bidirectional"
+    },
+    {
+      "number": "36",
+      "name": "GPIO24",
+      "type": "bidirectional"
+    },
+    {
+      "number": "37",
+      "name": "GPIO25",
+      "type": "bidirectional"
+    },
+    {
+      "number": "38",
+      "name": "GPIO26/ADC0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "39",
+      "name": "GPIO27/ADC1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "40",
+      "name": "GPIO28/ADC2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "41",
+      "name": "GPIO29/ADC3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "42",
+      "name": "IOVDD",
+      "type": "passive"
+    },
+    {
+      "number": "43",
+      "name": "ADC_AVDD",
+      "type": "power_in"
+    },
+    {
+      "number": "44",
+      "name": "VREG_VIN",
+      "type": "power_in"
+    },
+    {
+      "number": "45",
+      "name": "VREG_VOUT",
+      "type": "power_out"
+    },
+    {
+      "number": "46",
+      "name": "USB_DM",
+      "type": "bidirectional"
+    },
+    {
+      "number": "47",
+      "name": "USB_DP",
+      "type": "bidirectional"
+    },
+    {
+      "number": "48",
+      "name": "USB_VDD",
+      "type": "power_in"
+    },
+    {
+      "number": "49",
+      "name": "IOVDD",
+      "type": "passive"
+    },
+    {
+      "number": "50",
+      "name": "DVDD",
+      "type": "passive"
+    },
+    {
+      "number": "51",
+      "name": "QSPI_SD3",
+      "type": "bidirectional"
+    },
+    {
+      "number": "52",
+      "name": "QSPI_SCLK",
+      "type": "output"
+    },
+    {
+      "number": "53",
+      "name": "QSPI_SD0",
+      "type": "bidirectional"
+    },
+    {
+      "number": "54",
+      "name": "QSPI_SD2",
+      "type": "bidirectional"
+    },
+    {
+      "number": "55",
+      "name": "QSPI_SD1",
+      "type": "bidirectional"
+    },
+    {
+      "number": "56",
+      "name": "~{QSPI_SS}",
+      "type": "output"
+    },
+    {
+      "number": "57",
+      "name": "GND",
+      "type": "power_in"
+    }
+  ],
+  "schematic_guidelines": [
+    "Use 27 ohm series resistors on USB_DP/USB_DM, 12 MHz crystal on XIN/XOUT, and 1uF on VREG_VOUT."
+  ],
+  "pcb_guidelines": [
+    "Fine-pitch 0.4mm QFN-56: keep default <= 0.15mm and POWER <= 0.25mm (KB: rules-003); stitch EPAD GND vias (KB: power-005)."
+  ],
+  "family": "mcu-wireless"
+}

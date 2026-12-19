@@ -1,0 +1,3301 @@
+{
+  "schema_version": 1,
+  "families": [
+    {
+      "slug": "mcu-wireless",
+      "title": "Microcontrollers, SoCs and wireless modules"
+    },
+    {
+      "slug": "power",
+      "title": "Power management, regulators and battery charging"
+    },
+    {
+      "slug": "analog",
+      "title": "Analog amplifiers, comparators, ADCs and DACs"
+    },
+    {
+      "slug": "logic",
+      "title": "Digital logic, buffers, counters and interface logic"
+    },
+    {
+      "slug": "drivers-switches",
+      "title": "Transistors, MOSFETs, motor drivers and power switches"
+    },
+    {
+      "slug": "comms-interface",
+      "title": "Wired and wireless communication, USB, CAN and serial"
+    },
+    {
+      "slug": "sensors",
+      "title": "Sensors and sensor interfaces"
+    },
+    {
+      "slug": "memory-timing",
+      "title": "Memory, clocks, timing and real-time clock ICs"
+    },
+    {
+      "slug": "protection-isolation",
+      "title": "Diodes, protection, isolation and optocouplers"
+    },
+    {
+      "slug": "audio-display",
+      "title": "Displays, LED drivers, audio and user-interface ICs"
+    }
+  ],
+  "entries": [
+    {
+      "mpn": "ESP32-D0WD-V3",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-D0WDQ6",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-S2",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-S3",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-C3",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-C6",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-H2",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP8266EX",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-WROOM-32E",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-WROOM-32UE",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-S3-WROOM-1",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "verified",
+      "role": "Dual-Core 240 MHz Wi-Fi / BLE 5.0 / Native USB / CAN (TWAI) SoC Module",
+      "package": "41-Pin SMD Module + Thermal EPAD (25.5 x 18.0 mm)",
+      "footprint": "RF_Module:ESP32-S3-WROOM-1",
+      "symbol": "RF_Module:ESP32-S3-WROOM-1",
+      "file": "mcu-wireless/esp32-s3-wroom-1.json"
+    },
+    {
+      "mpn": "ESP32-S3-WROOM-1U",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-C3-WROOM-02",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-C6-WROOM-1",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-PICO-D4",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-S3-MINI-1",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-C3-MINI-1",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESP32-S2-MINI-1",
+      "manufacturer": "Espressif",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32F103C8T6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32F103CBT6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32F030F4P6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32F072C8T6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32F401CCU6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32F411CEU6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32F405RGT6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32F407VGT6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32G030F6P6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32G031K8T6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32G071RBT6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32G0B1CET6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32G431CBU6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32G474RET6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32L031K6T6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32L072CZ",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32L476RGT6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32H743VIT6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "STM32H750VBT6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ATmega328P-AU",
+      "manufacturer": "Microchip",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ATmega328P-PU",
+      "manufacturer": "Microchip",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ATmega2560-16AU",
+      "manufacturer": "Microchip",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ATtiny85-20PU",
+      "manufacturer": "Microchip",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ATtiny1616-MNR",
+      "manufacturer": "Microchip",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ATmega4809-MU",
+      "manufacturer": "Microchip",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "PIC16F877A-I/P",
+      "manufacturer": "Microchip",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "PIC16F18346-I/SS",
+      "manufacturer": "Microchip",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "PIC18F4550-I/P",
+      "manufacturer": "Microchip",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "PIC18F25K22-I/SP",
+      "manufacturer": "Microchip",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "RP2040",
+      "manufacturer": "Raspberry Pi",
+      "family": "mcu-wireless",
+      "status": "verified",
+      "role": "Dual Cortex-M0+ Microcontroller / USB-SPI Bridge",
+      "package": "QFN-56",
+      "footprint": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm",
+      "symbol": "MCU_RaspberryPi:RP2040",
+      "file": "mcu-wireless/rp2040.json"
+    },
+    {
+      "mpn": "RP2350A",
+      "manufacturer": "Raspberry Pi",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "ATSAMD21G18A-AU",
+      "manufacturer": "Microchip",
+      "family": "mcu-wireless",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM7805CT",
+      "manufacturer": "STMicroelectronics",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM7809CT",
+      "manufacturer": "STMicroelectronics",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM7812CT",
+      "manufacturer": "STMicroelectronics",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM7905CT",
+      "manufacturer": "STMicroelectronics",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM317T",
+      "manufacturer": "STMicroelectronics",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM337T",
+      "manufacturer": "STMicroelectronics",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "L7805CV",
+      "manufacturer": "STMicroelectronics",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LD1117S33TR",
+      "manufacturer": "STMicroelectronics",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LD1117S50TR",
+      "manufacturer": "STMicroelectronics",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "AMS1117-3.3",
+      "manufacturer": "Advanced Monolithic Systems",
+      "family": "power",
+      "status": "verified",
+      "role": "1A 3.3V Low Dropout Linear Regulator",
+      "package": "SOT-223",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "symbol": "Regulator_Linear:AMS1117-3.3",
+      "file": "power/ams1117-3.3.json"
+    },
+    {
+      "mpn": "AMS1117-5.0",
+      "manufacturer": "Advanced Monolithic Systems",
+      "family": "power",
+      "status": "verified",
+      "role": "1A 5.0V Low Dropout Linear Regulator",
+      "package": "SOT-223",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "symbol": "Regulator_Linear:AMS1117-5.0",
+      "file": "power/ams1117-5.0.json"
+    },
+    {
+      "mpn": "LM1117MPX-3.3",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP1700-3302E/TT",
+      "manufacturer": "Microchip",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP1702-3302E/TO",
+      "manufacturer": "Microchip",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP1825S-3302E/DB",
+      "manufacturer": "Microchip",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "MIC5504-3.3YM5",
+      "manufacturer": "Microchip",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "MIC5219-3.3YM5",
+      "manufacturer": "Microchip",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "AP2112K-3.3TRG1",
+      "manufacturer": "Diodes Incorporated",
+      "family": "power",
+      "status": "verified",
+      "role": "600 mA Low-Dropout 3.3V Linear Voltage Regulator with Enable",
+      "package": "SOT-23-5",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "symbol": "Regulator_Linear:AP2112K-3.3",
+      "file": "power/ap2112k-3.3trg1.json"
+    },
+    {
+      "mpn": "XC6206P332MR",
+      "manufacturer": "Torex",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "RT9013-33GB",
+      "manufacturer": "Richtek",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPS7A0233PDBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPS7A2033PDBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPS7A0533PDBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPS62160DSGR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPS62162DSGR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPS62130RGTR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPS5430DDAR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPS54331DR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "verified",
+      "role": "3A Step-Down Buck Converter (570 kHz, Eco-mode)",
+      "package": "SOIC-8",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "symbol": "Regulator_Switching:TPS54331D",
+      "file": "power/tps54331dr.json"
+    },
+    {
+      "mpn": "TPS562200DDCR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPS563200DDCR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM2596S-ADJ",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM2596S-5.0",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM2576T-5.0",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "MP1584EN",
+      "manufacturer": "Monolithic Power Systems",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "MP2307DN",
+      "manufacturer": "Monolithic Power Systems",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "MP2315GJ",
+      "manufacturer": "Monolithic Power Systems",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "XL4015E1",
+      "manufacturer": "XLSEMI",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "MT3608",
+      "manufacturer": "Aerosemi",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LT8608S",
+      "manufacturer": "Analog Devices",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LT1763CS8-3.3",
+      "manufacturer": "Analog Devices",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP73831T-2ACI/OT",
+      "manufacturer": "Microchip",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "BQ24074RGTR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "BQ25895RTWR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "BQ24195LRTWR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "TP4056",
+      "manufacturer": "NanJing Top Power",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX17048G+T10",
+      "manufacturer": "Analog Devices",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "DW01A",
+      "manufacturer": "Fortune Semiconductor",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "FS8205A",
+      "manufacturer": "Fortune Semiconductor",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "BQ24650RVAR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX1811ESA+",
+      "manufacturer": "Analog Devices",
+      "family": "power",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM358N",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM358DR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM324N",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM324DR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM2904N",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "TL072CP",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "TL074CN",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "NE5532P",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "OPA2134PA",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "OPA197ID",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "OPA333AIDBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "OPA320AIDBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP6002-I/P",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP6004-I/SL",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP6022-I/SN",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP604-I/P",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "LMV358IDR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "TSV912IDT",
+      "manufacturer": "STMicroelectronics",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "AD8606ARZ",
+      "manufacturer": "Analog Devices",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "AD823ARZ",
+      "manufacturer": "Analog Devices",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM393P",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM393DR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM339N",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "LMV331IDBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "TLV3702IDR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP6542-I/SN",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP6561T-E/OT",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "TLV1702AIDR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "INA219AIDCNR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "INA226AIDGSR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "INA180A1IDBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "INA181A2IDBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "INA333AIDGKR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "AD623ARZ",
+      "manufacturer": "Analog Devices",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP4725A0T-E/CH",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP4728-E/UN",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "DAC8562IAPW",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP4921-E/P",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "ADS1115IDGSR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "ADS1015IDGSR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "ADS1256IDBR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "ADS1220IPWR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP3008-I/P",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP3202-CI/P",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP3208-CI/SL",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "AD9833BRMZ",
+      "manufacturer": "Analog Devices",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "AD9850BRSZ",
+      "manufacturer": "Analog Devices",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "TLV9062IDR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "OPA1678IDR",
+      "manufacturer": "Texas Instruments",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP6001T-I/OT",
+      "manufacturer": "Microchip",
+      "family": "analog",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC00N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC02N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC04N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC08N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC14N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC20N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC32N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC74N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC86N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC125N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC138N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC139N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC154N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC157N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC165N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC166N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC173N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC174N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC193N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC244N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC245N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC273N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC595N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC597N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HC688N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HCT14N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HCT125N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74HCT245N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74LVC1G04DBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74LVC1G08DBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74LVC1G14DBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74LVC1G17DBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74LVC1G32DBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74LVC2T45DCTR",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74LVC245APW",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74AHCT125N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN74AHC595N",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4011BE",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4013BE",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4017BE",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4020BE",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4040BE",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4051BE",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4052BE",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4060BE",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4066BE",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4093BE",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4511BE",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4538BE",
+      "manufacturer": "Texas Instruments",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "74HC4067",
+      "manufacturer": "Nexperia",
+      "family": "logic",
+      "status": "todo"
+    },
+    {
+      "mpn": "2N2222A",
+      "manufacturer": "onsemi",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "PN2222A",
+      "manufacturer": "onsemi",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "BC547B",
+      "manufacturer": "Nexperia",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "BC548B",
+      "manufacturer": "Nexperia",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "BC557B",
+      "manufacturer": "Nexperia",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "BC558B",
+      "manufacturer": "Nexperia",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "2N3904",
+      "manufacturer": "onsemi",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "2N3906",
+      "manufacturer": "onsemi",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "2N7000",
+      "manufacturer": "onsemi",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "2N7002",
+      "manufacturer": "Nexperia",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "BSS138",
+      "manufacturer": "Nexperia",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "BS170",
+      "manufacturer": "onsemi",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "BS250",
+      "manufacturer": "onsemi",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "AO3400A",
+      "manufacturer": "Alpha & Omega Semiconductor",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "AO3401A",
+      "manufacturer": "Alpha & Omega Semiconductor",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "AO3407A",
+      "manufacturer": "Alpha & Omega Semiconductor",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "IRLZ44N",
+      "manufacturer": "Infineon",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "IRLZ34N",
+      "manufacturer": "Infineon",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "IRFZ44N",
+      "manufacturer": "Infineon",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "IRF3205",
+      "manufacturer": "Infineon",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "IRLML2502",
+      "manufacturer": "Infineon",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "IRLML6344",
+      "manufacturer": "Infineon",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "IRF540N",
+      "manufacturer": "Infineon",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "IRF9540N",
+      "manufacturer": "Infineon",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "FQP30N06L",
+      "manufacturer": "onsemi",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "FQP27P06",
+      "manufacturer": "onsemi",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "STP55NF06",
+      "manufacturer": "STMicroelectronics",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "STP16NF06",
+      "manufacturer": "STMicroelectronics",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "STP75NF75",
+      "manufacturer": "STMicroelectronics",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "CSD18540Q5B",
+      "manufacturer": "Texas Instruments",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "CSD17577Q5A",
+      "manufacturer": "Texas Instruments",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "SI2302",
+      "manufacturer": "Vishay",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "SI2301",
+      "manufacturer": "Vishay",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "DMG3402L",
+      "manufacturer": "Diodes Incorporated",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "DMG2305UX",
+      "manufacturer": "Diodes Incorporated",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "DMP3010LSS",
+      "manufacturer": "Diodes Incorporated",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "ULN2003A",
+      "manufacturer": "Texas Instruments",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "ULN2803A",
+      "manufacturer": "Texas Instruments",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "L293DNE",
+      "manufacturer": "Texas Instruments",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "L298N",
+      "manufacturer": "STMicroelectronics",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "DRV8833PWP",
+      "manufacturer": "Texas Instruments",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "DRV8825PWP",
+      "manufacturer": "Texas Instruments",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "A4988SETTR-T",
+      "manufacturer": "Allegro MicroSystems",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "TB6612FNG",
+      "manufacturer": "Toshiba",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "TMC2209-LA",
+      "manufacturer": "Analog Devices / Trinamic",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "TMC2130-LA",
+      "manufacturer": "Analog Devices / Trinamic",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "PCA9685PW",
+      "manufacturer": "NXP Semiconductors",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "BTS7960B",
+      "manufacturer": "Infineon",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "IR2104S",
+      "manufacturer": "Infineon",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "IR2110S",
+      "manufacturer": "Infineon",
+      "family": "drivers-switches",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX232CPE",
+      "manufacturer": "Texas Instruments",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX3232ESE+",
+      "manufacturer": "Analog Devices",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "SP3232EEN-L/TR",
+      "manufacturer": "MaxLinear",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX485ESA+",
+      "manufacturer": "Analog Devices",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX3485ESA+",
+      "manufacturer": "Analog Devices",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN65HVD230DR",
+      "manufacturer": "Texas Instruments",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN65HVD232DR",
+      "manufacturer": "Texas Instruments",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "SN65HVD1050DR",
+      "manufacturer": "Texas Instruments",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP2551-I/P",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP2562-E/SN",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP2515-I/SO",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP2517FD-H/SO",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "TJA1050T/CM",
+      "manufacturer": "NXP Semiconductors",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "TJA1051T/3",
+      "manufacturer": "NXP Semiconductors",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "TJA1042T/3",
+      "manufacturer": "NXP Semiconductors",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "PCA82C251T/YM",
+      "manufacturer": "NXP Semiconductors",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "ISO1050DUB",
+      "manufacturer": "Texas Instruments",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "ADM485ARZ",
+      "manufacturer": "Analog Devices",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "ADM2483BRWZ",
+      "manufacturer": "Analog Devices",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "CH340C",
+      "manufacturer": "WCH",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "CH340G",
+      "manufacturer": "WCH",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "CH341A",
+      "manufacturer": "WCH",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "CP2102N-A02-GQFN28",
+      "manufacturer": "Silicon Labs",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "CP2104-F03-GMR",
+      "manufacturer": "Silicon Labs",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "FT232RL",
+      "manufacturer": "FTDI",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "FT231XQ-R",
+      "manufacturer": "FTDI",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "FT2232HL",
+      "manufacturer": "FTDI",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP2221A-I/SL",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "USB2514B-AEZC",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "USBLC6-2SC6",
+      "manufacturer": "STMicroelectronics",
+      "family": "comms-interface",
+      "status": "verified",
+      "role": "Very Low Capacitance ESD Protection for USB 2.0 High-Speed Data Lines",
+      "package": "SOT-23-6",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "symbol": "Power_Protection:USBLC6-2SC6",
+      "file": "protection-isolation/usblc6-2sc6.json"
+    },
+    {
+      "mpn": "USB3300-EZK",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "LAN8720A-CP",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "W5500",
+      "manufacturer": "WIZnet",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "ENC28J60-I/SP",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "KSZ8081RNAIA",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "DP83848C",
+      "manufacturer": "Texas Instruments",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "DP83825I",
+      "manufacturer": "Texas Instruments",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "SX1276IMLTRT",
+      "manufacturer": "Semtech",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "SX1262IMLTRT",
+      "manufacturer": "Semtech",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "CC1101RGPR",
+      "manufacturer": "Texas Instruments",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "nRF24L01+",
+      "manufacturer": "Nordic Semiconductor",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP2200-I/SO",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "ISO7721DR",
+      "manufacturer": "Texas Instruments",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "ADuM1201ARZ",
+      "manufacturer": "Analog Devices",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "ADuM3160BRWZ",
+      "manufacturer": "Analog Devices",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "TUSB2046BIRHBR",
+      "manufacturer": "Texas Instruments",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "USB2512B-AEZC",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "KSZ8863RLLI",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "ENC424J600-I/PT",
+      "manufacturer": "Microchip",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX13487EESA+",
+      "manufacturer": "Analog Devices",
+      "family": "comms-interface",
+      "status": "todo"
+    },
+    {
+      "mpn": "BME280",
+      "manufacturer": "Bosch Sensortec",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "BMP280",
+      "manufacturer": "Bosch Sensortec",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "BMP388",
+      "manufacturer": "Bosch Sensortec",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "BME680",
+      "manufacturer": "Bosch Sensortec",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "BME688",
+      "manufacturer": "Bosch Sensortec",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "BMP180",
+      "manufacturer": "Bosch Sensortec",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "SHT30-DIS-B",
+      "manufacturer": "Sensirion",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "SHT31-DIS-B",
+      "manufacturer": "Sensirion",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "SHT35-DIS-B",
+      "manufacturer": "Sensirion",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "SHT40-AD1B-R2",
+      "manufacturer": "Sensirion",
+      "family": "sensors",
+      "status": "verified",
+      "role": "Digital I2C Temperature and Humidity Sensor (\u00b11.8% RH, \u00b10.2 \u00b0C, addr 0x44)",
+      "package": "DFN-4",
+      "footprint": "Sensor_Humidity:Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad",
+      "symbol": "Sensor_Humidity:SHT4x",
+      "file": "sensors/sht40-ad1b-r2.json"
+    },
+    {
+      "mpn": "HTU21D(F)",
+      "manufacturer": "TE Connectivity",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "HDC1080DMBR",
+      "manufacturer": "Texas Instruments",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "AHT20",
+      "manufacturer": "Aosong",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "DHT11",
+      "manufacturer": "Aosong",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "DHT22 / AM2302",
+      "manufacturer": "Aosong",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "DS18B20+",
+      "manufacturer": "Analog Devices",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "DS18B20-PAR+",
+      "manufacturer": "Analog Devices",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "TMP102AIDRLR",
+      "manufacturer": "Texas Instruments",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "TMP117AIDRVR",
+      "manufacturer": "Texas Instruments",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM75BIMX-3",
+      "manufacturer": "NXP Semiconductors",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP9808T-E/MC",
+      "manufacturer": "Microchip",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX31820",
+      "manufacturer": "Analog Devices",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX6675ISA+",
+      "manufacturer": "Analog Devices",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX31855KASA+",
+      "manufacturer": "Analog Devices",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX31865ATP+",
+      "manufacturer": "Analog Devices",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "MPU-6050",
+      "manufacturer": "TDK InvenSense",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "MPU-6500",
+      "manufacturer": "TDK InvenSense",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "ICM-20948",
+      "manufacturer": "TDK InvenSense",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "ICM-42688-P",
+      "manufacturer": "TDK InvenSense",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "LSM6DS3",
+      "manufacturer": "STMicroelectronics",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "LSM6DSOX",
+      "manufacturer": "STMicroelectronics",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "LIS3DH",
+      "manufacturer": "STMicroelectronics",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "LIS2DH12",
+      "manufacturer": "STMicroelectronics",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "LIS3MDL",
+      "manufacturer": "STMicroelectronics",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "BNO055",
+      "manufacturer": "Bosch Sensortec",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "BNO085",
+      "manufacturer": "CEVA",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "ADXL345",
+      "manufacturer": "Analog Devices",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "ADXL355",
+      "manufacturer": "Analog Devices",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "HMC5883L",
+      "manufacturer": "Honeywell",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "QMC5883L",
+      "manufacturer": "QST",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "VL53L0X",
+      "manufacturer": "STMicroelectronics",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "VL53L1X",
+      "manufacturer": "STMicroelectronics",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "VL53L5CX",
+      "manufacturer": "STMicroelectronics",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "HC-SR04",
+      "manufacturer": "Generic module",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "TCS34725",
+      "manufacturer": "ams OSRAM",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "BH1750FVI",
+      "manufacturer": "ROHM",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "TSL2561",
+      "manufacturer": "ams OSRAM",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "VEML7700",
+      "manufacturer": "Vishay",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "PIR AM312 module",
+      "manufacturer": "Generic module",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "RCWL-0516 module",
+      "manufacturer": "Generic module",
+      "family": "sensors",
+      "status": "todo"
+    },
+    {
+      "mpn": "24LC01B",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "24LC02B",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "24LC04B",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "24LC08B",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "24LC16B",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "24LC32A",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "24LC64",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "24LC128",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "24LC256",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "24LC512",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "AT24C02",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "AT24C04",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "AT24C32",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "AT24C64",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "AT24C256",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "M24C02",
+      "manufacturer": "STMicroelectronics",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "M24C64",
+      "manufacturer": "STMicroelectronics",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "93LC46B",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "93LC56B",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "25LC256",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "25AA1024",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "W25Q16JV",
+      "manufacturer": "Winbond",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "W25Q32JV",
+      "manufacturer": "Winbond",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "W25Q64JV",
+      "manufacturer": "Winbond",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "W25Q128JV",
+      "manufacturer": "Winbond",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "W25Q256JV",
+      "manufacturer": "Winbond",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "SST25VF016B",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "SST26VF032B",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "AT25SF041",
+      "manufacturer": "Adesto",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "FM24CL64B",
+      "manufacturer": "Infineon",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "CY15B104Q",
+      "manufacturer": "Infineon",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "DS1307+",
+      "manufacturer": "Analog Devices",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "DS3231SN",
+      "manufacturer": "Analog Devices",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "PCF8523T",
+      "manufacturer": "NXP Semiconductors",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "PCF8563T",
+      "manufacturer": "NXP Semiconductors",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP7940N",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "RV-3028-C7",
+      "manufacturer": "Micro Crystal",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "DS3232SN",
+      "manufacturer": "Analog Devices",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "DS1302",
+      "manufacturer": "Analog Devices",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "DS1307 module",
+      "manufacturer": "Generic module",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "DS3231 module",
+      "manufacturer": "Generic module",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "NE555P",
+      "manufacturer": "Texas Instruments",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "TLC555CP",
+      "manufacturer": "Texas Instruments",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "LMC555CM",
+      "manufacturer": "Texas Instruments",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "CD4047BE",
+      "manufacturer": "Texas Instruments",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "DS18B20 timing interface",
+      "manufacturer": "Analog Devices",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "Si5351A-B-GT",
+      "manufacturer": "Skyworks",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "DSC1001DI5",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "DSC6001CI2",
+      "manufacturer": "Microchip",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "PCF2129T",
+      "manufacturer": "NXP Semiconductors",
+      "family": "memory-timing",
+      "status": "todo"
+    },
+    {
+      "mpn": "1N4148",
+      "manufacturer": "Nexperia",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "1N914",
+      "manufacturer": "onsemi",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "1N4001",
+      "manufacturer": "Vishay",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "1N4004",
+      "manufacturer": "Vishay",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "1N4007",
+      "manufacturer": "Vishay",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "1N5817",
+      "manufacturer": "Vishay",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "1N5819",
+      "manufacturer": "Vishay",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "SS14",
+      "manufacturer": "Diodes Incorporated",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "SS24",
+      "manufacturer": "Diodes Incorporated",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "SS34",
+      "manufacturer": "Diodes Incorporated",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "SS54",
+      "manufacturer": "Diodes Incorporated",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "BAV99",
+      "manufacturer": "Nexperia",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "BAT54",
+      "manufacturer": "Nexperia",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "BAT54S",
+      "manufacturer": "Nexperia",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "BAS16",
+      "manufacturer": "Nexperia",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "UF4007",
+      "manufacturer": "Vishay",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "FR107",
+      "manufacturer": "Vishay",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "M7",
+      "manufacturer": "Diodes Incorporated",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "SMBJ5.0A",
+      "manufacturer": "Littelfuse",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "SMBJ12A",
+      "manufacturer": "Littelfuse",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "SMBJ24A",
+      "manufacturer": "Littelfuse",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "SMBJ33A",
+      "manufacturer": "Littelfuse",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "SMBJ58A",
+      "manufacturer": "Littelfuse",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "SMAJ5.0A",
+      "manufacturer": "Littelfuse",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "SMAJ12A",
+      "manufacturer": "Littelfuse",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "P6KE6.8A",
+      "manufacturer": "Littelfuse",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "P6KE18A",
+      "manufacturer": "Littelfuse",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "USBLC6-2",
+      "manufacturer": "STMicroelectronics",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESD9B5.0ST5G",
+      "manufacturer": "onsemi",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "PESD5V0S1BA",
+      "manufacturer": "Nexperia",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPD2EUSB30",
+      "manufacturer": "Texas Instruments",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPD4E05U06",
+      "manufacturer": "Texas Instruments",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "ESDA6V1W5",
+      "manufacturer": "STMicroelectronics",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "SMF05C",
+      "manufacturer": "Semtech",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "PC817",
+      "manufacturer": "Sharp",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "LTV-817",
+      "manufacturer": "Lite-On",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "4N25",
+      "manufacturer": "Vishay",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "4N35",
+      "manufacturer": "Vishay",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "6N137",
+      "manufacturer": "Broadcom",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "HCPL-0600",
+      "manufacturer": "Broadcom",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "TLP291",
+      "manufacturer": "Toshiba",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "TLP281",
+      "manufacturer": "Toshiba",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "MOC3021",
+      "manufacturer": "onsemi",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "MOC3063",
+      "manufacturer": "onsemi",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "MOC3041",
+      "manufacturer": "onsemi",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "LTV-3120",
+      "manufacturer": "Lite-On",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "ISO7720",
+      "manufacturer": "Texas Instruments",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "ADuM1200",
+      "manufacturer": "Analog Devices",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "ADuM1250",
+      "manufacturer": "Analog Devices",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "TLP350",
+      "manufacturer": "Toshiba",
+      "family": "protection-isolation",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX7219CNG",
+      "manufacturer": "Analog Devices",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "HT16K33",
+      "manufacturer": "Holtek",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TM1637",
+      "manufacturer": "Titan Micro",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TM1638",
+      "manufacturer": "Titan Micro",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX6955",
+      "manufacturer": "Analog Devices",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TLC5940NT",
+      "manufacturer": "Texas Instruments",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TLC5947",
+      "manufacturer": "Texas Instruments",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "PCA9685",
+      "manufacturer": "NXP Semiconductors",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "IS31FL3731",
+      "manufacturer": "Lumissil",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "IS31FL3236",
+      "manufacturer": "Lumissil",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "LPD8806",
+      "manufacturer": "LPD",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "WS2811",
+      "manufacturer": "Worldsemi",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "WS2812B",
+      "manufacturer": "Worldsemi",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "SK6812",
+      "manufacturer": "OPSCO",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "APA102",
+      "manufacturer": "Shenzhen LED Color",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX98357A",
+      "manufacturer": "Analog Devices",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "PAM8403",
+      "manufacturer": "Diodes Incorporated",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "PAM8610",
+      "manufacturer": "Diodes Incorporated",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPA3116D2",
+      "manufacturer": "Texas Instruments",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPA3118D2",
+      "manufacturer": "Texas Instruments",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TPA2016D2",
+      "manufacturer": "Texas Instruments",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "LM386N-1",
+      "manufacturer": "Texas Instruments",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TDA2030A",
+      "manufacturer": "STMicroelectronics",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TDA2822M",
+      "manufacturer": "STMicroelectronics",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TDA7052A",
+      "manufacturer": "NXP Semiconductors",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TDA7492P",
+      "manufacturer": "STMicroelectronics",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "PT2314",
+      "manufacturer": "Princeton Technology",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "MCP6002 audio preamp",
+      "manufacturer": "Microchip",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "PCM5102A",
+      "manufacturer": "Texas Instruments",
+      "family": "audio-display",
+      "status": "verified",
+      "role": "112 dB Stereo Audio DAC with Integrated PLL and DirectPath Line Driver",
+      "package": "TSSOP-20",
+      "footprint": "Package_SO:Texas_PW0020A_TSSOP-20_4.4x6.5mm_P0.65mm",
+      "symbol": "Audio:PCM5102A",
+      "file": "audio-display/pcm5102a.json"
+    },
+    {
+      "mpn": "PCM1808",
+      "manufacturer": "Texas Instruments",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "VS1053B",
+      "manufacturer": "VLSI Solution",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "DFPlayer Mini",
+      "manufacturer": "Generic module",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX1701",
+      "manufacturer": "Analog Devices",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "CH455G",
+      "manufacturer": "WCH",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "HT1621",
+      "manufacturer": "Holtek",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TM1637 display module",
+      "manufacturer": "Generic module",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "SSD1306",
+      "manufacturer": "Solomon Systech",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "SH1106",
+      "manufacturer": "Sino Wealth",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "ST7735S",
+      "manufacturer": "Sitronix",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "ILI9341",
+      "manufacturer": "Ilitek",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "ILI9488",
+      "manufacturer": "Ilitek",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "ST7789V",
+      "manufacturer": "Sitronix",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "SSD1327",
+      "manufacturer": "Solomon Systech",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "UC1701",
+      "manufacturer": "Ultrachip",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "MAX6954",
+      "manufacturer": "Analog Devices",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "TLC59282",
+      "manufacturer": "Texas Instruments",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "IS31FL3216",
+      "manufacturer": "Lumissil",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "PCA9633",
+      "manufacturer": "NXP Semiconductors",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "LP5036",
+      "manufacturer": "Texas Instruments",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "DRV2605L",
+      "manufacturer": "Texas Instruments",
+      "family": "audio-display",
+      "status": "todo"
+    },
+    {
+      "mpn": "AD9226ARSZ",
+      "manufacturer": "Analog Devices",
+      "family": "analog",
+      "status": "verified",
+      "role": "12-Bit, 65 MSPS (operated at 32 MSPS) Single-Supply Analog-to-Digital Converter",
+      "package": "28-SSOP (5.3x10.2mm, 0.65mm pitch)",
+      "footprint": "Package_SO:SSOP-28_5.3x10.2mm_P0.65mm",
+      "symbol": "Custom_MixedSignal:AD9226ARSZ",
+      "file": "analog/ad9226arsz.json"
+    },
+    {
+      "mpn": "AP2112K-2.5",
+      "manufacturer": "Diodes Incorporated",
+      "family": "power",
+      "status": "verified",
+      "role": "600mA 2.5V CMOS LDO Regulator with Enable",
+      "package": "SOT-23-5",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "symbol": "Regulator_Linear:AP2112K-2.5",
+      "file": "power/ap2112k-2.5.json"
+    },
+    {
+      "mpn": "AS6C4008-55TIN",
+      "manufacturer": "Alliance Memory",
+      "family": "memory-timing",
+      "status": "verified",
+      "role": "512Kx8 (4Mbit) 55ns Asynchronous CMOS SRAM",
+      "package": "TSOP-I-32",
+      "footprint": "Package_SO:TSOP-I-32_18.4x8mm_P0.5mm",
+      "symbol": "Memory_RAM:AS6C4008-55PCN",
+      "file": "memory-timing/as6c4008-55tin.json"
+    },
+    {
+      "mpn": "DRV8871DDA",
+      "manufacturer": "Texas Instruments",
+      "family": "drivers-switches",
+      "status": "verified",
+      "role": "3.6A Brushed DC Motor Driver (H-Bridge)",
+      "package": "SOIC-8-1EP (DDA PowerPAD)",
+      "footprint": "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.71x3.4mm",
+      "symbol": "Driver_Motor:DRV8871DDA",
+      "file": "drivers-switches/drv8871dda.json"
+    },
+    {
+      "mpn": "E-L9637D013TR",
+      "manufacturer": "STMicroelectronics",
+      "family": "comms-interface",
+      "status": "verified",
+      "role": "Bidirectional 12V ISO 9141 / KWP2000 K-Line Transceiver",
+      "package": "SOIC-8",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "symbol": null,
+      "file": "comms-interface/l9637d.json"
+    },
+    {
+      "mpn": "LDL1117S33R",
+      "manufacturer": "STMicroelectronics",
+      "family": "power",
+      "status": "verified",
+      "role": "Low-Noise 3.3V Linear LDO Regulator (1.2A, 87 dB PSRR)",
+      "package": "SOT-223",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "symbol": "Regulator_Linear:LDL1117S33R",
+      "file": "power/ldl1117s33r.json"
+    },
+    {
+      "mpn": "LFE5U-12F-6MG285C",
+      "manufacturer": "Lattice Semiconductor",
+      "family": "mcu-wireless",
+      "status": "verified",
+      "role": "ECP5 12K LUT FPGA in 285-ball csfBGA (10x10mm, 0.5mm pitch)",
+      "package": "csfBGA285 (10x10mm, 0.5mm pitch)",
+      "footprint": "Custom_MixedSignal:csfBGA285_10x10mm_P0.5mm",
+      "symbol": "Custom_MixedSignal:LFE5U-12F-6MG285C",
+      "file": "mcu-wireless/lfe5u-12f-6mg285c.json"
+    },
+    {
+      "mpn": "LFE5U-25F-6TN144C",
+      "manufacturer": "Lattice Semiconductor",
+      "family": "mcu-wireless",
+      "status": "verified",
+      "role": "ECP5-25F FPGA (24K LUTs, 98 User I/Os)",
+      "package": "TQFP-144",
+      "footprint": "Package_QFP:TQFP-144_20x20mm_P0.5mm",
+      "symbol": null,
+      "file": "mcu-wireless/lfe5u-25f-6tn144c.json"
+    },
+    {
+      "mpn": "MCP1700T-3302E/TT",
+      "manufacturer": "Microchip Technology",
+      "family": "power",
+      "status": "verified",
+      "role": "250 mA Low Quiescent Current 3.3V LDO Linear Regulator",
+      "package": "SOT-23-3",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "symbol": "Regulator_Linear:MCP1700x-330xxTT",
+      "file": "power/mcp1700t-3302e-tt.json"
+    },
+    {
+      "mpn": "NUP2105LT1G",
+      "manufacturer": "onsemi",
+      "family": "protection-isolation",
+      "status": "verified",
+      "role": "Dual 24V Bidirectional TVS Diode Array for CAN Bus Protection",
+      "package": "SOT-23",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "symbol": "Power_Protection:NUP2105L",
+      "file": "protection-isolation/nup2105lt1g.json"
+    },
+    {
+      "mpn": "RFM95W-868S2",
+      "manufacturer": "HopeRF",
+      "family": "mcu-wireless",
+      "status": "verified",
+      "role": "868 MHz LoRa Transceiver Module (SX1276-based)",
+      "package": "16-Pin SMD Castellated Module (16 x 16 mm)",
+      "footprint": "RF_Module:HOPERF_RFM9XW_SMD",
+      "symbol": "RF_Module:RFM95W-868S2",
+      "file": "mcu-wireless/rfm95w-868s2.json"
+    },
+    {
+      "mpn": "STM32L071KBT6",
+      "manufacturer": "STMicroelectronics",
+      "family": "mcu-wireless",
+      "status": "verified",
+      "role": "Ultra-Low-Power Arm Cortex-M0+ MCU (128 KB Flash, 20 KB SRAM)",
+      "package": "LQFP-32 (7 x 7 mm, 0.8 mm pitch)",
+      "footprint": "Package_QFP:LQFP-32_7x7mm_P0.8mm",
+      "symbol": "MCU_ST_STM32L0:STM32L071KBTx",
+      "file": "mcu-wireless/stm32l071kbt6.json"
+    },
+    {
+      "mpn": "TJA1051T/3/1J",
+      "manufacturer": "NXP Semiconductors",
+      "family": "comms-interface",
+      "status": "verified",
+      "role": "High-Speed CAN Transceiver (up to 5 Mbit/s) with 3.3V VIO",
+      "package": "SOIC-8 (150 mil)",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "symbol": "Interface_CAN_LIN:TJA1051T_3",
+      "file": "comms-interface/tja1051t-3-1j.json"
+    },
+    {
+      "mpn": "TLV62569DBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "power",
+      "status": "verified",
+      "role": "2A Synchronous Step-Down Buck Converter (1.5 MHz)",
+      "package": "SOT-23-5",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "symbol": "Regulator_Switching:TLV62569DBV",
+      "file": "power/tlv62569dbvr.json"
+    },
+    {
+      "mpn": "TPA6132A2RTE",
+      "manufacturer": "Texas Instruments",
+      "family": "audio-display",
+      "status": "verified",
+      "role": "25-mW DirectPath Stereo Headphone Amplifier with Pop Suppression",
+      "package": "WQFN-16-1EP",
+      "footprint": "Package_DFN_QFN:WQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm",
+      "symbol": "Amplifier_Audio:TPA6132A2RTE",
+      "file": "audio-display/tpa6132a2rte.json"
+    },
+    {
+      "mpn": "W25Q128JVS",
+      "manufacturer": "Winbond",
+      "family": "memory-timing",
+      "status": "verified",
+      "role": "128M-bit (16MB) 3.3V Serial NOR Flash",
+      "package": "SOIC-8-208mil",
+      "footprint": "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm",
+      "symbol": "Memory_Flash:W25Q128JVS",
+      "file": "memory-timing/w25q128jvs.json"
+    },
+    {
+      "mpn": "W25Q32JVSS",
+      "manufacturer": "Winbond",
+      "family": "memory-timing",
+      "status": "verified",
+      "role": "32M-bit (4MB) Serial NOR Flash with Dual/Quad SPI",
+      "package": "SOIC-8-208mil",
+      "footprint": "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm",
+      "symbol": "Memory_Flash:W25Q32JVSS",
+      "file": "memory-timing/w25q32jvss.json"
+    },
+    {
+      "mpn": "W65C02S6TQG-14",
+      "manufacturer": "Western Design Center",
+      "family": "mcu-wireless",
+      "status": "verified",
+      "role": "8-bit CMOS 65C02 Microprocessor (14 MHz)",
+      "package": "LQFP-44",
+      "footprint": "Package_QFP:LQFP-44_10x10mm_P0.8mm",
+      "symbol": null,
+      "file": "mcu-wireless/w65c02s6tqg-14.json"
+    },
+    {
+      "mpn": "XU208-256-TQ64",
+      "manufacturer": "XMOS",
+      "family": "comms-interface",
+      "status": "verified",
+      "role": "8-Core 32-bit xCORE-200 USB 2.0 Audio Controller (256KB SRAM)",
+      "package": "TQFP-64-1EP",
+      "footprint": "Package_QFP:TQFP-64-1EP_10x10mm_P0.5mm_EP5.305x5.305mm",
+      "symbol": "XMOS:XU208-256-TQ64",
+      "file": "comms-interface/xu208-256-tq64.json"
+    }
+  ]
+}

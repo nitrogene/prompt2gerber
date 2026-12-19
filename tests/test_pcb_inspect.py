@@ -267,6 +267,8 @@ def test_asymmetric_bounds_component_db_and_post_drc_hardening(tmp_path: Path) -
     db = load_component_db([builtin_dir])
     assert len(db["LFE5U-25F-6TN144C"].pins) == 144
     assert len(db["TPS54331DR"].pins) == 8
+    assert db["TPS54331DR"].family == "power"
+    assert len(db) >= 28
 
     # 3. parse_drc_repair_targets catches unconnected stitching vias and ignores unconnected-(...) nets
     drc_file = tmp_path / "drc.json"

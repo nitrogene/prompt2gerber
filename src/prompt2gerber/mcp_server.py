@@ -23,6 +23,7 @@ from prompt2gerber.orchestrator import run_full_build
 from prompt2gerber.pipeline1 import run_pipeline1
 from prompt2gerber.pipeline2 import run_pipeline2
 from prompt2gerber.schemas import load_component_db
+from prompt2gerber.schemas.component_db import get_cached_components_dir, load_component_catalog
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
 
@@ -35,19 +36,43 @@ def _tool_search(args: dict[str, Any]) -> dict[str, Any]:
 
     out: dict[str, Any] = {}
     if kind in ("all", "db"):
-        db = load_component_db()
         tokens = [tok.lower() for tok in query.split() if tok.strip()]
+        catalog_entries = list(load_component_catalog())
+        cached_dir = get_cached_components_dir()
+        if cached_dir.is_dir():
+            cached_db = load_component_db([cached_dir])
+            by_mpn_low = {str(e.get("mpn", "")).lower(): e for e in catalog_entries}
+            for comp in cached_db.values():
+                by_mpn_low[comp.mpn.lower()] = {
+                    "mpn": comp.mpn,
+                    "manufacturer": comp.manufacturer,
+                    "family": comp.family,
+                    "role": comp.role,
+                    "package": comp.package,
+                    "footprint": comp.footprint,
+                    "symbol": comp.symbol,
+                    "status": "verified" if comp.reviewed_by_human else "ia_extracted",
+                }
+            catalog_entries = list(by_mpn_low.values())
+
         out["db"] = [
             {
-                "mpn": comp.mpn,
-                "manufacturer": comp.manufacturer,
-                "role": comp.role,
-                "footprint": comp.footprint,
-                "symbol": comp.symbol,
+                "mpn": entry.get("mpn", ""),
+                "manufacturer": entry.get("manufacturer", ""),
+                "family": entry.get("family"),
+                "role": entry.get("role"),
+                "footprint": entry.get("footprint"),
+                "symbol": entry.get("symbol"),
+                "file": entry.get("file"),
+                "status": entry.get("status", "todo"),
             }
-            for comp in db.values()
+            for entry in catalog_entries
             if all(
-                tok in f"{comp.mpn} {comp.manufacturer} {comp.role} {comp.package}".lower()
+                tok
+                in (
+                    f"{entry.get('mpn', '')} {entry.get('manufacturer', '')} "
+                    f"{entry.get('family', '')} {entry.get('role', '')} {entry.get('package', '')}"
+                ).lower()
                 for tok in tokens
             )
         ][:limit]

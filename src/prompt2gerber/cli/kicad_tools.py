@@ -11,6 +11,7 @@ import typer
 from prompt2gerber.kicad.indexer import get_or_build_kicad_index, search_kicad_index
 from prompt2gerber.kicad.smoke import run_smoke_test
 from prompt2gerber.schemas import load_component_db
+from prompt2gerber.schemas.component_db import get_cached_components_dir, load_component_catalog
 
 
 def register_kicad_commands(app: typer.Typer) -> None:
@@ -53,19 +54,49 @@ def register_kicad_commands(app: typer.Typer) -> None:
     ) -> None:
         """Search standard KiCad symbols/footprints (lazy-cached) and local component DB."""
         if kind in ("all", "db"):
-            db = load_component_db()
             tokens = [tok.lower() for tok in query.split() if tok.strip()]
-            db_matches = [
-                comp
-                for comp in db.values()
+            catalog_entries = list(load_component_catalog())
+            cached_dir = get_cached_components_dir()
+            if cached_dir.is_dir():
+                cached_db = load_component_db([cached_dir])
+                by_mpn_low = {str(e.get("mpn", "")).lower(): e for e in catalog_entries}
+                for comp in cached_db.values():
+                    by_mpn_low[comp.mpn.lower()] = {
+                        "mpn": comp.mpn,
+                        "manufacturer": comp.manufacturer,
+                        "family": comp.family,
+                        "role": comp.role,
+                        "package": comp.package,
+                        "footprint": comp.footprint,
+                        "symbol": comp.symbol,
+                        "status": "verified" if comp.reviewed_by_human else "ia_extracted",
+                    }
+                catalog_entries = list(by_mpn_low.values())
+
+            matches_all = [
+                entry
+                for entry in catalog_entries
                 if all(
-                    tok in f"{comp.mpn} {comp.manufacturer} {comp.role} {comp.package}".lower()
+                    tok
+                    in (
+                        f"{entry.get('mpn', '')} {entry.get('manufacturer', '')} "
+                        f"{entry.get('family', '')} {entry.get('role', '')} {entry.get('package', '')}"
+                    ).lower()
                     for tok in tokens
                 )
             ][:limit]
-            typer.echo(f"Component DB ({len(db_matches)} matches):")
-            for comp in db_matches:
-                typer.echo(f"  - {comp.mpn} [{comp.manufacturer}] -> {comp.footprint}")
+            extracted = [e for e in matches_all if e.get("status") in ("verified", "ia_extracted")]
+            todos = [e for e in matches_all if e.get("status") not in ("verified", "ia_extracted")]
+            typer.echo(f"Component DB ({len(extracted)} matches):")
+            for entry in extracted:
+                st = "Verified" if entry.get("status") == "verified" else "IA Extracted"
+                typer.echo(f"  - {entry.get('mpn')} [{entry.get('manufacturer')}, {st}] -> {entry.get('footprint')}")
+            if todos:
+                typer.echo(f"Catalog To Do ({len(todos)} unextracted — use datasheet-extract locally):")
+                for entry in todos:
+                    typer.echo(
+                        f"  - {entry.get('mpn')} [{entry.get('manufacturer')}, {entry.get('family')}, To Do]"
+                    )
 
         if kind in ("all", "symbols", "footprints"):
             index = get_or_build_kicad_index(force_rebuild=rebuild)

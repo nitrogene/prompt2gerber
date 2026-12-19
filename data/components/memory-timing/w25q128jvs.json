@@ -1,0 +1,64 @@
+{
+  "mpn": "W25Q128JVS",
+  "manufacturer": "Winbond",
+  "role": "128M-bit (16MB) 3.3V Serial NOR Flash",
+  "package": "SOIC-8-208mil",
+  "footprint": "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm",
+  "symbol": "Memory_Flash:W25Q128JVS",
+  "datasheet_url": "https://www.winbond.com/resource-files/w25q128jv%20spi%20revg%2008032018.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vdd_min_v": 2.7,
+    "vdd_max_v": 3.6,
+    "capacity_mbit": 128
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "~{CS}",
+      "type": "input"
+    },
+    {
+      "number": "2",
+      "name": "DO/IO_{1}",
+      "type": "bidirectional"
+    },
+    {
+      "number": "3",
+      "name": "~{WP}/IO_{2}",
+      "type": "bidirectional"
+    },
+    {
+      "number": "4",
+      "name": "GND",
+      "type": "power_in"
+    },
+    {
+      "number": "5",
+      "name": "DI/IO_{0}",
+      "type": "bidirectional"
+    },
+    {
+      "number": "6",
+      "name": "CLK",
+      "type": "input"
+    },
+    {
+      "number": "7",
+      "name": "~{HOLD}/~{RESET}/IO_{3}",
+      "type": "bidirectional"
+    },
+    {
+      "number": "8",
+      "name": "VCC",
+      "type": "power_in"
+    }
+  ],
+  "schematic_guidelines": [
+    "Add 10k pull-ups on ~CS, ~WP, and ~HOLD if unused in Quad mode, plus 100nF decoupling on VCC."
+  ],
+  "pcb_guidelines": [
+    "Keep SPI CLK/IO traces short and matched to FPGA/MCU."
+  ],
+  "family": "memory-timing"
+}

@@ -112,9 +112,14 @@ def test_cli_components_list_and_validate(tmp_path: Path) -> None:
     assert res_list.exit_code == 0
     assert "ESP32-S3-WROOM-1-N16R2" in res_list.stdout
 
-    sample = Path("data/components/tps54331dr.json")
+    sample = Path("data/components/power/tps54331dr.json")
     res_val = runner.invoke(app, ["components", "validate", str(sample)])
     assert res_val.exit_code == 0
+
+    res_search = runner.invoke(app, ["search", "ESP32-C3", "--kind", "db"])
+    assert res_search.exit_code == 0
+    assert "ESP32-C3" in res_search.stdout
+    assert "To Do" in res_search.stdout
     assert "[OK] TPS54331DR" in res_val.stdout
 
 

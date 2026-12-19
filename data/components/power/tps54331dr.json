@@ -1,0 +1,75 @@
+{
+  "mpn": "TPS54331DR",
+  "manufacturer": "Texas Instruments",
+  "role": "3A Step-Down Buck Converter (570 kHz, Eco-mode)",
+  "package": "SOIC-8",
+  "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+  "symbol": "Regulator_Switching:TPS54331D",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps54331.pdf",
+  "datasheet_revision": "SLVS839H",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vref_v": 0.8,
+    "fsw_khz": 570,
+    "iout_max_a": 3.0
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "BOOT",
+      "type": "passive",
+      "description": "Bootstrap capacitor connection for high-side gate drive (connect 0.1uF to PH)"
+    },
+    {
+      "number": "2",
+      "name": "VIN",
+      "type": "power_in",
+      "description": "Input supply voltage (3.5V to 28V)"
+    },
+    {
+      "number": "3",
+      "name": "EN",
+      "type": "input",
+      "description": "Enable input and UVLO threshold programming pin"
+    },
+    {
+      "number": "4",
+      "name": "SS",
+      "type": "passive",
+      "description": "Slow-start timing capacitor connection"
+    },
+    {
+      "number": "5",
+      "name": "VSENSE",
+      "type": "input",
+      "description": "Inverting input of error amplifier (0.8V reference feedback)"
+    },
+    {
+      "number": "6",
+      "name": "COMP",
+      "type": "passive",
+      "description": "Error amplifier output and Type II loop compensation node"
+    },
+    {
+      "number": "7",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground reference"
+    },
+    {
+      "number": "8",
+      "name": "PH",
+      "type": "power_out",
+      "description": "Switching node output to inductor and catch diode"
+    }
+  ],
+  "schematic_guidelines": [
+    "Type II compensation network (Rz, Cz, Cp) connected between COMP (pin 6) and GND.",
+    "Use buck-compensation sizing helper whenever Cout, L1, Vout, or load current changes."
+  ],
+  "pcb_guidelines": [
+    "Minimize high-di/dt switching loop area between VIN decoupling capacitor, PH, diode, and GND.",
+    "Keep FB and COMP traces short and away from the PH switching node."
+  ],
+  "family": "power"
+}

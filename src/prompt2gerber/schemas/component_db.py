@@ -34,6 +34,7 @@ class ComponentDefinition(BaseModel):
 
     mpn: str
     manufacturer: str
+    family: str | None = None
     role: str
     package: str
     footprint: str
@@ -148,6 +149,8 @@ def approve_component_file(
     if target_dir is None:
         raise RuntimeError("Could not locate `data/components/` directory. Pass `--dest`.")
 
+    if comp.family:
+        target_dir = target_dir / comp.family
     target_dir.mkdir(parents=True, exist_ok=True)
     slug = re.sub(r"[^a-z0-9._-]+", "-", comp.mpn.lower()).strip("-")
     out_path = target_dir / f"{slug}.json"
@@ -167,28 +170,59 @@ def sync_components_from_github(
     dest_dir = target_dir or get_cached_components_dir()
     dest_dir.mkdir(parents=True, exist_ok=True)
 
-    api_url = f"https://api.github.com/repos/{repo}/contents/data/components?ref={branch}"
-    headers = {"User-Agent": "prompt2gerber/0.1.0", "Accept": "application/vnd.github+json"}
-    req = urllib.request.Request(api_url, headers=headers)
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        entries = json.loads(resp.read().decode("utf-8"))
+    def _sync_dir(api_path: str, local_dir: Path) -> None:
+        api_url = f"https://api.github.com/repos/{repo}/contents/{api_path}?ref={branch}"
+        headers = {"User-Agent": "prompt2gerber/0.1.0", "Accept": "application/vnd.github+json"}
+        req = urllib.request.Request(api_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            entries = json.loads(resp.read().decode("utf-8"))
+
+        for entry in entries:
+            name = entry.get("name", "")
+            etype = entry.get("type", "")
+            if etype == "dir" and isinstance(name, str) and not name.startswith("."):
+                sub_dir = local_dir / name
+                sub_dir.mkdir(parents=True, exist_ok=True)
+                _sync_dir(f"{api_path}/{name}", sub_dir)
+                continue
+            download_url = entry.get("download_url")
+            if not (
+                isinstance(name, str)
+                and name.endswith(".json")
+                and name != "catalog.json"
+                and isinstance(download_url, str)
+            ):
+                continue
+
+            file_req = urllib.request.Request(
+                download_url, headers={"User-Agent": "prompt2gerber/0.1.0"}
+            )
+            with urllib.request.urlopen(file_req, timeout=20) as file_resp:
+                raw_text = file_resp.read().decode("utf-8")
+
+            comp = ComponentDefinition.model_validate(json.loads(raw_text))
+            (local_dir / name).write_text(raw_text, encoding="utf-8")
+            synced_mpns.append(comp.mpn)
 
     synced_mpns: list[str] = []
-    for entry in entries:
-        name = entry.get("name", "")
-        download_url = entry.get("download_url")
-        if not (isinstance(name, str) and name.endswith(".json") and isinstance(download_url, str)):
-            continue
-
-        file_req = urllib.request.Request(download_url, headers={"User-Agent": "prompt2gerber/0.1.0"})
-        with urllib.request.urlopen(file_req, timeout=20) as file_resp:
-            raw_text = file_resp.read().decode("utf-8")
-
-        comp = ComponentDefinition.model_validate(json.loads(raw_text))
-        (dest_dir / name).write_text(raw_text, encoding="utf-8")
-        synced_mpns.append(comp.mpn)
-
+    _sync_dir("data/components", dest_dir)
     return synced_mpns, dest_dir
+
+
+def load_component_catalog(components_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Load the candidate component index from `data/components/catalog.json`."""
+    target_dir = components_dir or get_builtin_components_dir()
+    if target_dir is None:
+        return []
+    catalog_path = target_dir / "catalog.json"
+    if not catalog_path.is_file():
+        return []
+    try:
+        raw = json.loads(catalog_path.read_text(encoding="utf-8"))
+        entries = raw.get("entries", [])
+        return [e for e in entries if isinstance(e, dict)]
+    except (OSError, ValueError, TypeError):
+        return []
 
 
 def load_component_db(directories: list[Path] | None = None) -> dict[str, ComponentDefinition]:
@@ -208,7 +242,9 @@ def load_component_db(directories: list[Path] | None = None) -> dict[str, Compon
     for directory in search_dirs:
         if not directory.is_dir():
             continue
-        for json_file in sorted(directory.glob("*.json")):
+        for json_file in sorted(directory.rglob("*.json")):
+            if json_file.name == "catalog.json":
+                continue
             data = json.loads(json_file.read_text(encoding="utf-8"))
             comp = ComponentDefinition.model_validate(data)
             catalog[comp.mpn] = comp
