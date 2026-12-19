@@ -3,7 +3,7 @@
   "manufacturer": "Texas Instruments",
   "role": "25-mW DirectPath Stereo Headphone Amplifier with Pop Suppression",
   "package": "WQFN-16-1EP",
-  "footprint": "Package_DFN_QFN:WQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm_ThermalVias",
+  "footprint": "Package_DFN_QFN:WQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm",
   "symbol": "Amplifier_Audio:TPA6132A2RTE",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/tpa6132a2.pdf",
   "reviewed_by_human": true,

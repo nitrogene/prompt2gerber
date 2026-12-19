@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any, Literal
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 
 class CoordinateFrame(BaseModel):
@@ -48,6 +48,17 @@ class AnchorPlacement(BaseModel):
     )
     side: Literal["top", "bottom"] = "top"
     edge_flush: str | None = None
+
+    @field_validator("side", mode="before")
+    @classmethod
+    def _normalize_side(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            low = v.strip().lower()
+            if low in ("f.cu", "front", "top"):
+                return "top"
+            if low in ("b.cu", "back", "bottom"):
+                return "bottom"
+        return v
 
 
 class DifferentialPairSpec(BaseModel):

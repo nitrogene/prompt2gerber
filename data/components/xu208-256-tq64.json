@@ -3,7 +3,7 @@
   "manufacturer": "XMOS",
   "role": "8-Core 32-bit xCORE-200 USB 2.0 Audio Controller (256KB SRAM)",
   "package": "TQFP-64-1EP",
-  "footprint": "Package_QFP:TQFP-64-1EP_10x10mm_P0.5mm_EP5.305x5.305mm_ThermalVias",
+  "footprint": "Package_QFP:TQFP-64-1EP_10x10mm_P0.5mm_EP5.305x5.305mm",
   "symbol": "XMOS:XU208-256-TQ64",
   "datasheet_url": "https://www.xmos.com/download/XU208-256-TQ64-Datasheet(1.16).pdf",
   "reviewed_by_human": true,

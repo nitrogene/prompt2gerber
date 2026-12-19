@@ -524,7 +524,7 @@ def find_fixed_constraint_conflicts(
     use_poly = bool(outline_poly and len(outline_poly) >= 3 and _polygon_area(outline_poly) > 1e-3)
     for ref in fixed_refs:
         comp = snapshot.components[ref]
-        if "mountinghole" in comp.footprint.lower() or not comp.pads:
+        if "mountinghole" in comp.footprint.lower() or (not comp.footprint and ref.startswith("MH")) or not comp.pads:
             continue
         anchor = constraints.anchors.get(ref)
         is_edge_flush = bool(anchor is not None and anchor.edge_flush)
@@ -609,7 +609,7 @@ def find_fixed_constraint_conflicts(
         hx0, hy0, hx1, hy1 = fx - r, fy - r, fx + r, fy + r
         for ref in fixed_refs:
             comp = snapshot.components[ref]
-            if "mountinghole" in comp.footprint.lower():
+            if "mountinghole" in comp.footprint.lower() or (not comp.footprint and ref.startswith("MH")):
                 anchor = constraints.anchors.get(ref)
                 cx = anchor.x_mm if anchor is not None else comp.x_mm
                 cy = anchor.y_mm if anchor is not None else comp.y_mm

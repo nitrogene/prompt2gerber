@@ -159,7 +159,8 @@ for net_spec in nets_cfg:
 
 # Place components in initial grid (or at anchor coordinates)
 cols = max(1, int(len(components) ** 0.5) + 1)
-_3DMODELS_DIR = os.path.join(os.path.dirname(str(fp_dirs[-1])), "3dmodels") if fp_dirs else ""
+_std_fp = cfg.get("std_fp_dir") or (fp_dirs[0] if fp_dirs else "")
+_3DMODELS_DIR = os.path.join(os.path.dirname(str(_std_fp)), "3dmodels") if _std_fp else ""
 
 
 def _model_exists_on_disk(model_filename):
@@ -183,18 +184,40 @@ def _ensure_fallback_3d_model(fp, ref, fp_id_str):
         return
 
     is_conn = ref.upper().startswith("J") or "CONNECTOR" in upper_meta or "USB" in upper_meta
-    try:
-        cy = fp.GetCourtyard(fp.GetLayer())
-        bb = cy.BBox()
-        w_mm = max(1.0, pcbnew.ToMM(bb.GetWidth()) - 0.5)
-        d_mm = max(1.0, pcbnew.ToMM(bb.GetHeight()) - 0.5)
-    except Exception:
-        bb = fp.GetBoundingBox(False, False)
-        w_mm = max(1.0, pcbnew.ToMM(bb.GetWidth()))
-        d_mm = max(1.0, pcbnew.ToMM(bb.GetHeight()))
+    fp_pos = fp.GetPosition()
+    cx_rel_mm = 0.0
+    cy_rel_mm = 0.0
+    # Prefer F.Fab/B.Fab or pad bounds over courtyard (which may include wide RF keepouts)
+    fab_layers = {pcbnew.F_Fab, pcbnew.B_Fab}
+    fab_pts = []
+    for g in fp.GraphicalItems():
+        if g.GetLayer() in fab_layers:
+            gb = g.GetBoundingBox()
+            fab_pts.append((pcbnew.ToMM(gb.GetX() - fp_pos.x), pcbnew.ToMM(gb.GetY() - fp_pos.y)))
+            fab_pts.append((pcbnew.ToMM(gb.GetRight() - fp_pos.x), pcbnew.ToMM(gb.GetBottom() - fp_pos.y)))
+    if fab_pts:
+        xs = [p[0] for p in fab_pts]
+        ys = [p[1] for p in fab_pts]
+        w_mm = max(1.0, max(xs) - min(xs))
+        d_mm = max(1.0, max(ys) - min(ys))
+        cx_rel_mm = (max(xs) + min(xs)) / 2.0
+        cy_rel_mm = (max(ys) + min(ys)) / 2.0
+    else:
+        try:
+            cy = fp.GetCourtyard(fp.GetLayer())
+            bb = cy.BBox() if cy.OutlineCount() > 0 else fp.GetFpPadsLocalBbox()
+            w_mm = max(1.0, pcbnew.ToMM(bb.GetWidth()) - 0.5)
+            d_mm = max(1.0, pcbnew.ToMM(bb.GetHeight()) - 0.5)
+            cx_rel_mm = pcbnew.ToMM(bb.GetCenter().x - fp_pos.x)
+            cy_rel_mm = pcbnew.ToMM(bb.GetCenter().y - fp_pos.y)
+        except Exception:
+            bb = fp.GetBoundingBox(False, False)
+            w_mm = max(1.0, pcbnew.ToMM(bb.GetWidth()))
+            d_mm = max(1.0, pcbnew.ToMM(bb.GetHeight()))
 
     h_mm = 3.2 if is_conn else (1.5 if len(list(fp.Pads())) >= 8 else 0.8)
     sx, sy, sz = w_mm / 2.54, d_mm / 2.54, h_mm / 2.54
+    tx, ty = cx_rel_mm / 2.54, -cy_rel_mm / 2.54
     color = "0.65 0.68 0.72" if is_conn else "0.18 0.18 0.20"
 
     models_dir = os.path.join(local_fp_dir, "3dmodels")
@@ -205,7 +228,7 @@ def _ensure_fallback_3d_model(fp, ref, fp_id_str):
         wrl_lines = [
             "#VRML V2.0 utf8",
             "Transform {",
-            f"  translation 0 0 {sz / 2.0:.4f}",
+            f"  translation {tx:.4f} {ty:.4f} {sz / 2.0:.4f}",
             "  children [",
             "    Shape {",
             "      appearance Appearance {",
@@ -382,18 +405,24 @@ for fp in board.GetFootprints():
     ch_mm = 0.0
     try:
         cy_poly = fp.GetCourtyard(fp.GetLayer())
-        cy_bb = cy_poly.BBox()
-        # Annealer centers courtyard_w_mm/h_mm on the component origin; use the
-        # symmetric envelope around (cx, cy) so asymmetric connector courtyards
-        # never overlap neighboring components in KiCad DRC.
-        half_x = max(abs(pcbnew.ToMM(cy_bb.GetX()) - cx), abs(pcbnew.ToMM(cy_bb.GetRight()) - cx))
-        half_y = max(abs(pcbnew.ToMM(cy_bb.GetY()) - cy), abs(pcbnew.ToMM(cy_bb.GetBottom()) - cy))
-        raw_w = 2.0 * half_x
-        raw_h = 2.0 * half_y
-        if round(rot) % 180 == 90:
-            cw_mm, ch_mm = raw_h, raw_w
-        else:
-            cw_mm, ch_mm = raw_w, raw_h
+        cy_bb = cy_poly.BBox() if cy_poly.OutlineCount() > 0 else None
+        if cy_bb is not None and cy_bb.GetWidth() > 0 and cy_bb.GetHeight() > 0:
+            # Annealer centers courtyard_w_mm/h_mm on the component origin; use the
+            # symmetric envelope around (cx, cy) so asymmetric connector courtyards
+            # never overlap neighboring components in KiCad DRC.
+            half_x = max(abs(pcbnew.ToMM(cy_bb.GetX()) - cx), abs(pcbnew.ToMM(cy_bb.GetRight()) - cx))
+            half_y = max(abs(pcbnew.ToMM(cy_bb.GetY()) - cy), abs(pcbnew.ToMM(cy_bb.GetBottom()) - cy))
+            raw_w = 2.0 * half_x
+            raw_h = 2.0 * half_y
+            if round(rot) % 180 == 90:
+                cw_mm, ch_mm = raw_h, raw_w
+            else:
+                cw_mm, ch_mm = raw_w, raw_h
+        elif not ref.startswith("MH") and pads_out:
+            pxs = [p["dx_0_mm"] - p["width_mm"] / 2.0 for p in pads_out] + [p["dx_0_mm"] + p["width_mm"] / 2.0 for p in pads_out]
+            pys = [p["dy_0_mm"] - p["height_mm"] / 2.0 for p in pads_out] + [p["dy_0_mm"] + p["height_mm"] / 2.0 for p in pads_out]
+            cw_mm = max(0.0, max(pxs) - min(pxs))
+            ch_mm = max(0.0, max(pys) - min(pys))
     except Exception:
         pass
 
@@ -850,7 +879,7 @@ def sync_kicad_pro_design_rules(pro_path: Path, constraints: BoardConstraints) -
     """Sync fabricator and `net_classes.default` rules into `<project>.kicad_pro` for KiCad DRC."""
     if not pro_path.is_file():
         return False
-    default_nc = constraints.net_classes.get("default")
+    default_nc = constraints.net_classes.get("default") or constraints.net_classes.get("Default")
     if not constraints.fabricator_profile and not isinstance(default_nc, dict):
         return False
 
@@ -875,32 +904,38 @@ def sync_kicad_pro_design_rules(pro_path: Path, constraints: BoardConstraints) -
         rules["min_copper_edge_clearance"] = edge_cl
 
         net_classes = data.setdefault("net_settings", {}).setdefault("classes", [])
-        if isinstance(net_classes, list) and net_classes and isinstance(net_classes[0], dict):
-            def_cls = net_classes[0]
-            def_tw = profile.default_track_width_mm
-            def_cl = profile.min_clearance_mm
-            if isinstance(default_nc, dict):
-                if default_nc.get("track_width_mm") is not None:
-                    def_tw = max(profile.min_track_width_mm, float(default_nc["track_width_mm"]))
-                elif default_nc.get("width_mm") is not None:
-                    def_tw = max(profile.min_track_width_mm, float(default_nc["width_mm"]))
-                if default_nc.get("clearance_mm") is not None:
-                    def_cl = max(profile.min_clearance_mm, float(default_nc["clearance_mm"]))
-            def_cls["clearance"] = def_cl
-            def_cls["track_width"] = def_tw
-            def_cls["via_diameter"] = max(profile.min_via_diameter_mm, float(def_cls.get("via_diameter", 0.6)))
-            def_cls["via_drill"] = max(profile.min_via_drill_mm, float(def_cls.get("via_drill", 0.3)))
+        if isinstance(net_classes, list):
+            if not net_classes:
+                net_classes.append({"name": "Default", "priority": 2147483647})
+            if isinstance(net_classes[0], dict):
+                def_cls = net_classes[0]
+                def_tw = profile.default_track_width_mm
+                def_cl = profile.min_clearance_mm
+                if isinstance(default_nc, dict):
+                    if default_nc.get("track_width_mm") is not None:
+                        def_tw = max(profile.min_track_width_mm, float(default_nc["track_width_mm"]))
+                    elif default_nc.get("width_mm") is not None:
+                        def_tw = max(profile.min_track_width_mm, float(default_nc["width_mm"]))
+                    if default_nc.get("clearance_mm") is not None:
+                        def_cl = max(profile.min_clearance_mm, float(default_nc["clearance_mm"]))
+                def_cls["clearance"] = def_cl
+                def_cls["track_width"] = def_tw
+                def_cls["via_diameter"] = max(profile.min_via_diameter_mm, float(def_cls.get("via_diameter", 0.6)))
+                def_cls["via_drill"] = max(profile.min_via_drill_mm, float(def_cls.get("via_drill", 0.3)))
     elif isinstance(default_nc, dict):
         net_classes = data.setdefault("net_settings", {}).setdefault("classes", [])
-        if isinstance(net_classes, list) and net_classes and isinstance(net_classes[0], dict):
-            def_cls = net_classes[0]
-            if default_nc.get("clearance_mm") is not None:
-                def_cls["clearance"] = float(default_nc["clearance_mm"])
-                rules["min_clearance"] = float(default_nc["clearance_mm"])
-            tw_raw = default_nc.get("track_width_mm") or default_nc.get("width_mm")
-            if tw_raw is not None:
-                def_cls["track_width"] = float(tw_raw)
-                rules["min_track_width"] = float(tw_raw)
+        if isinstance(net_classes, list):
+            if not net_classes:
+                net_classes.append({"name": "Default", "priority": 2147483647})
+            if isinstance(net_classes[0], dict):
+                def_cls = net_classes[0]
+                if default_nc.get("clearance_mm") is not None:
+                    def_cls["clearance"] = float(default_nc["clearance_mm"])
+                    rules["min_clearance"] = float(default_nc["clearance_mm"])
+                tw_raw = default_nc.get("track_width_mm") or default_nc.get("width_mm")
+                if tw_raw is not None:
+                    def_cls["track_width"] = float(tw_raw)
+                    rules["min_track_width"] = float(tw_raw)
 
     pro_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return True
@@ -939,6 +974,7 @@ def build_pcb_from_netlist(
     payload = {
         "pcb_path": str(pcb_file),
         "fp_dirs": fp_dirs,
+        "std_fp_dir": str(std_fp_dir),
         "board": constraints.board.model_dump(mode="json"),
         "components": {
             ref: comp.model_dump(mode="json") for ref, comp in netlist.components.items()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from prompt2gerber.schemas import ComponentDefinition, Netlist, load_component_db
@@ -99,7 +100,11 @@ def validate_component_groups(
     # 3. I2C pull-up check
     for net_name, refs in refs_by_net.items():
         upper = net_name.upper()
-        if ("SDA" in upper or "SCL" in upper) and len(refs) >= 2:
+        is_i2c = bool(
+            re.search(r"(?:^|_)SDA(?:$|_|\d)", upper)
+            or re.search(r"(?:^|_)SCL(?:$|_|\d)", upper)
+        )
+        if is_i2c and len(refs) >= 2:
             has_resistor = any(
                 netlist.components[r].symbol.endswith(":R")
                 or netlist.components[r].role.lower() in {"pullup", "resistor"}

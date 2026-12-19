@@ -10,16 +10,16 @@ The ladder below progresses from a 3-component 2-layer breakout to a 6-layer BGA
 
 | Level | Example | Status | Layers | Nets (approx.) | Focus & Demonstrated Capabilities |
 | :---: | :--- | :---: | :---: | :---: | :--- |
-| 1 | [LedBreakout](#level-1--ledbreakout-minimal-led-breakout-verified) | **Verified** | 2 | 3 | End-to-end pipeline, trivial placement, fast turnaround (`0.2 s` route) |
-| 2 | [ClimaStick](#level-2--climastick-2-layer-i2c-sensor-breakout-verified) | **Verified** | 2 | 8 | Component selection, edge connector, fabricator profile |
-| 3 | [MotorDriver](#level-3--motordriver-2-layer-dc-motor-driver-verified) | **Verified** | 2 | 9 | High-current trace widths, thermal vias, logic/power separation (`0.9 s` route) |
-| 4 | [RP2040Board](#level-4--rp2040board-4-layer-rp2040-usb-microcontroller-verified) | **Verified** | 4 | 24 | QFN-56 fanout, USB 1.1 diff pair, crystal, 3.3V regulation (`57.7 s` route) |
-| 5 | [OpenHVAC](#level-5--openhvac-variant-of-an-existing-open-hardware-pcb-verified) | **Verified** | 4 | 28 | Open-hardware mechanical reuse (`outline_polygon_mm`, anchors) |
-| 6 | [LoRaNode](#level-6--loranode-battery-powered-lora-sensor-node-verified) | **Verified** | 4 | 24 | RF antenna keep-out, dual power rails, current-sense jumper (`3.5 s` route) |
-| 7 | [UsbAudio](#level-7--usbaudio-mixed-signal-usb-audio-interface-verified) | **Verified** | 4 | 53 | Mixed-signal A/D separation, I2S routing, clock isolation (`140.8 s` route) |
-| 8 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer-verified) | **Verified** | 4 | 140 | Multi-IC parallel buses, HDMI TMDS, multi-group length matching |
-| 9 | [IndustrialEth](#level-9--industrialeth-4-layer-industrial-ethernet-verified) | **Verified** | 4 | 51 | Critical 50 MHz RMII clock, RJ45 magnetics, dual-buck 24V input (`215.5 s` route) |
-| 10 | [BgaRfBenchmark](#level-10--bgarfbenchmark-beyond-current-limits-bga--rf-6-layers-benchmark) | Benchmark (Observed) | 6 | 68 | Boundary test: 0.4 mm BGA (`csfBGA285`), `jlcpcb-hdi`, controlled impedance (`1 unrouted` / `1215.5 s`) |
+| 1 | [LedBreakout](#level-1--ledbreakout-minimal-led-breakout-verified) | **Verified** | 2 | 3 | End-to-end pipeline, trivial placement, fast turnaround (`0.3 s` route) |
+| 2 | [ClimaStick](#level-2--climastick-2-layer-i2c-sensor-breakout-verified) | **Verified** | 2 | 8 | Component selection, edge connector, fabricator profile (`1.0 s` route) |
+| 3 | [MotorDriver](#level-3--motordriver-2-layer-dc-motor-driver-verified) | **Verified** | 2 | 9 | High-current `1.5 mm` traces, thermal vias, logic/power separation (`2.5 s` route) |
+| 4 | [RP2040Board](#level-4--rp2040board-4-layer-rp2040-usb-microcontroller-observed) | Observed | 4 | 24 | QFN-56 fanout, USB 1.1 diff pair, crystal, 3.3V regulation (`23.4 s` route, 4 stock-FP `hole_clearance`) |
+| 5 | [OpenHVAC](#level-5--openhvac-variant-of-an-existing-open-hardware-pcb-observed) | Observed | 4 | 30 | Open-hardware mechanical reuse (`outline_polygon_mm`, anchors, `1 unrouted`) |
+| 6 | [LoRaNode](#level-6--loranode-battery-powered-lora-sensor-node-observed) | Observed | 4 | 25 | RF antenna keep-out, dual power rails, current-sense jumper (`27.7 s` route, DRC clearance) |
+| 7 | [UsbAudio](#level-7--usbaudio-mixed-signal-usb-audio-interface-verified) | **Verified** | 4 | 58 | Mixed-signal A/D separation, I2S routing, clock isolation (`374.0 s` route, 3D caught `J_HP` flip) |
+| 8 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer-observed) | Observed | 4 | 134 | Multi-IC parallel buses, HDMI TMDS, RP2040 bridge (`7 unrouted` / `1354 s`) |
+| 9 | [IndustrialEth](#level-9--industrialeth-4-layer-industrial-ethernet-observed) | Observed | 4 | 53 | Critical 50 MHz RMII clock, RJ45 magnetics, dual-buck 24V input (`1 unrouted` / `1225 s`) |
+| 10 | [BgaRfBenchmark](#level-10--bgarfbenchmark-beyond-current-limits-bga--rf-6-layers-benchmark) | Benchmark (Observed) | 6 | 61 | Boundary test: BGA (`csfBGA285`), `jlcpcb-hdi`, controlled impedance (`23 unrouted` / `1751 s`) |
 
 ---
 
@@ -43,7 +43,9 @@ a single WS2812B RGB LED, a 100 nF decoupling capacitor, and pin headers for 5V,
 - **Board:** `20.0 × 15.0 mm`, 2 layers (`F.Cu`, `B.Cu`), `jlcpcb` fabricator profile
 - **BOM / Netlist:** `5` components (`WS2812B`, `100 nF` decoupling, `1×03` pin header, `TP_5V`, `TP_GND`), `3` nets (`100% routed`)
 - **Verification:** KiCad ERC `0` errors · KiCad DRC `0` violations, `0` unconnected
-- **Routing:** `100% routed` (`2` passes, `0.2 s`), `HPWL=18.48 mm`, `2` GND stitching vias, `8` Gerber files + `1` drill file
+- **Routing & EMC:** `100% routed` (`2` passes, `0.33 s` FastRoute, `90.9 s` PCB + `16.9 s` sch/ERC), `HPWL=16.42 mm`, `3` GND stitching vias, `max_decoupling=2.46 nH / 2.08 mm` (`C1->D1`), `8` Gerber files + `1` drill file
+- **3D Visual Review (`pcb-3d-review`):** `J1` header inside `Edge.Cuts`, all 5 parts on `F.Cu`, no 3D collisions; minor silkscreen clipping/overlap (`J1`/`D1` at board edges, `C1`/`TP_GND`)
+- **Observed Bugs / Feedback:** `anchors.J1.side: "F.Cu"` initially failed schema validation (subsequently aliased to `"top"`/`"bottom"` in `constraints.py`); silkscreen auto-placement still clips near board edges; `out_of_bounds=1` metric mismatches `DRC=0`.
 
 ---
 
@@ -63,10 +65,12 @@ Create a compact 2-layer USB-C I2C temperature and humidity sensor breakout (40 
 
 ### Generated BOM & PCB
 
-- **Board:** `40.0 × 25.0 mm`, 2 layers (`F.Cu`, `B.Cu`), `jlcpcb` fabricator profile
-- **BOM / Netlist:** `16` components, `8` nets (`100% routed`)
-- **Verification:** KiCad ERC `0` errors · KiCad DRC `0` violations, `0` unconnected
-- **Routing Metrology:** `22` total PCB vias (`2` routed + pre-fanout/stitching), `129` copper segments, `170.28 mm` total trace length
+- **Board:** `40.0 × 25.0 mm`, 2 layers (`F.Cu`, `B.Cu`), `jlcpcb` fabricator profile, 4× M2.5 corner mounting holes
+- **BOM / Netlist:** `20` components (`SHT40-AD1B-R2`, `AP2112K-3.3`, USB-C, JST-SH, LED, passives, test points, M2.5 holes), `8` nets (`100% routed`)
+- **Verification:** KiCad ERC `0` errors (`2` warnings) · KiCad DRC `0` violations, `0` unconnected
+- **Routing & EMC:** `100% routed` (`2` passes, `1.0 s` FastRoute, `25.1 s` PCB + `18.0 s` sch/ERC), `HPWL=85.83 mm`, `7` GND stitching vias, `max_decoupling=12.24 nH / 14.30 mm` (`C1->U1`), `8` Gerber files + `1` drill file
+- **3D Visual Review (`pcb-3d-review`):** `J1`/`J2` edge connectors face outward with pads inside, M2.5 holes clear, no 3D collisions; minor silkscreen overlap (`TP_VBUS`/`TP_GND`, `R5` clipped)
+- **Observed Bugs / Feedback:** Triggered the empty-courtyard `MH1..MH4` bug (subsequently fixed in `pcb_adapter.py`); stock KiCad 10 `SHT4x_NoCentralPad` `F.Cu` keepout blocked pad escape until overridden locally; decoupling caps `C1..C3` placed 6.9–14.3 mm away (`decoupling_over_limit`).
 
 | Top View | Bottom View |
 | :---: | :---: |
@@ -95,14 +99,16 @@ Anchor the screw terminals on one edge.
 
 ### Generated BOM & PCB
 
-- **Board:** `45.0 × 30.0 mm`, 2 layers (`F.Cu`, `B.Cu`), `jlcpcb` fabricator profile
-- **BOM / Netlist:** `16` components (`DRV8871DDA`, `AMS1117-5.0`, 2× `MKDS-1,5-2-5.08`, `JST-PH`, passives, test points), `9` nets (`100% routed`)
+- **Board:** `45.0 × 30.0 mm`, 2 layers (`F.Cu`, `B.Cu`), `jlcpcb` fabricator profile, 4× M3 corner mounting holes
+- **BOM / Netlist:** `19` components (`DRV8871DDA`, `AMS1117-5.0`, 2× `PT-1,5-2-3.5` screw terminals, `JST-PH`, passives, test points, M3 holes), `9` nets (`100% routed`)
 - **Verification:** KiCad ERC `0` errors · KiCad DRC `0` violations, `0` unconnected
-- **Routing:** `100% routed` (`2` passes, `0.9 s`), `HPWL=154.78 mm`, `10` GND stitching vias, `8` Gerber files + `1` drill file
+- **Routing & EMC:** `100% routed` (`2` passes, `2.5 s` FastRoute, `32.7 s` PCB + `25.5 s` sch/ERC), `HPWL=157.51 mm`, `9` GND stitching vias, `max_decoupling=16.62 nH / 19.78 mm` (`C3->U2`), `8` Gerber files + `1` drill file
+- **3D Visual Review (`pcb-3d-review`):** `J1`/`J2` (bottom) and `J3` (top) face outward, M3 holes clear, no 3D height collisions; `D1` silkscreen close to `TP_5V`/`U2`
+- **Observed Bugs / Feedback:** `drv8871dda.json` referenced `_ThermalVias` (`0.20 mm` drills failing JLCPCB `0.30 mm` min drill — subsequently fixed in `data/components/drv8871dda.json`); grey `.wrl` 3D proxies overlapped official KiCad models due to `_3DMODELS_DIR` resolving to `data/` (subsequently fixed in `pcb_adapter.py`).
 
 ---
 
-## Level 4 — RP2040Board: 4-Layer RP2040 USB Microcontroller (**Verified**)
+## Level 4 — RP2040Board: 4-Layer RP2040 USB Microcontroller (Observed)
 
 Demonstrates a 4-layer stackup, QFN-56 fanout, USB 1.1 differential-pair routing, crystal placement, and 3.3V power distribution.
 
@@ -125,14 +131,16 @@ Keep the USB differential pair as short as possible.
 
 ### Generated BOM & PCB
 
-- **Board:** `55.0 × 35.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile
-- **BOM / Netlist:** `39` components (`RP2040` QFN-56, `W25Q32` QSPI flash, 12 MHz crystal, 3.3V regulator, USB-C, SWD header, `BOOTSEL`, passives), `24` nets (`100% routed`)
-- **Verification:** KiCad DRC `0` violations, `0` unconnected
-- **Routing:** `100% routed` (`19` passes, `57.7 s`, `multi_start=2` on attempt 1), `HPWL=445.85 mm`, `15` GND stitching vias, `90.5 s` total `pcb build` time
+- **Board:** `55.0 × 35.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile, 4× M2.5 corner mounting holes
+- **BOM / Netlist:** `39` components (`RP2040` QFN-56, `W25Q32JVSS`, `AP2112K-3.3`, 12 MHz crystal, USB-C `USB4105`, SWD header, `BOOTSEL`, passives, M2.5 holes), `24` nets (`100% routed`)
+- **Verification:** KiCad ERC `0` errors (`1` warning) · KiCad DRC `4` violations (`hole_clearance` inside stock `USB4105` footprint), `0` unconnected
+- **Routing & EMC:** `100% routed` (`18` passes, `23.4 s` FastRoute, `65.8 s` PCB + `19.3 s` sch/ERC), `HPWL=356.66 mm`, `17` GND stitching vias, `max_decoupling=28.61 nH / 34.76 mm` (`C10->U1`)
+- **3D Visual Review (`pcb-3d-review`):** `J1` USB-C flush on bottom edge facing outward, M2.5 holes clear, no 3D collisions; minor silkscreen overlaps (`TP_VBUS`/`C1`, `TP_GND`/`R7`, `SW1`/`C12`)
+- **Observed Bugs / Feedback:** Remaining 4 DRC errors are `hole_clearance` (`0.1944 mm` < `0.25 mm`) inside KiCad's stock `USB4105` footprint; exposed `Default` netclass case-sensitivity (`54` clearance errors, fixed), `QSPI_SCLK` `i2c_pullup` false-positive (fixed in `group_rules.py`), and `C10`/`C11` decoupling placed 27–35 mm from `U1`.
 
 ---
 
-## Level 5 — OpenHVAC: Variant of an Existing Open-Hardware PCB (**Verified**)
+## Level 5 — OpenHVAC: Variant of an Existing Open-Hardware PCB (Observed)
 
 Ideal when adapting an existing KiCad/EasyEDA board to a new MCU/radio while keeping mechanical enclosure compatibility:
 
@@ -150,10 +158,12 @@ Match the exact mechanical layout of the Forhorse PCB: same board outline (outli
 
 ### Generated BOM & PCB
 
-- **Board:** `54.102 × 42.291 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`)
-- **BOM / Netlist:** `53` components, `28` nets (`100% routed`)
-- **Verification:** KiCad ERC `0` violations · KiCad DRC `0` violations, `0` unconnected
-- **Routing Metrology:** `85` total PCB vias (`46` routed + pre-fanout/stitching), `547` copper segments, `1247.24 mm` total trace length, `0.94 mm` `USB_D+` / `USB_D-` skew
+- **Board:** `54.102 × 42.291 mm` (14-vertex Forhorse v2 `outline_polygon_mm`), 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` profile, 2× M3 mounting holes
+- **BOM / Netlist:** `62` components (`ESP32-C6-MINI-1`, `TPS54302`, `AP2112K-3.3`, `USBLC6-2SC6`, dual `SN74LVC1T45DBV`, `JST XH`, `USB-C`, `BOOT`/`RST`), `30` nets
+- **Verification:** KiCad ERC `0` errors (`4` warnings) · KiCad DRC `29` violations (`25` `USB_DIFF` clearance vs `0.20 mm`, `4` `hole_clearance`), `1` unconnected (`ESP_USB_DM`)
+- **Routing & EMC:** `1 unrouted` (`109.4 s` FastRoute, `328.6 s` PCB + `26.4 s` sch/ERC), `HPWL=905.31 mm`, `7` GND stitching vias, `max_smps_loop=6.30 nH`, `max_decoupling=37.99 nH / 46.49 mm` (`C4->U2`)
+- **3D Visual Review (`pcb-3d-review`):** `USB1` (left), `J1` (right), and `U4` antenna (downward) oriented outward; M3 holes clear; caught oversized `.wrl` 3D proxy box on `U4` (subsequently fixed in `pcb_adapter.py`)
+- **Observed Bugs / Feedback:** Exposed `MH1`/`MH2` self-overlap in `annealer.py` (fixed) and oversized `.wrl` 3D proxy on `U4` (fixed in `pcb_adapter.py`); KiCad's `ESP32-C6-MINI-1` `F.CrtYd` includes a `43.2×31.9 mm` T-wing keepout; `USB_DIFF` (`0.15 mm` gap) hit `0.20 mm` DRC clearance; `tps54331dr.json` symbol `TPS54331D` is absent in KiCad 10.
 
 | Top View | Bottom View |
 | :---: | :---: |
@@ -161,7 +171,7 @@ Match the exact mechanical layout of the Forhorse PCB: same board outline (outli
 
 ---
 
-## Level 6 — LoRaNode: Battery-Powered LoRa Sensor Node (**Verified**)
+## Level 6 — LoRaNode: Battery-Powered LoRa Sensor Node (Observed)
 
 Demonstrates RF module antenna keep-out zones, battery/LDO power rails, current measurement jumper, and back-side prototyping pads.
 
@@ -187,9 +197,11 @@ sticking out of the board edge, with a keep-out zone around the antenna.
 ### Generated BOM & PCB
 
 - **Board:** `60.0 × 35.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile, 4× M2.5 corner mounting holes
-- **BOM / Netlist:** `26` components (`STM32L071KBT6` LQFP-32, `RFM95W-868S2`, `MCP1700T-3302E/TT`, `CR123A` battery holder, `SW868-TH13` edge antenna, `I_MEAS` 3-pad jumper + `0R` shunt, `PROTO_2x4` grid, SWD header), `24` nets (`100% routed`)
-- **Verification:** KiCad ERC `0` errors (`4` warnings) · KiCad DRC `0` violations, `0` unconnected
-- **Routing & Metrics:** `100% routed` (`6` passes, `3.5 s` FastRoute, `44.5 s` total build: `15.2 s` sch/ERC + `29.4 s` PCB), `HPWL=593.83 mm`, `15` GND stitching vias, `10` Gerber files + `1` drill file
+- **BOM / Netlist:** `28` components (`STM32L071KBT6` LQFP-32, `RFM95W-868S2`, `MCP1700T-3302E/TT`, `CR123A` SMD holder on `B.Cu`, edge SMA `J_ANT`, `I_MEAS` jumper + `0R` shunt, `J_PROTO` 2×4, SWD header), `25` nets (`100% routed`)
+- **Verification:** KiCad ERC `0` errors (`2` warnings) · KiCad DRC `43` clearance violations (`0.168–0.184 mm` vs `0.200 mm`), `0` unconnected
+- **Routing & EMC:** `100% routed` (`5` passes, `27.7 s` FastRoute, `145.1 s` PCB + `20.3 s` sch/ERC), `HPWL=586.39 mm`, `10` GND stitching vias, `max_decoupling=25.75 nH / 31.19 mm` (`C_NRST->U_MCU`)
+- **3D Visual Review (`pcb-3d-review`):** `J_ANT` SMA points outward on right edge, `BT1` clean on `B.Cu`, M2.5 holes clear; caught `J_PROTO` placed on `F.Cu` instead of `B.Cu` (unanchored `side` constraint gap) and `F.SilkS` edge/pad overlaps
+- **Observed Bugs / Feedback:** `43` DRC clearance violations (`0.168–0.184 mm` vs `0.200 mm`) caused by uninitialized `Default` netclass in `.kicad_pro` (subsequently fixed in `pcb_adapter.py`); no `side: "bottom"` constraint exists for unanchored components (`J_PROTO`); asymmetric `SMA_Amphenol_132289_EdgeMount` courtyard pushed `U_RF` inward.
 
 ---
 
@@ -219,13 +231,15 @@ and keep them away from digital return paths.
 ### Generated BOM & PCB
 
 - **Board:** `75.0 × 50.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile, 4× M3 corner mounting holes
-- **BOM / Netlist:** `83` components (`XMOS XU208`, `PCM5102A` DAC, `TPA6132A2RTE` headphone amp, 24.576 MHz master clock, QSPI flash, USB-C + `USBLC6-2SC6` ESD, 3.5 mm jack, 3.3V/1.0V regulation), `53` nets (`100% routed`)
-- **Verification:** KiCad ERC `0` errors (`2` warnings) · KiCad DRC `0` violations, `0` unconnected
-- **Routing & Metrics:** `100% routed` (`18` passes, `140.8 s` FastRoute, `185.2 s` `pcb build` + `17.2 s` `sch build`), `HPWL=1522.52 mm`, `24` GND stitching vias, 4 multi-angle 3D PNG renders (`render_top/bottom/iso_front/iso_back.png`)
+- **BOM / Netlist:** `86` components (`XU208-256-TQ64`, `PCM5102A` DAC, `TPA6132A2RTE` headphone amp, 24.000 MHz + 24.576 MHz oscillators, `W25Q32JVSS`, USB-C + `USBLC6-2SC6`, 3.5 mm jack, dual `AP2112K-3.3` + `TLV62569DBVR`), `58` nets (`100% routed`)
+- **Verification:** KiCad ERC `0` errors (`3` warnings) · KiCad DRC `0` violations, `0` unconnected
+- **Routing & EMC:** `100% routed` (`20` passes, `374.0 s` final FastRoute, `936.5 s` PCB + `20.1 s` sch/ERC), `HPWL=1483.30 mm`, `27` GND stitching vias, `max_smps_loop=12.75 nH`, `max_decoupling=37.49 nH / 45.86 mm` (`C_1V0_OUT->U_XMOS`)
+- **3D Visual Review (`pcb-3d-review`):** `J_USB` (left) faces outward, M3 holes clear, no 3D height collisions; **caught `J_HP` 3.5 mm jack oriented inward** at `270°` (should be `90°`) and dense central silkscreen overlaps
+- **Observed Bugs / Feedback:** `xu208-256-tq64.json` and `tpa6132a2rte.json` referenced `_ThermalVias` (`0.20 mm` drills, subsequently fixed in `data/components/`); `XMOS:XU208-256-TQ64` lacks a stock KiCad 10 symbol; negative charge-pump rail `-3.3 V` (`AMP_HPVSS`) is rejected by `power_rails`; `3D` check proved essential to catch `J_HP` inward rotation.
 
 ---
 
-## Level 8 — Retro6502-HDMI: 8-Bit 6502 + ECP5 Computer (**Verified**)
+## Level 8 — Retro6502-HDMI: 8-Bit 6502 + ECP5 Computer (Observed)
 
 Ideal for complex multi-IC digital boards with high-speed differential pairs (HDMI TMDS) and parallel CPU/FPGA/SRAM buses:
 
@@ -248,11 +262,12 @@ Include:
 
 ### Generated BOM & PCB
 
-- **Board:** `100.0 × 75.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile
-- **BOM / Netlist:** `115` components (`W65C02S` LQFP-44, `LFE5U-25F` TQFP-144, `RP2040` QFN-56, 512 KB SRAM, SPI Flash, HDMI, microSD, 2× USB-C), `140` nets (`100% routed`)
-- **Verification:** KiCad ERC `0` errors · KiCad DRC `0` violations, `0` unconnected
-- **Routing Metrology:** `413` total PCB vias (`259` routed + pre-fanout/stitching), `2614` copper segments, `5651.19 mm` total trace length
-- **Differential Pairs Skew:** `TMDS_CLK` `2.09 mm`, `TMDS_D0` `0.05 mm`, `TMDS_D1` `0.10 mm`, `TMDS_D2` `0.10 mm`, `USB_PROG` `2.95 mm`, `USB_HOST` `7.75 mm`
+- **Board:** `100.0 × 75.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile, 4× M3 corner mounting holes
+- **BOM / Netlist:** `98` components (`W65C02S6TQG-14`, `LFE5U-25F-6TN144C`, `RP2040`, `AS6C4008-55TIN` SRAM, `W25Q128JVS` + `W25Q32JVSS`, HDMI, microSD, 2× USB-C), `134` nets
+- **Verification:** KiCad ERC `0` errors (`3` warnings) · KiCad DRC `239` violations (`168` clearance around `0.4 mm` QFN-56 `RP2040`, `50` `copper_edge_clearance`), `148` unconnected
+- **Routing & EMC:** `7 unrouted` (`831.9 s` best FastRoute, `1354.3 s` PCB + `18.5 s` sch/ERC), `HPWL=5754.77 mm`, `57` GND stitching vias, `max_smps_loop=6.91 nH`, `max_decoupling=35.59 nH / 43.49 mm`
+- **3D Visual Review (`pcb-3d-review`):** All 4 edge connectors (`J_USB_DBG`, `J_USB_HOST`, `J_HDMI`, `J_SD`) face outward, M3 holes clear; `J_JTAG` header sits tight behind `J_HDMI` and dense IC silkscreen overlaps
+- **Observed Bugs / Feedback:** `lfe5u-25f-6tn144c.json` only defines 98/144 pins (missing dedicated power/GND/JTAG pins) and lacks a stock `.kicad_sym`; `0.4 mm` QFN-56 `RP2040` hit `0.20 mm` `Default` netclass DRC clearance (`168` violations, `Default` sync subsequently fixed in `pcb_adapter.py`); `7` perimeter pads on `J_USB_*` remained unrouted.
 
 | Top View | Bottom View |
 | :---: | :---: |
@@ -260,7 +275,7 @@ Include:
 
 ---
 
-## Level 9 — IndustrialEth: 4-Layer Industrial Ethernet (**Verified**)
+## Level 9 — IndustrialEth: 4-Layer Industrial Ethernet (Observed)
 
 Demonstrates critical 50 MHz RMII clock routing, integrated RJ45 magnetics with chassis ground termination, 24V industrial input protection with dual cascaded buck stages, and CAN/RS485 interfaces. *Known limit:* chassis-ground isolation and safety spacing are placement conventions, not creepage/clearance certification.
 
@@ -288,10 +303,12 @@ and keep the RMII clock and bus traces shorter than 25 mm.
 
 ### Generated BOM & PCB
 
-- **Board:** `90.0 × 60.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile
-- **BOM / Netlist:** `73` components (`STM32F407` LQFP-100, `LAN8720A` QFN-24, `RJ45` magnetics, 50 MHz oscillator, dual 24V→5V→3.3V buck stages, `TJA1051` CAN, RS485, TVS/ESD), `51` nets (`100% routed`)
-- **Verification:** KiCad ERC `0` errors · KiCad DRC `0` violations, `0` unconnected
-- **Routing & EMC:** `100% routed` (`18` passes, `215.5 s`, `278.9 s` total build), `HPWL=1460.9 mm`, `38` GND stitching vias, `ESD in-line=PASS`, `max_smps_loop=9.96 nH`, `10` Gerber files + `1` drill file
+- **Board:** `90.0 × 60.0 mm`, 4 layers (`F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu`), `jlcpcb` fabricator profile, 4× M3 corner mounting holes
+- **BOM / Netlist:** `87` components (`STM32F407VETx` LQFP-100, `LAN8720A` QFN-24, `HR911105A` RJ45 MagJack, 50 MHz osc, `TPS5430DDA` + `TLV62569DBVR` bucks, `TJA1051T-3` CAN, `SP3485EN` RS485, TVS/ESD), `53` nets
+- **Verification:** KiCad ERC `0` errors (`1` warning) · KiCad DRC `170` violations (`168` clearance), `1` unconnected (`U_PHY` pad 25 `GND` thermal pad)
+- **Routing & EMC:** `1 unrouted` (`312.9 s` best FastRoute, `1225.1 s` PCB total across 3 attempts), `HPWL=1770.10 mm`, `36` GND stitching vias, `1291` track segments (`2887.79 mm`)
+- **3D Visual Review (`pcb-3d-review`):** M3 holes clear, no tall collisions; caught offset `.wrl` 3D proxy boxes on asymmetric-origin footprints (`J_CAN_PWR`, `J_RS485`, `J_ETH`, subsequently fixed in `pcb_adapter.py`) and crowded silkscreen
+- **Observed Bugs / Feedback:** `sch_compiler.py` routed a vertical `VCC_3V3` wire across `LAN8720A` pin 6 (`PHY_VDDCR`), causing 1 ERC warning; post-DRC reroute + mixed `0.20 mm` class clearances left `168` DRC clearance violations and `1` unrouted `GND` thermal pad on `U_PHY`; `build_report.json`/`md` are skipped on `pcb build` `drc_fail`.
 
 ---
 
@@ -325,8 +342,10 @@ Use 6-layer stackup with dedicated GND and power planes and controlled 50-ohm si
 - **Analog/digital isolation:** placement-level separation only; split ground planes are not EM-simulated.
 - **Build time:** worst-case benchmark for FastRoute adaptive `multi_start` and retry budget escalation.
 
-### Observed Benchmark Run (`sandbox/BgaRfBenchmark`)
+### Observed Benchmark Run (`sandbox-agent/BgaRfBenchmark`)
 
-- **Board:** `80.0 × 60.0 mm`, 6 layers, `jlcpcb-hdi` profile, `91` components (`LFE5U-12F-6MG285C` `csfBGA285`, `ESP32-S3-WROOM-1`, `AD9226`, `USB-C`), `68` nets
-- **Placement:** `HPWL=2483.4 mm`, `overlaps=0` (`32.7 s` across 3 attempts)
-- **Routing & DRC (boundary hit):** `Partial routing: 1 unrouted` (`GND` on `U_FPGA` inner pad `T5`), `271.9 s` best attempt (`1136.9 s` FastRoute total, `1215.5 s` `pcb build`), `23` GND stitching vias, KiCad DRC `5` violations / `1` unconnected (`4` multi-angle 3D PNG renders generated; caught missing NPTH drills from `board.mounting_holes`, subsequently fixed in `pcb_adapter.py`)
+- **Board:** `80.0 × 60.0 mm`, 6 layers (`JLC06161H-3313`), `jlcpcb-hdi` profile, `79` components (`LFE5U-12F-6MG285C` `csfBGA285`, `ESP32-S3-WROOM-1-N8R8`, `AD9226ARSZ`, `USB-C`, `W25Q128JVS`), `61` nets
+- **Placement:** `HPWL=2030.78 mm`, `overlaps=0` (`25.28 s`)
+- **Routing & EMC (boundary hit):** `23 unrouted` (`604.0 s` FastRoute timeout on final attempt, `1610.1 s` FastRoute total, `1751.4 s` PCB + `15.9 s` sch/ERC), `29` GND stitching vias, `ESD in-line=PASS`, `max_smps_loop=12.19 nH`, `max_decoupling=40.76 nH / 50.28 mm` (`C_1V1_OUT->U_FPGA`), KiCad DRC `227` violations / `46` unconnected (exposed `Default` netclass `0.20 mm` sync bug, subsequently fixed in `pcb_adapter.py`)
+- **3D Visual Review (`pcb-3d-review`):** `J_USB` (bottom) and `U_ESP` antenna (top) point outward, M3 holes clear; caught oversized `U_ESP` 3D proxy slab (subsequently fixed in `pcb_adapter.py`), `J_ADC_IN` far from `U_ADC`, and dense passive silkscreen overlaps
+- **Observed Bugs / Feedback:** `.kicad_pro` lacked `net_settings.classes[0]` (`Default`), so KiCad DRC enforced `0.20 mm` instead of `jlcpcb-hdi`'s `0.09 mm` (subsequently fixed in `pcb_adapter.py`); `Custom_MixedSignal.kicad_sym` was missing alongside `data/footprints/`; `285`-ball BGA with `123` `GND` pads timed out at `604 s`/attempt leaving `23` unrouted items.
