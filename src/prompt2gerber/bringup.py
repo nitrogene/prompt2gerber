@@ -1,4 +1,4 @@
-"""Deterministic hardware bring-up checklist generator (`fab/reports/bringup.md`).
+"""Deterministic hardware bring-up checklist generator (`docs/bringup.md`).
 
 KB reference: `dfm-006` (TestPoint probes on GND and power rails).
 """
@@ -40,10 +40,10 @@ def write_bringup_guide(
     netlist: Netlist,
     constraints: BoardConstraints | None = None,
 ) -> Path:
-    """Write a deterministic `fab/reports/bringup.md` hardware bring-up checklist."""
-    reports_dir = Path(workspace_dir) / "fab" / "reports"
-    reports_dir.mkdir(parents=True, exist_ok=True)
-    out_path = reports_dir / "bringup.md"
+    """Write a deterministic `docs/bringup.md` hardware bring-up checklist."""
+    docs_dir = Path(workspace_dir) / "docs"
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    out_path = docs_dir / "bringup.md"
 
     gnd_probe = _probe_label("GND", netlist)
     rail_items = list(netlist.power_rails.items())

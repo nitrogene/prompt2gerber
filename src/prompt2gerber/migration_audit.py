@@ -264,7 +264,19 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
                 rule_id="dfm-006",
                 message=(
                     f"Missing TestPoint components for rail(s): {', '.join(missing_tps)} "
-                    "(needed for fab/reports/bringup.md probe-point tables)."
+                    "(needed for docs/bringup.md probe-point tables)."
+                ),
+            )
+        )
+
+    if netlist_path.is_file() and not (root / "README.md").is_file():
+        items.append(
+            MigrationAuditItem(
+                severity="info",
+                code="missing_project_readme",
+                message=(
+                    "Missing root README.md; create one summarizing the design and linking to "
+                    "docs/bringup.md and fab/reports/build_report.md."
                 ),
             )
         )

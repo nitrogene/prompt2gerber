@@ -212,7 +212,7 @@ def run_full_build(
         pipeline2=p2,
         report_json=report_json,
         report_md=report_md,
-        bringup_md=ws / "fab" / "reports" / "bringup.md",
+        bringup_md=ws / "docs" / "bringup.md",
         pipeline1_sec=pipeline1_sec,
     )
 
@@ -274,7 +274,7 @@ def run_generate(
         pipeline2=p2,
         report_json=report_json,
         report_md=report_md,
-        bringup_md=ws / "fab" / "reports" / "bringup.md",
+        bringup_md=ws / "docs" / "bringup.md",
         repair=repair,
     )
 

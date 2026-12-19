@@ -356,6 +356,7 @@ def test_kicad_rotation_lib_tables_and_build_report_on_drc_fail(tmp_path: Path) 
     r_json, r_md = write_build_reports(tmp_path, nl, None, p2)
     assert r_json.is_file()
     assert "DRC:** FAIL" in r_md.read_text(encoding="utf-8")
+    assert (tmp_path / "docs" / "bringup.md").is_file()
 
     # 4. Builtin ESP32-S3-WROOM-1 override has tight courtyard and 0.3mm JLCPCB drills
     esp_fp = get_builtin_footprints_dir() / "RF_Module.pretty" / "ESP32-S3-WROOM-1.kicad_mod"
