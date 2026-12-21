@@ -108,3 +108,34 @@ def test_enclosure_cli_build_and_ui_html(tmp_path: Path) -> None:
     assert "Exploded" in html
     assert "enclosure_top.stl" in html
     assert "pcb_preview.glb" in html
+
+
+def test_build_enclosure_with_top_display_cutout(tmp_path: Path) -> None:
+    """`top_cutouts` punches a rectangular opening through the top lid STL and OpenSCAD source."""
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "DisplayBox",
+            "board": {"width_mm": 60.0, "height_mm": 40.0, "layers": 2},
+            "top_cutouts": [
+                {"name": "oled_window", "x_mm": 15.0, "y_mm": 10.0, "width_mm": 30.0, "height_mm": 15.0}
+            ],
+        }
+    )
+    res_no_cut = build_enclosure(
+        tmp_path / "plain",
+        BoardConstraints.model_validate(
+            {"project": "DisplayBox", "board": {"width_mm": 60.0, "height_mm": 40.0, "layers": 2}}
+        ),
+    )
+    res_cut = build_enclosure(tmp_path / "cut", constraints)
+    assert [tc.name for tc in res_cut.top_cutouts] == ["oled_window"]
+
+    tri_plain = struct.unpack("<I", res_no_cut.top_stl.read_bytes()[80:84])[0]
+    tri_cut = struct.unpack("<I", res_cut.top_stl.read_bytes()[80:84])[0]
+    # Splitting the lid around 1 opening turns 1 plate box (12 tris) into 8 strip boxes (96 tris)
+    assert tri_cut == tri_plain + (8 - 1) * 12
+
+    scad = res_cut.scad_file.read_text(encoding="utf-8")
+    assert "module top_cutouts()" in scad
+    assert "oled_window" in scad
+    assert "difference() { union()" in scad

@@ -459,6 +459,7 @@ In addition to the main Levels 1–10 ladder (which already tops out at the 6-la
 | D2 | [Bms3S](#d2--bms3s-4-layer-3s-li-ion-battery-management-system-proposed) | Proposed | 4 | `70 × 45 mm` | Dedicated 3S BMS IC, cell balancing, 2× NTC, high-side current sense, HW protection vs FW monitoring |
 | D3 | [IndustrialCtrl](#d3--industrialctrl-4-layer-stm32g474-isolated-industrial-controller-proposed) | Proposed | 4 | `110 × 75 mm` | Isolated RS485, CAN FD, 4× opto 24 V inputs, 4× 500 mA outputs, 0–10 V / 4–20 mA analog inputs |
 | D4 | [LoRaRfDiscrete](#d4--lorarfdiscrete-4-layer-discrete-868-mhz-sx1262-rf-proposed) | Proposed | 4 | `60 × 40 mm` | Bare `SX1262` RF layout, TCXO, replaceable pi-network, 50 Ω transmission line, edge-mounted SMA |
+| D5 | [LogicAnalyzer16](#d5--logicanalyzer16-6-layer-fpga--usb-30--esp32-s3--oled-proposed) | Proposed | 6 | `95 × 65 mm` | `LFE5U-25F` (TQFP-144), `FT601Q` USB 3.0 5 Gbps, `ESP32-S3-WROOM-1`, 16 protected inputs, I2C OLED + `top_cutouts` enclosure |
 
 ---
 
@@ -616,6 +617,57 @@ explicitly list which RF characteristics cannot be validated without EM simulati
 - Compliance with manufacturer discrete-RF layout recommendations (pi-network, TCXO, continuous ground reference).
 - Separation between RF, digital clocks, and power regulation.
 - Honest reporting of validation limits without EM simulation or impedance measurement.
+
+---
+
+### D5 — LogicAnalyzer16: 6-Layer FPGA + USB 3.0 + ESP32-S3 + OLED (Proposed)
+
+Targets a mid-range high-speed instrument combining an ECP5 FPGA (`TQFP-144`), a USB 3.0 SuperSpeed (`5 Gbps`) FIFO bridge, an `ESP32-S3` Wi-Fi/BLE module, 16 protected logic inputs, and a small I2C OLED display with a matching top-lid cutout (`top_cutouts`) in the parametric enclosure.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init LogicAnalyzer16 --agent antigravity --fab jlcpcb-hdi
+```
+
+**Agent prompt:**
+```text
+Design a 6-layer mid-range 16-channel logic analyzer PCB (95 x 65 mm, M3 mounting holes in the corners)
+targeted for JLCPCB 6-layer fabrication (JLC06161H-3313 stackup, jlcpcb-hdi profile).
+
+Include:
+- Lattice ECP5 FPGA (LFE5U-25F-6TN144C, TQFP-144) with shared SPI flash, JTAG header, and low-jitter oscillator.
+- USB 3.0 SuperSpeed FIFO bridge (FT601Q, QFN-76, 32-bit FIFO @ 100 MHz, 30 MHz crystal) connected to
+  an edge-mounted USB-C SuperSpeed receptacle with low-capacitance ESD arrays (< 0.5 pF) placed inline
+  on the TX/RX differential pairs (90-ohm controlled impedance, no neck-down, length matched).
+- ESP32-S3-WROOM-1 module placed edge-flush with an all-layer PCB antenna keepout for Wi-Fi/BLE control,
+  trigger configuration, and wireless streaming.
+- 16 protected logic inputs on two 2x10 2.54 mm edge headers (16 signal + 4 GND return pins), each with
+  inline series damping resistors (33-100 ohm), low-capacitance ESD protection, and 2x 8-bit dual-supply
+  level shifters (SN74AXC8T245 or SN74LVC8T245) supporting 1.8V / 3.3V / 5V logic thresholds.
+- Power tree from 5V USB-C input -> 3.3V, 2.5V, and 1.1V (FPGA core) bucks/LDOs with compact rigid groups
+  on every switching loop, kept physically separated from the RF antenna and logic input front-ends.
+- Small 0.96" I2C OLED display header/window positioned away from the RF antenna and power inductors;
+  declare a matching `top_cutouts` rectangular opening in `constraints.json` so `prompt2gerber enclosure build`
+  punches the screen window in the top enclosure lid.
+- Bring-up test points for every power rail, clock, SPI/I2C bus, and trigger line.
+
+Anchor only the USB-C receptacle, the two 2x10 input headers, the ESP32-S3 antenna edge, and the OLED
+display position. Keep continuous GND reference planes adjacent to the USB 3.0, RF, and fast digital layers.
+```
+
+**What this benchmark evaluates:**
+- Multi-domain 6-layer layout (`USB 3.0 5 Gbps`, `ESP32-S3 2.4 GHz RF`, `TQFP-144` parallel FPGA/FIFO buses, 16 fast protected inputs, and switching power rails).
+- Differential-pair routing discipline (`90 Ω` USB 3.0 SS, inline low-cap ESD, `no_neckdown_classes`, length matching).
+- Power-tree `rigid_groups` cohesion and decoupling (`power-001`, `power-004`).
+- End-to-end enclosure workflow with a `top_cutouts` screen opening in `enclosure_top.stl` and `enclosure.scad`.
+
+**Known limits (to push in future `prompt2gerber` releases):**
+- **USB 3.0 SuperSpeed (5 Gbps) SI:** differential impedance, via stub effects/back-drilling, return-loss, and eye-diagram compliance are not simulated (no 3D EM field solver or VNA validation).
+- **16-channel parallel crosstalk & skew:** controlled via placement and reference-plane conventions only — no SPICE/IBIS crosstalk or flight-time verification across the `2×10` input banks.
+- **2.4 GHz RF & Wi-Fi/BLE coexistence:** antenna keepout and separation rules are geometric only — no radiated-emission, coupling, or impedance-matching simulation.
+- **Thermal dissipation:** combined load of `ECP5 + FT601Q + ESP32-S3 + buck stages` inside a closed enclosure is not thermally simulated (no FEA/CFD).
+- **Autorouter runtime & density:** 32-bit `FT601Q` FIFO + 16 buffered inputs + `TQFP-144` creates heavy routing congestion on `FastRoute` that may require pre-fanout/escape-margin tuning.
+- **Mechanical display mounting:** `top_cutouts` creates the rectangular lid opening, but does not yet generate display screw bosses, recess bezels, gasket lips, or button/LED light-pipe cutouts.
 
 ---
 

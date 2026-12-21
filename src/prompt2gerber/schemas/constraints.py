@@ -83,6 +83,19 @@ class LengthMatchingGroup(BaseModel):
     target_mm: float | None = Field(default=None, gt=0)
 
 
+class TopCutoutSpec(BaseModel):
+    """Rectangular opening in the top enclosure lid (e.g. OLED/TFT display window)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str = "display"
+    x_mm: float = Field(ge=0)
+    y_mm: float = Field(ge=0)
+    width_mm: float = Field(gt=0)
+    height_mm: float = Field(gt=0)
+    bezel_mm: float = Field(default=0.0, ge=0)
+
+
 class BoardConstraints(BaseModel):
     """Root `constraints.json` contract consumed by Pipeline 2."""
 
@@ -106,6 +119,7 @@ class BoardConstraints(BaseModel):
     high_speed_nets: list[str] = Field(default_factory=list)
     no_neckdown_classes: list[str] = Field(default_factory=list)
     side_overrides: dict[str, Literal["top", "bottom"]] = Field(default_factory=dict)
+    top_cutouts: list[TopCutoutSpec] = Field(default_factory=list)
 
     @field_validator("side_overrides", mode="before")
     @classmethod

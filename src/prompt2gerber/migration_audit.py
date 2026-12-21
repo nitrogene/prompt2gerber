@@ -229,6 +229,26 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
             )
         )
 
+    # 2b. Optional top-lid display cutouts (`top_cutouts`)
+    if not (constraints_data.get("top_cutouts") or []):
+        display_refs = [
+            kz.get("name", "")
+            for kz in (constraints_data.get("keepout_zones") or [])
+            if isinstance(kz, dict)
+            and any(tok in str(kz.get("name", "")).lower() for tok in ("display", "screen", "oled", "tft", "lcd"))
+        ]
+        if display_refs:
+            items.append(
+                MigrationAuditItem(
+                    severity="info",
+                    code="missing_top_cutouts",
+                    message=(
+                        f"constraints.json defines display-related keepout zone(s) {display_refs} "
+                        "without 'top_cutouts'; add 'top_cutouts' if the top enclosure lid needs a screen window."
+                    ),
+                )
+            )
+
     # 3. Bring-up TestPoints
     raw_components = netlist_data.get("components", {})
     if isinstance(raw_components, dict):
