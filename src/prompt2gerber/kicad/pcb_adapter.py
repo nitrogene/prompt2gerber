@@ -1306,6 +1306,50 @@ def apply_pre_fanout(
     return (int(res.get("added_stubs", 0)), int(res.get("added_vias", 0)))
 
 
+_PCBNEW_ADD_ISLAND_BRIDGES_SCRIPT = """
+import json, sys
+import pcbnew
+
+cfg = json.load(sys.stdin)
+board = pcbnew.LoadBoard(cfg["pcb_path"])
+layer_map = {"F.Cu": pcbnew.F_Cu, "B.Cu": pcbnew.B_Cu}
+added = 0
+for b in cfg.get("bridges", []):
+    net = board.FindNet(str(b["net_name"]))
+    if net is None:
+        continue
+    lyr = layer_map.get(str(b.get("layer", "F.Cu")), pcbnew.F_Cu)
+    trk = pcbnew.PCB_TRACK(board)
+    trk.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(float(b["x1_mm"])), pcbnew.FromMM(float(b["y1_mm"]))))
+    trk.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(float(b["x2_mm"])), pcbnew.FromMM(float(b["y2_mm"]))))
+    trk.SetWidth(pcbnew.FromMM(float(b.get("width_mm", 0.15))))
+    trk.SetLayer(lyr)
+    trk.SetNet(net)
+    board.Add(trk)
+    added += 1
+
+if added > 0:
+    filler = pcbnew.ZONE_FILLER(board)
+    filler.Fill(board.Zones())
+    pcbnew.SaveBoard(cfg["pcb_path"], board)
+
+print(json.dumps({"added": added}))
+"""
+
+
+def add_island_bridges(pcb_path: Path, bridges: list[dict[str, Any]]) -> int:
+    """Inject short plane-net bridge tracks into `.kicad_pcb` and refill copper zones."""
+    if not bridges:
+        return 0
+    _, kicad_python, _ = _require_kicad_tools()
+    res = _run_kicad_python(
+        kicad_python,
+        _PCBNEW_ADD_ISLAND_BRIDGES_SCRIPT,
+        {"pcb_path": str(Path(pcb_path).resolve()), "bridges": bridges},
+    )
+    return int(res.get("added", 0))
+
+
 def add_stitching_vias(pcb_path: Path, vias: list[dict[str, Any]]) -> int:
     """Inject through-hole stitching vias into `.kicad_pcb` and refill copper zones."""
     if not vias:
@@ -1764,6 +1808,7 @@ def render_3d_views(
 
 __all__ = [
     "DrcReport",
+    "add_island_bridges",
     "add_stitching_vias",
     "apply_placement",
     "build_pcb_from_netlist",

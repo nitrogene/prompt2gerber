@@ -5,8 +5,10 @@ KB references: `si-005` (return vias near high-speed signal transitions), `si-00
 
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass
+from pathlib import Path
 
 from prompt2gerber.engines.placer.geometry import (
     BoardGeometrySnapshot,
@@ -207,3 +209,174 @@ def compute_stitching_vias(
         x += grid_step_mm
 
     return vias
+
+
+@dataclass(frozen=True)
+class IslandBridge:
+    """Short collision-free plane-net trace bridging an isolated pad/via island."""
+
+    x1_mm: float
+    y1_mm: float
+    x2_mm: float
+    y2_mm: float
+    width_mm: float
+    layer: str  # "F.Cu" | "B.Cu"
+    net_name: str
+
+
+def _parse_item_layer(desc: str) -> str | None:
+    if "B.Cu" in desc and "F.Cu" not in desc:
+        return "B.Cu"
+    if "F.Cu" in desc and "B.Cu" not in desc:
+        return "F.Cu"
+    return None
+
+
+def _extract_bracket_net(desc: str) -> str | None:
+    if "[" not in desc or "]" not in desc:
+        return None
+    start = desc.find("[") + 1
+    end = desc.find("]", start)
+    if end <= start:
+        return None
+    return desc[start:end].strip()
+
+
+def _seg_to_seg_dist(
+    ax1: float, ay1: float, ax2: float, ay2: float,
+    bx1: float, by1: float, bx2: float, by2: float,
+) -> float:
+    def _pt_seg(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:
+        dx, dy = x2 - x1, y2 - y1
+        seg_sq = dx * dx + dy * dy
+        if seg_sq <= 1e-12:
+            return math.hypot(px - x1, py - y1)
+        t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / seg_sq))
+        return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+
+    def _cross(ax: float, ay: float, bx: float, by: float) -> float:
+        return ax * by - ay * bx
+
+    d1 = _cross(bx2 - bx1, by2 - by1, ax1 - bx1, ay1 - by1)
+    d2 = _cross(bx2 - bx1, by2 - by1, ax2 - bx1, ay2 - by1)
+    d3 = _cross(ax2 - ax1, ay2 - ay1, bx1 - ax1, by1 - ay1)
+    d4 = _cross(ax2 - ax1, ay2 - ay1, bx2 - ax1, by2 - ay1)
+    if ((d1 > 1e-9 and d2 < -1e-9) or (d1 < -1e-9 and d2 > 1e-9)) and (
+        (d3 > 1e-9 and d4 < -1e-9) or (d3 < -1e-9 and d4 > 1e-9)
+    ):
+        return 0.0
+    return min(
+        _pt_seg(ax1, ay1, bx1, by1, bx2, by2),
+        _pt_seg(ax2, ay2, bx1, by1, bx2, by2),
+        _pt_seg(bx1, by1, ax1, ay1, ax2, ay2),
+        _pt_seg(bx2, by2, ax1, ay1, ax2, ay2),
+    )
+
+
+def compute_plane_island_bridges(
+    drc_report_path: Path,
+    snapshot: BoardGeometrySnapshot,
+    constraints: BoardConstraints,
+    max_gap_mm: float = 1.0,
+    trace_width_mm: float = 0.15,
+    clearance_mm: float = 0.12,
+) -> list[IslandBridge]:
+    """Build short clearance-safe plane-net bridges for isolated BGA/pad islands (KB: `bga-002`, `si-006`)."""
+    report_file = Path(drc_report_path)
+    if not report_file.is_file() or not constraints.plane_nets:
+        return []
+    plane_set = set(constraints.plane_nets)
+    data = json.loads(report_file.read_text(encoding="utf-8"))
+    unconnected = data.get("unconnected_items") or []
+    if not unconnected:
+        return []
+
+    layer_int = {"F.Cu": 1, "B.Cu": 2}
+    half_w = trace_width_mm / 2.0
+
+    # Gather non-plane copper obstacles
+    def _is_clear(
+        x1: float, y1: float, x2: float, y2: float, layer_name: str, net_name: str
+    ) -> bool:
+        lyr_id = layer_int[layer_name]
+        for comp in snapshot.components.values():
+            swap = round(comp.rotation) % 180 == 90
+            for pad in comp.pads:
+                if pad.net == net_name or (not pad.number and not pad.net):
+                    continue
+                if pad.drill_mm <= 0.0 and comp.layer != lyr_id:
+                    continue
+                pw = pad.height_mm if swap else pad.width_mm
+                ph = pad.width_mm if swap else pad.height_mm
+                pad_r = math.hypot(pw, ph) / 2.0
+                if (
+                    _seg_to_seg_dist(x1, y1, x2, y2, pad.x_mm, pad.y_mm, pad.x_mm, pad.y_mm)
+                    < pad_r + half_w + clearance_mm
+                ):
+                    return False
+        for vx, vy, vd, vnet in snapshot.routed_vias:
+            if vnet == net_name:
+                continue
+            if (
+                _seg_to_seg_dist(x1, y1, x2, y2, vx, vy, vx, vy)
+                < vd / 2.0 + half_w + clearance_mm
+            ):
+                return False
+        for tx1, ty1, tx2, ty2, tw, tnet in snapshot.routed_tracks:
+            if tnet == net_name:
+                continue
+            if (
+                _seg_to_seg_dist(x1, y1, x2, y2, tx1, ty1, tx2, ty2)
+                < tw / 2.0 + half_w + clearance_mm
+            ):
+                return False
+        return True
+
+    bridges: list[IslandBridge] = []
+    seen: set[tuple[str, float, float, float, float]] = set()
+    for unc in unconnected:
+        if not isinstance(unc, dict):
+            continue
+        items = unc.get("items") or []
+        if len(items) < 2:
+            continue
+        a, b = items[0], items[1]
+        pos_a, pos_b = a.get("pos"), b.get("pos")
+        if not isinstance(pos_a, dict) or not isinstance(pos_b, dict):
+            continue
+        desc_a = str(a.get("description", ""))
+        desc_b = str(b.get("description", ""))
+        net_a = _extract_bracket_net(desc_a)
+        net_b = _extract_bracket_net(desc_b)
+        if not net_a or net_a != net_b or net_a not in plane_set:
+            continue
+        try:
+            x1, y1 = float(pos_a["x"]), float(pos_a["y"])
+            x2, y2 = float(pos_b["x"]), float(pos_b["y"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        dist = math.hypot(x2 - x1, y2 - y1)
+        if dist <= 1e-4 or dist > max_gap_mm:
+            continue
+        la = _parse_item_layer(desc_a)
+        lb = _parse_item_layer(desc_b)
+        if la and lb and la != lb:
+            continue
+        layer_name = la or lb or "F.Cu"
+        key = (net_a, round(min(x1, x2), 3), round(min(y1, y2), 3), round(max(x1, x2), 3), round(max(y1, y2), 3))
+        if key in seen:
+            continue
+        if _is_clear(x1, y1, x2, y2, layer_name, net_a):
+            seen.add(key)
+            bridges.append(
+                IslandBridge(
+                    x1_mm=round(x1, 4),
+                    y1_mm=round(y1, 4),
+                    x2_mm=round(x2, 4),
+                    y2_mm=round(y2, 4),
+                    width_mm=trace_width_mm,
+                    layer=layer_name,
+                    net_name=net_a,
+                )
+            )
+    return bridges

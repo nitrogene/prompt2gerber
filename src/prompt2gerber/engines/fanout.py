@@ -207,10 +207,12 @@ def compute_pre_fanout(
     use_poly = bool(outline_poly and len(outline_poly) >= 3)
     keepout_rects = _collect_keepout_rects(snapshot, constraints)
 
-    # Collect static obstacles: all pads (with identity key) and mounting holes
+    # Collect static obstacles: all copper pads (skip paste-only apertures with no number/net)
     pad_entries: list[tuple[str, str, float, float, float, float]] = []
     for ref, comp in snapshot.components.items():
         for pad in comp.pads:
+            if not pad.number and not pad.net:
+                continue
             swap = round(comp.rotation) % 180 == 90
             pw = pad.height_mm if swap else pad.width_mm
             ph = pad.width_mm if swap else pad.height_mm
@@ -251,8 +253,9 @@ def compute_pre_fanout(
         for pref, pnum, px, py, pw, ph in pad_entries:
             if pref == src_ref and pnum == src_pad_num:
                 continue
-            pad_r = max(pw, ph) / 2.0
-            if math.hypot(vx - px, vy - py) < (pad_r + via_radius + clearance_mm):
+            dx = max(0.0, abs(vx - px) - pw / 2.0)
+            dy = max(0.0, abs(vy - py) - ph / 2.0)
+            if math.hypot(dx, dy) < (via_radius + clearance_mm):
                 return False
 
         for evx, evy, evr in existing_vias:

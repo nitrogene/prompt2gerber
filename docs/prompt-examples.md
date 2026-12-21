@@ -446,3 +446,191 @@ Use 6-layer stackup with dedicated GND and power planes and controlled 50-ohm si
 | Top View | Bottom View |
 | :---: | :---: |
 | ![BgaRfBenchmark 3D Top](assets/bgarfbenchmark-3d.png) | ![BgaRfBenchmark 3D Bottom](assets/bgarfbenchmark-3d-bottom.png) |
+
+---
+
+## Domain Benchmarks (Proposed / Not Yet Run)
+
+In addition to the main Levels 1–10 ladder (which already tops out at the 6-layer BGA + RF boundary test), the four 4-layer benchmarks below target specific engineering domains that are under-represented in Levels 1–10: **USB-C PD / buck-boost power**, **3S Li-Ion BMS**, **isolated industrial I/O**, and **discrete RF layout**. They are marked **Proposed** until executed and verified with `prompt2gerber`.
+
+| ID | Example | Status | Layers | Board | Focus & Target Capabilities |
+| :---: | :--- | :---: | :---: | :---: | :--- |
+| D1 | [UsbPdSupply](#d1--usbpdsupply-4-layer-usb-c-pd-12v--3a-buck-boost-proposed) | Proposed | 4 | `65 × 45 mm` | USB-C PD sink (5–20 V), synchronous buck-boost (`12 V / 3 A`), `IPC-2221` current sizing, high-current loop |
+| D2 | [Bms3S](#d2--bms3s-4-layer-3s-li-ion-battery-management-system-proposed) | Proposed | 4 | `70 × 45 mm` | Dedicated 3S BMS IC, cell balancing, 2× NTC, high-side current sense, HW protection vs FW monitoring |
+| D3 | [IndustrialCtrl](#d3--industrialctrl-4-layer-stm32g474-isolated-industrial-controller-proposed) | Proposed | 4 | `110 × 75 mm` | Isolated RS485, CAN FD, 4× opto 24 V inputs, 4× 500 mA outputs, 0–10 V / 4–20 mA analog inputs |
+| D4 | [LoRaRfDiscrete](#d4--lorarfdiscrete-4-layer-discrete-868-mhz-sx1262-rf-proposed) | Proposed | 4 | `60 × 40 mm` | Bare `SX1262` RF layout, TCXO, replaceable pi-network, 50 Ω transmission line, edge-mounted SMA |
+
+---
+
+### D1 — UsbPdSupply: 4-Layer USB-C PD 12V / 3A Buck-Boost (Proposed)
+
+Targets USB-C Power Delivery negotiation, synchronous buck-boost power conversion, `3 A` current-carrying trace/connector sizing, and datasheet-driven component ratings. *Known limit:* no thermal FEA/CFD simulation is performed.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init UsbPdSupply --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design a 4-layer USB-C Power Delivery power supply board (65 x 45 mm, M3 mounting holes in the corners)
+targeted for JLCPCB fabrication (JLC04161H-3313 stackup; consider 2 oz outer copper if needed for 3A traces).
+
+Requirements:
+- USB-C PD sink supporting 5V, 9V, 12V, 15V, and 20V profiles using a dedicated PD sink controller.
+- Regulated 12V / 3A output using a synchronous buck-boost converter.
+- Input TVS protection, current limiting, and reverse-current protection.
+- Input and output voltage/current measurement.
+- USB-C CC configuration and inline ESD protection.
+- 4-pin output power/sense connector, power-good LED, and test points for every rail and sense signal.
+
+Anchor only the USB-C receptacle and the 4-pin output connector on opposite board edges.
+Define a rigid group for the buck-boost hot switching loop (controller, inductor, switching FETs/diodes,
+and input/output decoupling caps) so high-di/dt loops stay compact, and separate switching nodes from
+measurement signals.
+
+Select components based on actual datasheets and availability.
+Calculate power dissipation and trace widths (IPC-2221) and verify connector/protection current ratings
+against their datasheets.
+```
+
+**What this benchmark evaluates:**
+- Selection of a dedicated USB-C PD sink controller and synchronous buck-boost IC.
+- Consistency between voltage, current, and component ratings.
+- `IPC-2221` trace-width and connector-current sizing.
+- Rigid-group cohesion on the buck-boost switching loop (`power-004`) and decoupling (`power-001`).
+
+---
+
+### D2 — Bms3S: 4-Layer 3S Li-Ion Battery Management System (Proposed)
+
+Targets specialized analog IC selection, cell-tap balancing, temperature sensing, high-side current measurement, and strict separation between hardware protection and firmware monitoring. *Known limit:* does not certify battery safety, fault containment, or thermal behavior.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init Bms3S --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design a 4-layer 3-series lithium-ion battery management and monitoring board
+(70 x 45 mm, M3 mounting holes in the corners) targeted for JLCPCB fabrication.
+
+Requirements:
+- 3S lithium-ion battery pack input (12.6V maximum) with dedicated cell-tap connector.
+- Dedicated battery monitoring/protection IC with documented support for 3-cell operation.
+- Individual cell voltage monitoring and cell balancing resistors/FETs.
+- Overvoltage, undervoltage, and overcurrent protection implemented in hardware.
+- Battery temperature monitoring using two NTC sensors.
+- High-side battery current measurement (shunt + sense amplifier or IC monitor).
+- I2C interface header for an external host MCU.
+- Separate battery input and protected output connectors, hardware fault LED, and test points.
+
+Anchor only the battery input, protected output, cell-tap, and I2C connectors on the board edges.
+Keep cell-sense and shunt-measurement traces away from high-current charge/discharge paths.
+
+Clearly distinguish protection functions implemented in hardware from monitoring functions implemented
+in firmware. Verify all IC pin connections against their datasheets and do not invent missing
+protection circuitry.
+```
+
+**What this benchmark evaluates:**
+- Selection and datasheet pin verification of a specialized 3S BMS IC.
+- Correct cell-tap, balancing, and high-side shunt connections.
+- Clear documentation separating hardware protection from firmware monitoring.
+- Analog measurement routing and test-point usability.
+
+---
+
+### D3 — IndustrialCtrl: 4-Layer STM32G474 Isolated Industrial Controller (Proposed)
+
+Extends `IndustrialEth` (Level 9) into multi-domain industrial I/O and galvanic isolation: optocoupled 24 V inputs, protected low-side outputs, isolated RS485, and `0–10 V` / `4–20 mA` analog conditioning. *Known limit:* isolation spacing and safety clearance are placement conventions, not creepage/certification sign-off.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init IndustrialCtrl --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design a 4-layer industrial controller PCB (110 x 75 mm, M3 mounting holes in the corners)
+targeted for JLCPCB fabrication (JLC04161H-3313 stackup).
+
+Include:
+- STM32G474 MCU in LQFP package.
+- 24V industrial power input with TVS and reverse-polarity protection.
+- Isolated RS485 interface and non-isolated CAN FD interface.
+- Four 24V digital inputs with optocoupler isolation.
+- Four protected low-side MOSFET outputs rated for 500mA each.
+- Two 0-10V analog inputs and one 4-20mA analog input.
+- USB-C programming/debug interface (inline ESD), SWD header, reset button, and status LEDs.
+
+Anchor only the external power, I/O, communication, and USB-C connectors along the board edges,
+separating power connectors from signal/analog connectors.
+Keep analog measurement circuitry away from switching regulators and low-side output drivers.
+Size the power architecture after estimating maximum simultaneous load, and provide test points
+for every power rail and communication bus.
+```
+
+**What this benchmark evaluates:**
+- Multi-domain placement (`24 V` power, isolated comms, digital MCU, analog conditioning, switching outputs).
+- Optocoupled input and protected low-side output topologies.
+- `0–10 V` and `4–20 mA` signal conditioning.
+- Power-supply sizing under simultaneous load and full test-point coverage.
+
+---
+
+### D4 — LoRaRfDiscrete: 4-Layer Discrete 868 MHz SX1262 RF (Proposed)
+
+Complements `LoRaNode` (Level 6, module-based `RFM95W`) by testing a **discrete** RF transceiver layout (`SX1262` bare IC, `TCXO`, replaceable pi-network, `50 Ω` transmission line, and edge-mounted `SMA`). *Known limit:* no EM field simulation or VNA impedance verification is performed.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init LoRaRfDiscrete --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design a 4-layer discrete 868 MHz LoRa transceiver board (60 x 40 mm, M2.5 mounting holes in the corners)
+targeted for JLCPCB fabrication (JLC04161H-3313 stackup for 50-ohm controlled-impedance microstrip).
+
+Requirements:
+- STM32L072 MCU.
+- SX1262 LoRa transceiver IC (bare chip, not a pre-certified RF module).
+- Edge-mounted 868 MHz SMA antenna connector (no PCB trace-antenna keepout is required for an external SMA).
+- RF matching network with replaceable pi-network components placed inline between SX1262 and SMA.
+- TCXO reference clock close to the SX1262.
+- USB-C programming/debug interface (with inline ESD), 3.3V power supply, and 3.0V-4.2V battery input.
+- Optional U.FL/RF test connector and bring-up test points.
+
+Anchor only the SMA connector, USB-C receptacle, and battery connector on the board edges.
+Place the SX1262 close to the SMA connector with a continuous In1.Cu ground reference plane under the
+50-ohm RF transmission line and matching network. Keep switching regulators and digital clocks away
+from the RF section.
+
+Follow the actual RF layout recommendations from the SX1262 datasheet and reference design, and
+explicitly list which RF characteristics cannot be validated without EM simulation and VNA measurement.
+```
+
+**What this benchmark evaluates:**
+- Compliance with manufacturer discrete-RF layout recommendations (pi-network, TCXO, continuous ground reference).
+- Separation between RF, digital clocks, and power regulation.
+- Honest reporting of validation limits without EM simulation or impedance measurement.
+
+---
+
+## Suggested Benchmark Reporting
+
+For every benchmark run (Levels 1–10 and Domain Benchmarks D1–D4), record at least:
+
+- Whether schematic generation completed (`sch build`).
+- KiCad ERC errors and warnings.
+- PCB routing completion, routed length, vias, and unrouted nets.
+- KiCad DRC violations, grouped by rule type.
+- EMC placement metrics (`power-001` max decoupling distance, `power-004` rigid/SMPS loop span, `if-002` offline ESD count).
+- BOM component count, datasheet verification status, and JLCPCB availability/assembly constraints.
+- 3D visual inspection findings (`pcb-3d-review`), including connector orientation and mechanical clearance.
+- Runtime for schematic and PCB generation.
+- Manual corrections required before fabrication.
+
+> **Important:** A clean ERC/DRC result is **not** proof of electrical functionality, thermal adequacy, RF performance, or manufacturing readiness. Track those as separate validation dimensions.

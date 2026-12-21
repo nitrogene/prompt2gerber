@@ -179,7 +179,6 @@
 		(layer "F.CrtYd")
 		(uuid "ba37c38d-b63c-4f2a-a2c0-bb73e17654d0")
 	)
-	)
 	(fp_line
 		(start -9 -12.75)
 		(end 9 -12.75)

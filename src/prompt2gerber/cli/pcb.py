@@ -142,6 +142,19 @@ def pcb_build(
         typer.echo(f"Error running Pipeline 2: {err_exc}", err=True)
         raise typer.Exit(code=1) from err_exc
 
+    emc_raw = res.emc_metrics or {}
+    dec_over = emc_raw.get("decoupling_over_limit") or []
+    esd_list = emc_raw.get("esd_inline") or []
+    smps_list = emc_raw.get("smps_loops") or []
+    emc_summary = {
+        "decoupling_over_limit_count": len(dec_over),
+        "max_decoupling_mm": max((float(d.get("dist_mm", 0.0)) for d in dec_over), default=0.0),
+        "max_decoupling_nh": max((float(d.get("inductance_nh", 0.0)) for d in dec_over), default=0.0),
+        "esd_offline_count": sum(1 for e in esd_list if not e.get("is_ordered", True)),
+        "max_esd_detour_mm": max((float(e.get("detour_mm", 0.0)) for e in esd_list), default=0.0),
+        "max_smps_loop_nh": max((float(s.get("inductance_nh", 0.0)) for s in smps_list), default=0.0),
+    }
+
     append_build_history(
         workspace,
         "pcb build",
@@ -156,6 +169,7 @@ def pcb_build(
                 "overlaps": res.placement.overlaps,
                 "out_of_bounds": res.placement.out_of_bounds,
             },
+            "emc": emc_summary,
             "routing": res.routing_metrics,
             "stitching_vias_added": res.stitching_vias_added,
             "drc": {

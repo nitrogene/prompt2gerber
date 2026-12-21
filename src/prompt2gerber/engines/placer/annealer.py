@@ -15,6 +15,7 @@ from typing import Any
 from prompt2gerber.engines.placer.emc_physics import (
     decoupling_effective_inductance_nh,
     electric_field_coupling,
+    in_line_path_metrics,
     magnetic_field_coupling,
 )
 from prompt2gerber.engines.placer.geometry import (
@@ -47,6 +48,7 @@ class _EmcTargets:
     rigid_groups: list[tuple[tuple[str, ...], float]] = ()  # type: ignore[assignment]
     domain_pairs: list[tuple[tuple[str, ...], tuple[str, ...]]] = ()  # type: ignore[assignment]
     bus_crossings: list[tuple[tuple[str, str], tuple[str, str]]] = ()  # type: ignore[assignment]
+    esd_inline: list[tuple[str, str, str]] = ()  # type: ignore[assignment]
 
 
 def _segments_properly_intersect(
@@ -92,8 +94,8 @@ def _eval_rigid_group_cost(
     dx = max(xs) - min(xs)
     dy = max(ys) - min(ys)
     span = max(dx, dy)
-    excess = 40.0 * (span - max_span_mm) if span > max_span_mm else 0.0
-    return 4.0 * (dx + dy) + excess
+    excess = 200.0 * (span - max_span_mm) if span > max_span_mm else 0.0
+    return 8.0 * (dx + dy) + excess
 
 
 def _eval_domain_pair_cost(
@@ -131,6 +133,30 @@ def _eval_domain_pair_cost(
     if dx > 0.0 and dy > 0.0:
         return 4.0 * dx * dy + 1.5 * (dx + dy)
     return 0.0
+
+
+def _eval_esd_inline_cost(
+    esd_ref: str,
+    conn_ref: str,
+    ic_ref: str,
+    state: dict[str, tuple[float, float, float]],
+    override_ref: str | None = None,
+    override_pose: tuple[float, float, float] | None = None,
+) -> float:
+    """Penalize off-line ESD/TVS placement between connector and IC (KB: `if-002`)."""
+    if esd_ref not in state or conn_ref not in state or ic_ref not in state:
+        return 0.0
+    ex, ey, _ = (
+        override_pose if (override_ref == esd_ref and override_pose is not None) else state[esd_ref]
+    )
+    jx, jy, _ = (
+        override_pose if (override_ref == conn_ref and override_pose is not None) else state[conn_ref]
+    )
+    ux, uy, _ = (
+        override_pose if (override_ref == ic_ref and override_pose is not None) else state[ic_ref]
+    )
+    _ordered, detour, violation = in_line_path_metrics((jx, jy), (ex, ey), (ux, uy))
+    return 10.0 * detour + 25.0 * violation
 
 
 def _eval_bus_crossing_cost(
@@ -285,6 +311,35 @@ def _extract_emc_targets(
         if len({bus_segments[i][0], bus_segments[i][1], bus_segments[j][0], bus_segments[j][1]}) == 4
     ]
 
+    conn_refs = [ref for ref in snapshot.components if ref.upper().startswith("J")]
+    esd_inline: list[tuple[str, str, str]] = []
+    seen_esd: set[tuple[str, str, str]] = set()
+    for ref, comp in sorted(snapshot.components.items()):
+        tag = f"{ref} {comp.footprint}".upper()
+        if not any(tok in tag for tok in ("ESD", "TVS")):
+            continue
+        for net_name in sorted(comp_nets.get(ref, set())):
+            if net_name.upper() in plane_set or net_name.upper() == "GND":
+                continue
+            j_matches = [j for j in conn_refs if j != ref and net_name in comp_nets.get(j, set())]
+            u_matches = [
+                u
+                for u in ic_refs
+                if u != ref
+                and not u.upper().startswith("J")
+                and not any(
+                    tok in f"{u} {snapshot.components[u].footprint}".upper()
+                    for tok in ("ESD", "TVS")
+                )
+                and net_name in comp_nets.get(u, set())
+            ]
+            if not j_matches or not u_matches:
+                continue
+            triple = (ref, j_matches[0], u_matches[0])
+            if triple not in seen_esd:
+                seen_esd.add(triple)
+                esd_inline.append(triple)
+
     return _EmcTargets(
         decoupling_groups=decoupling_groups,
         inductor_pairs=inductor_pairs,
@@ -294,6 +349,7 @@ def _extract_emc_targets(
         rigid_groups=rigid_groups,
         domain_pairs=domain_pairs,
         bus_crossings=bus_crossings,
+        esd_inline=esd_inline,
     )
 
 
@@ -908,7 +964,7 @@ def _evaluate(
             if dists:
                 d = min(dists)
                 if d > max_cap_dist:
-                    emc_penalty += 10.0 * decoupling_effective_inductance_nh(d) + 15.0 * (d - max_cap_dist)
+                    emc_penalty += 12.0 * decoupling_effective_inductance_nh(d) + 25.0 * (d - max_cap_dist)
         for l1, l2 in emc_targets.inductor_pairs:
             if l1 in state and l2 in state:
                 d = math.hypot(state[l1][0] - state[l2][0], state[l1][1] - state[l2][1])
@@ -926,6 +982,8 @@ def _evaluate(
             emc_penalty += _eval_domain_pair_cost(refs_a, refs_b, state)
         for pair_a, pair_b in emc_targets.bus_crossings:
             emc_penalty += _eval_bus_crossing_cost(pair_a, pair_b, state)
+        for esd_ref, conn_ref, ic_ref in emc_targets.esd_inline:
+            emc_penalty += _eval_esd_inline_cost(esd_ref, conn_ref, ic_ref, state)
 
     cost = (
         weighted_hpwl
@@ -1143,6 +1201,15 @@ class _IncrementalEvaluator:
                 if m in self.comp_to_bus:
                     self.comp_to_bus[m].append(idx)
 
+        self.esd_costs: list[float] = []
+        self.comp_to_esd: dict[str, list[int]] = {ref: [] for ref in self.refs}
+        for idx, (esd_ref, conn_ref, ic_ref) in enumerate(emc_targets.esd_inline):
+            cost_val = _eval_esd_inline_cost(esd_ref, conn_ref, ic_ref, self.state)
+            self.esd_costs.append(cost_val)
+            for m in (esd_ref, conn_ref, ic_ref):
+                if m in self.comp_to_esd:
+                    self.comp_to_esd[m].append(idx)
+
         self.total_emc_penalty = (
             sum(self.decoupling_costs)
             + sum(self.inductor_costs)
@@ -1150,6 +1217,7 @@ class _IncrementalEvaluator:
             + sum(self.rigid_costs)
             + sum(self.domain_costs)
             + sum(self.bus_costs)
+            + sum(self.esd_costs)
         )
         self.cur_cost = self._compute_total_cost()
 
@@ -1218,7 +1286,7 @@ class _IncrementalEvaluator:
             d = math.hypot(cx - ux, cy - uy)
             best_d = min(best_d, d)
         if best_d < float("inf") and best_d > self.max_cap_dist:
-            return 10.0 * decoupling_effective_inductance_nh(best_d) + 15.0 * (best_d - self.max_cap_dist)
+            return 12.0 * decoupling_effective_inductance_nh(best_d) + 25.0 * (best_d - self.max_cap_dist)
         return 0.0
 
     def _eval_inductor(
@@ -1420,6 +1488,15 @@ class _IncrementalEvaluator:
                 delta_emc += nv - ov
                 bus_updates.append((idx, nv))
 
+        esd_updates: list[tuple[int, float]] = []
+        for idx in self.comp_to_esd[ref]:
+            esd_ref, conn_ref, ic_ref = self.emc_targets.esd_inline[idx]
+            nv = _eval_esd_inline_cost(esd_ref, conn_ref, ic_ref, self.state, override_ref=ref, override_pose=pose)
+            ov = self.esd_costs[idx]
+            if nv != ov:
+                delta_emc += nv - ov
+                esd_updates.append((idx, nv))
+
         new_cost = (
             (self.total_weighted_hpwl + delta_wh)
             + 2000.0 * (self.total_overlap_area + delta_ov_area)
@@ -1454,6 +1531,7 @@ class _IncrementalEvaluator:
             rigid_updates,
             domain_updates,
             bus_updates,
+            esd_updates,
             new_cost,
         )
         return new_cost, token
@@ -1485,6 +1563,7 @@ class _IncrementalEvaluator:
             rigid_updates,
             domain_updates,
             bus_updates,
+            esd_updates,
             new_cost,
         ) = token
 
@@ -1528,6 +1607,8 @@ class _IncrementalEvaluator:
             self.domain_costs[idx] = nv
         for idx, nv in bus_updates:
             self.bus_costs[idx] = nv
+        for idx, nv in esd_updates:
+            self.esd_costs[idx] = nv
         self.cur_cost = new_cost
 
 
@@ -1661,6 +1742,37 @@ def place_board(
         component_near=component_near,
     )
 
+    # Pre-pack movable rigid-group members around their group anchor/first member (KB: `power-004`).
+    if movable and emc_targets.rigid_groups:
+        movable_set = set(movable)
+        for members, max_span in emc_targets.rigid_groups:
+            present = [m for m in members if m in state]
+            if len(present) < 2:
+                continue
+            anchor_ref = next((m for m in present if m not in movable_set), present[0])
+            ax, ay, _ = state[anchor_ref]
+            radius = max(2.5, min(6.0, max_span * 0.25))
+            ring_idx = 0
+            for m in present:
+                if m == anchor_ref or m not in movable_set:
+                    continue
+                ang = (ring_idx * 2.0 * math.pi) / max(1, len(present) - 1)
+                ring_r = radius * (1.0 + 0.45 * (ring_idx // 6))
+                dx0, dy0, dx1, dy1 = extents_cache.get(
+                    (m, round(state[m][2]) % 360),
+                    _component_box_offsets(
+                        snapshot.components[m], state[m][2], manifest, routing_margin_mm=routing_margin_mm
+                    ),
+                )
+                min_x = clearance - dx0
+                max_x = max(min_x, w_mm - clearance - dx1)
+                min_y = clearance - dy0
+                max_y = max(min_y, h_mm - clearance - dy1)
+                px = max(min_x, min(max_x, ax + ring_r * math.cos(ang)))
+                py = max(min_y, min(max_y, ay + ring_r * math.sin(ang)))
+                state[m] = (round(px, 2), round(py, 2), state[m][2])
+                ring_idx += 1
+
     if not movable:
         _, hpwl, overlaps, oob = _evaluate(
             state,
@@ -1738,8 +1850,31 @@ def place_board(
             if peers:
                 cx_grp = sum(p[0] for p in peers) / len(peers)
                 cy_grp = sum(p[1] for p in peers) / len(peers)
-                new_x = max(min_x, min(max_x, cx_grp + rng.uniform(-6.0, 6.0)))
-                new_y = max(min_y, min(max_y, cy_grp + rng.uniform(-6.0, 6.0)))
+                new_x = max(min_x, min(max_x, cx_grp + rng.uniform(-3.5, 3.5)))
+                new_y = max(min_y, min(max_y, cy_grp + rng.uniform(-3.5, 3.5)))
+                new_rot = rng.choice([0.0, 90.0, 180.0, 270.0])
+            else:
+                new_x, new_y, new_rot = old_x, old_y, old_rot
+        elif move_roll < 0.56 and inc.comp_to_esd.get(ref):
+            esd_idx = rng.choice(inc.comp_to_esd[ref])
+            esd_ref, conn_ref, ic_ref = emc_targets.esd_inline[esd_idx]
+            if ref == esd_ref and conn_ref in state and ic_ref in state:
+                t = rng.uniform(0.15, 0.45)
+                jx, jy, _ = state[conn_ref]
+                ux, uy, _ = state[ic_ref]
+                new_x = max(min_x, min(max_x, jx + t * (ux - jx) + rng.uniform(-2.0, 2.0)))
+                new_y = max(min_y, min(max_y, jy + t * (uy - jy) + rng.uniform(-2.0, 2.0)))
+                new_rot = rng.choice([0.0, 90.0, 180.0, 270.0])
+            else:
+                new_x, new_y, new_rot = old_x, old_y, old_rot
+        elif move_roll < 0.62 and inc.comp_to_decoupling.get(ref):
+            dec_idx = rng.choice(inc.comp_to_decoupling[ref])
+            c_ref, target_ics = emc_targets.decoupling_groups[dec_idx]
+            ic_candidates = [u for u in target_ics if u in state]
+            if ref == c_ref and ic_candidates:
+                ux, uy, _ = state[rng.choice(ic_candidates)]
+                new_x = max(min_x, min(max_x, ux + rng.uniform(-4.0, 4.0)))
+                new_y = max(min_y, min(max_y, uy + rng.uniform(-4.0, 4.0)))
                 new_rot = rng.choice([0.0, 90.0, 180.0, 270.0])
             else:
                 new_x, new_y, new_rot = old_x, old_y, old_rot

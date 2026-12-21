@@ -31,11 +31,12 @@ from prompt2gerber.engines.placer.emc_physics import (
     compute_ipc2221_min_width_mm,
     compute_post_routing_emc_metrics,
 )
-from prompt2gerber.engines.stitcher import compute_stitching_vias
+from prompt2gerber.engines.stitcher import compute_plane_island_bridges, compute_stitching_vias
 from prompt2gerber.fabricators import apply_fabricator_profile, resolve_layer_heights_mm
 from prompt2gerber.kb import get_rule_thresholds
 from prompt2gerber.kicad.pcb_adapter import (
     DrcReport,
+    add_island_bridges,
     add_stitching_vias,
     apply_placement,
     apply_pre_fanout,
@@ -233,7 +234,7 @@ def run_pipeline2(
     attempts = max(1, layout_retries)
     best_placement: PlacementResult | None = None
     best_metrics: dict[str, Any] = {}
-    best_rank: tuple[int, int, int] = (999999, 999999, 999999)
+    best_rank: tuple[int, int, int, float] = (999999, 999999, 999999, 999999.0)
     best_ses_bytes: bytes | None = None
     best_attempt = -1
     last_applied_attempt: int | None = None
@@ -328,9 +329,10 @@ def run_pipeline2(
                 placement.overlaps + placement.out_of_bounds,
                 999999,
                 999999,
+                999999.0,
             ) < best_rank:
                 best_placement = placement
-                best_rank = (placement.overlaps + placement.out_of_bounds, 999999, 999999)
+                best_rank = (placement.overlaps + placement.out_of_bounds, 999999, 999999, 999999.0)
                 best_attempt = attempt
             routing_margin = round(routing_margin + 0.2, 3)
             continue
@@ -439,14 +441,37 @@ def run_pipeline2(
                 if k in fr_time:
                     attempt_entry[f"fastroute_{k}_sec"] = round(float(fr_time[k]), 3)
         attempt_timings.append(attempt_entry)
-        _emit(f"      Routing   : {routing_metrics.get('summary', '')} ({fastroute_sec:.1f}s)")
+        routing_summary = str(routing_metrics.get("summary", ""))
+        if f"({fastroute_sec:.1f}s)" in routing_summary:
+            _emit(f"      Routing   : {routing_summary}")
+        else:
+            _emit(f"      Routing   : {routing_summary} ({fastroute_sec:.1f}s)")
 
         unrouted = routing_metrics.get("unrouted_items")
         viols = routing_metrics.get("violations")
+        emc_tiebreak = 0.0
+        if manifest is not None and manifest.rigid_groups:
+            for grp in manifest.rigid_groups:
+                if not isinstance(grp, dict):
+                    continue
+                raw_m = grp.get("components") or grp.get("members") or grp.get("refs") or []
+                pts = [
+                    (float(placement.placements[str(r)]["x_mm"]), float(placement.placements[str(r)]["y_mm"]))
+                    for r in raw_m
+                    if str(r) in placement.placements
+                ]
+                if len(pts) >= 2:
+                    span = max(
+                        max(p[0] for p in pts) - min(p[0] for p in pts),
+                        max(p[1] for p in pts) - min(p[1] for p in pts),
+                    )
+                    max_span = float(grp.get("max_span_mm") or max(6.0, 2.5 * len(pts)))
+                    emc_tiebreak += span + (10.0 * (span - max_span) if span > max_span else 0.0)
         rank = (
             placement.overlaps + placement.out_of_bounds,
             int(unrouted) if unrouted is not None else 999999,
             int(viols) if viols is not None else 999999,
+            round(emc_tiebreak, 2),
         )
         if best_placement is None or rank < best_rank:
             best_placement = placement
@@ -549,17 +574,26 @@ def run_pipeline2(
     t_stitch = time.monotonic()
     post_snapshot = extract_board_geometry(pcb_file)
     emc_metrics = compute_post_routing_emc_metrics(post_snapshot, constraints)
-    for over in emc_metrics.get("decoupling_over_limit", [])[:3]:
+    dec_over = emc_metrics.get("decoupling_over_limit", [])
+    esd_offline = [e for e in emc_metrics.get("esd_inline", []) if not e.get("is_ordered", True)]
+    smps_loops = emc_metrics.get("smps_loops", [])
+    max_dec_mm = max((float(d.get("dist_mm", 0.0)) for d in dec_over), default=0.0)
+    max_smps_nh = max((float(s.get("inductance_nh", 0.0)) for s in smps_loops), default=0.0)
+    if dec_over or esd_offline or smps_loops:
+        _emit(
+            f"      [EMC] max_decoupling={max_dec_mm:.1f}mm ({len(dec_over)} > 3mm), "
+            f"esd_offline={len(esd_offline)}, max_smps_loop={max_smps_nh:.2f}nH"
+        )
+    for over in dec_over[:3]:
         _emit(
             f"      [Hint] (power-001) Decoupling {over['pair']} distance is {over['dist_mm']}mm "
             f"({over['inductance_nh']} nH); keep <= 3.0mm where possible."
         )
-    for esd in emc_metrics.get("esd_inline", []):
-        if not esd.get("is_ordered", True):
-            _emit(
-                f"      [Hint] (if-002) ESD {esd['esd']} on {esd['net']} is off-line "
-                f"(detour={esd['detour_mm']}mm)."
-            )
+    for esd in esd_offline:
+        _emit(
+            f"      [Hint] (if-002) ESD {esd['esd']} on {esd['net']} is off-line "
+            f"(detour={esd['detour_mm']}mm)."
+        )
     vias = compute_stitching_vias(post_snapshot, constraints)
     stitching_vias_added = add_stitching_vias(pcb_file, [asdict(v) for v in vias])
     polish_board_dfm(pcb_file)
@@ -582,6 +616,20 @@ def run_pipeline2(
                 f"fixed {fixed_thermals} starved thermal zone(s); re-running DRC..."
             )
             drc = run_drc(pcb_file, reports_dir / "drc.json")
+    if drc.unconnected_count > 0 and drc.raw_report_path.is_file():
+        bridges = compute_plane_island_bridges(
+            drc.raw_report_path,
+            extract_board_geometry(pcb_file),
+            constraints,
+        )
+        if bridges:
+            added_bridges = add_island_bridges(pcb_file, [asdict(b) for b in bridges])
+            if added_bridges > 0:
+                _emit(
+                    f"      [Post-DRC Repair] Bridged {added_bridges} isolated plane-net island(s); "
+                    "re-running DRC..."
+                )
+                drc = run_drc(pcb_file, reports_dir / "drc.json")
     if (
         (drc.violations_count > 0 or drc.unconnected_count > 0)
         and drc.raw_report_path.is_file()
