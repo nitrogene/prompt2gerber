@@ -71,7 +71,7 @@ jobs:
       - name: Install KiCad
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends kicad
+          sudo apt-get install -y --no-install-recommends kicad kicad-symbols kicad-footprints
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
