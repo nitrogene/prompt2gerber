@@ -13,23 +13,28 @@ All observed metrics, timings, and 3D renders below were recorded on:
 - **OS:** Microsoft Windows 10 Pro (`10.0.19045`)
 - **Toolchain:** `prompt2gerber 0.1.15`, `KiCad 10.0.8`, `FastRoute v0.2.0`
 
-## Difficulty Progression (Levels 1–10)
+## Difficulty Progression (Unified List, Levels 1–16)
 
-The ladder below progresses from a 3-component 2-layer breakout to a 6-layer BGA + RF stress test. Examples marked **Verified** passed both ERC and DRC with 0 violations; **Observed** runs completed full pipeline execution and 3D inspection with documented findings.
+All **16** examples (both already-run benchmarks and **Proposed** domain benchmarks) are unified below in ascending order of PCB engineering difficulty — from a 3-component 2-layer breakout to 6-layer USB 3.0 / BGA + RF stress tests. Examples marked **Verified** passed both ERC and DRC with 0 violations; **Observed** runs completed full pipeline execution and 3D inspection with documented findings; **Proposed** examples are ready-to-run specs not yet executed.
 
-| Level | Example | Status | Layers | Nets | Run Time (`Sch + PCB`) | Focus & Demonstrated Capabilities |
+| Rank | Example | Status | Layers | Nets / Board | Run Time (`Sch + PCB`) | Focus & Demonstrated Capabilities |
 | :---: | :--- | :---: | :---: | :---: | :---: | :--- |
-| 1 | [LedBreakout](#level-1--ledbreakout-minimal-led-breakout-verified) | **Verified** | 2 | 3 | `18.4 s + 92.4 s` (`0.4 s` route) | End-to-end pipeline, trivial placement, fast turnaround |
-| 2 | [ClimaStick](#level-2--climastick-2-layer-i2c-sensor-breakout-verified) | **Verified** | 2 | 8 | `26.3 s + 43.8 s` (`1.3 s` route) | Component selection, edge connector, `board.mounting_holes` |
-| 3 | [MotorDriver](#level-3--motordriver-2-layer-dc-motor-driver-observed) | Observed | 2 | 9 | `15.3 s + 44.7 s` (`0.5 s` route) | High-current `1.5 mm` traces, thermal vias, `1` GND-via DRC clearance |
-| 4 | [RP2040Board](#level-4--rp2040board-4-layer-rp2040-usb-microcontroller-verified) | **Verified** | 4 | 24 | `30.5 s + 126.2 s` (`71.5 s` route) | QFN-56 fanout, USB 1.1 diff pair, `USB4105` override (`0` DRC) |
-| 5 | [OpenHVAC](#level-5--openhvac-variant-of-an-existing-open-hardware-pcb-verified) | **Verified** | 4 | 34 | `25.2 s + 105.0 s` (`54.6 s` route) | Open-hardware mechanical reuse (`outline_polygon_mm`, `0` DRC) |
-| 6 | [LoRaNode](#level-6--loranode-battery-powered-lora-sensor-node-verified) | **Verified** | 4 | 25 | `18.2 s + 42.3 s` (`5.9 s` route) | RF antenna keep-out, `side_overrides` on `B.Cu`, current-sense (`0` DRC) |
-| 7-1 | [UsbAudio](#level-7-1--usbaudio-mixed-signal-usb-audio-interface-observed) | Observed | 4 | 46 | `18.6 s + 164.6 s` (`69.1 s` route) | Mixed-signal A/D, `-3.3V` rail, `XMOS` `.kicad_sym` fallback (`0` clearance DRC) |
-| 7-2 | [OBD2Scanner](#level-7-2--obd2scanner-4-layer-automotive-esp32-s3-obd-ii-scanner-observed) | Observed | 4 | 40 | `19.8 s + 348.2 s` (`207.4 s` route) | Custom SAE J1962M 16-pin edge connector, 12V automotive front-end, `TPS54331` buck, CAN + K-Line, ESP32-S3 RF (`1` unrouted) |
-| 8 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer-observed) | Observed | 4 | 134 | `21.0 s + 1182.6 s` (`1024.7 s` route) | Multi-IC parallel buses, HDMI TMDS, `100% routed` (`9` DRC) |
-| 9 | [IndustrialEth](#level-9--industrialeth-4-layer-industrial-ethernet-observed) | Observed | 4 | 54 | `19.2 s + 778.0 s` (`708.5 s` route) | 50 MHz RMII clock, RJ45 magnetics, `0` ERC warnings (`1` unrouted) |
-| 10 | [BgaRfBenchmark](#level-10--bgarfbenchmark-beyond-current-limits-bga--rf-6-layers-benchmark) | Benchmark (Observed) | 6 | 57 | `20.0 s + 1533.3 s` (`1385.8 s` route) | Boundary test: BGA (`csfBGA285`), `jlcpcb-hdi`, clean 3D (`1` unrouted) |
+| 1 | [LedBreakout](#level-1--ledbreakout-minimal-led-breakout-verified) | **Verified** | 2 | 3 nets | `18.4 s + 92.4 s` (`0.4 s` route) | End-to-end pipeline, trivial placement, fast turnaround |
+| 2 | [ClimaStick](#level-2--climastick-2-layer-i2c-sensor-breakout-verified) | **Verified** | 2 | 8 nets | `26.3 s + 43.8 s` (`1.3 s` route) | Component selection, edge connector, `board.mounting_holes` |
+| 3 | [MotorDriver](#level-3--motordriver-2-layer-dc-motor-driver-observed) | Observed | 2 | 9 nets | `15.3 s + 44.7 s` (`0.5 s` route) | High-current `1.5 mm` traces, thermal vias, `1` GND-via DRC clearance |
+| 4 | [RP2040Board](#level-4--rp2040board-4-layer-rp2040-usb-microcontroller-verified) | **Verified** | 4 | 24 nets | `30.5 s + 126.2 s` (`71.5 s` route) | QFN-56 fanout, USB 1.1 diff pair, `USB4105` override (`0` DRC) |
+| 5 | [OpenHVAC](#level-5--openhvac-variant-of-an-existing-open-hardware-pcb-verified) | **Verified** | 4 | 34 nets | `25.2 s + 105.0 s` (`54.6 s` route) | Open-hardware mechanical reuse (`outline_polygon_mm`, `0` DRC) |
+| 6 | [LoRaNode](#level-6--loranode-battery-powered-lora-sensor-node-verified) | **Verified** | 4 | 25 nets | `18.2 s + 42.3 s` (`5.9 s` route) | RF antenna keep-out, `side_overrides` on `B.Cu`, current-sense (`0` DRC) |
+| 7 | [UsbPdSupply](#d1--usbpdsupply-4-layer-usb-c-pd-12v--3a-buck-boost-proposed) | Proposed | 4 | `65 × 45 mm` | — | USB-C PD sink (5–20 V), sync buck-boost (`12 V / 3 A`), `IPC-2221` current sizing |
+| 8 | [Bms3S](#d2--bms3s-4-layer-3s-li-ion-battery-management-system-proposed) | Proposed | 4 | `70 × 45 mm` | — | Dedicated 3S BMS IC, cell balancing, 2× NTC, high-side current sense, HW vs FW protection |
+| 9 | [LoRaRfDiscrete](#d4--lorarfdiscrete-4-layer-discrete-868-mhz-sx1262-rf-proposed) | Proposed | 4 | `60 × 40 mm` | — | Bare `SX1262` RF layout, TCXO, replaceable pi-network, 50 Ω line, edge-mounted SMA |
+| 10 | [UsbAudio](#level-7-1--usbaudio-mixed-signal-usb-audio-interface-observed) | Observed | 4 | 46 nets | `18.6 s + 164.6 s` (`69.1 s` route) | Mixed-signal A/D, `-3.3V` rail, `XMOS` `.kicad_sym` fallback (`0` clearance DRC) |
+| 11 | [OBD2Scanner](#level-7-2--obd2scanner-4-layer-automotive-esp32-s3-obd-ii-scanner-observed) | Observed | 4 | 40 nets | `19.8 s + 348.2 s` (`207.4 s` route) | Custom SAE J1962M 16-pin edge connector, 12V automotive front-end, `TPS54331` buck, CAN + K-Line, ESP32-S3 RF (`1` unrouted) |
+| 12 | [IndustrialEth](#level-9--industrialeth-4-layer-industrial-ethernet-observed) | Observed | 4 | 54 nets | `19.2 s + 778.0 s` (`708.5 s` route) | 50 MHz RMII clock, RJ45 magnetics, `0` ERC warnings (`1` unrouted) |
+| 13 | [IndustrialCtrl](#d3--industrialctrl-4-layer-stm32g474-isolated-industrial-controller-proposed) | Proposed | 4 | `110 × 75 mm` | — | Isolated RS485, CAN FD, 4× opto 24 V inputs, 4× 500 mA outputs, 0–10 V / 4–20 mA analog |
+| 14 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer-observed) | Observed | 4 | 134 nets | `21.0 s + 1182.6 s` (`1024.7 s` route) | Multi-IC parallel buses, HDMI TMDS, `100% routed` (`9` DRC) |
+| 15 | [LogicAnalyzer16](#d5--logicanalyzer16-6-layer-fpga--usb-30--esp32-s3--oled-observed) | Observed | 6 | 143 nets | `68.7 s + 2185.8 s` (`1962.8 s` route) | `LFE5U-25F` (TQFP-144), `FT601Q` USB 3.0, `ESP32-S3`, 16 inputs, OLED + `top_cutouts`, `100% routed` (`11` DRC) |
+| 16 | [BgaRfBenchmark](#level-10--bgarfbenchmark-beyond-current-limits-bga--rf-6-layers-benchmark) | Benchmark (Observed) | 6 | 57 nets | `20.0 s + 1533.3 s` (`1385.8 s` route) | Boundary test: BGA (`csfBGA285`), `jlcpcb-hdi`, clean 3D (`1` unrouted) |
 
 ---
 
@@ -449,17 +454,9 @@ Use 6-layer stackup with dedicated GND and power planes and controlled 50-ohm si
 
 ---
 
-## Domain Benchmarks (Proposed / Not Yet Run)
+## Proposed Benchmark Details (D1–D5)
 
-In addition to the main Levels 1–10 ladder (which already tops out at the 6-layer BGA + RF boundary test), the four 4-layer benchmarks below target specific engineering domains that are under-represented in Levels 1–10: **USB-C PD / buck-boost power**, **3S Li-Ion BMS**, **isolated industrial I/O**, and **discrete RF layout**. They are marked **Proposed** until executed and verified with `prompt2gerber`.
-
-| ID | Example | Status | Layers | Board | Focus & Target Capabilities |
-| :---: | :--- | :---: | :---: | :---: | :--- |
-| D1 | [UsbPdSupply](#d1--usbpdsupply-4-layer-usb-c-pd-12v--3a-buck-boost-proposed) | Proposed | 4 | `65 × 45 mm` | USB-C PD sink (5–20 V), synchronous buck-boost (`12 V / 3 A`), `IPC-2221` current sizing, high-current loop |
-| D2 | [Bms3S](#d2--bms3s-4-layer-3s-li-ion-battery-management-system-proposed) | Proposed | 4 | `70 × 45 mm` | Dedicated 3S BMS IC, cell balancing, 2× NTC, high-side current sense, HW protection vs FW monitoring |
-| D3 | [IndustrialCtrl](#d3--industrialctrl-4-layer-stm32g474-isolated-industrial-controller-proposed) | Proposed | 4 | `110 × 75 mm` | Isolated RS485, CAN FD, 4× opto 24 V inputs, 4× 500 mA outputs, 0–10 V / 4–20 mA analog inputs |
-| D4 | [LoRaRfDiscrete](#d4--lorarfdiscrete-4-layer-discrete-868-mhz-sx1262-rf-proposed) | Proposed | 4 | `60 × 40 mm` | Bare `SX1262` RF layout, TCXO, replaceable pi-network, 50 Ω transmission line, edge-mounted SMA |
-| D5 | [LogicAnalyzer16](#d5--logicanalyzer16-6-layer-fpga--usb-30--esp32-s3--oled-proposed) | Proposed | 6 | `95 × 65 mm` | `LFE5U-25F` (TQFP-144), `FT601Q` USB 3.0 5 Gbps, `ESP32-S3-WROOM-1`, 16 protected inputs, I2C OLED + `top_cutouts` enclosure |
+Detailed prompts and evaluation criteria for the **Proposed** benchmarks integrated into the unified table above (ranks 7, 8, 9, 13, and 15). They remain marked **Proposed** until executed and verified with `prompt2gerber`.
 
 ---
 
@@ -620,7 +617,7 @@ explicitly list which RF characteristics cannot be validated without EM simulati
 
 ---
 
-### D5 — LogicAnalyzer16: 6-Layer FPGA + USB 3.0 + ESP32-S3 + OLED (Proposed)
+### D5 — LogicAnalyzer16: 6-Layer FPGA + USB 3.0 + ESP32-S3 + OLED (Observed)
 
 Targets a mid-range high-speed instrument combining an ECP5 FPGA (`TQFP-144`), a USB 3.0 SuperSpeed (`5 Gbps`) FIFO bridge, an `ESP32-S3` Wi-Fi/BLE module, 16 protected logic inputs, and a small I2C OLED display with a matching top-lid cutout (`top_cutouts`) in the parametric enclosure.
 
@@ -660,6 +657,20 @@ display position. Keep continuous GND reference planes adjacent to the USB 3.0, 
 - Differential-pair routing discipline (`90 Ω` USB 3.0 SS, inline low-cap ESD, `no_neckdown_classes`, length matching).
 - Power-tree `rigid_groups` cohesion and decoupling (`power-001`, `power-004`).
 - End-to-end enclosure workflow with a `top_cutouts` screen opening in `enclosure_top.stl` and `enclosure.scad`.
+
+### Observed Run (`sandbox-agent/LogicAnalyzer16`, `prompt2gerber 0.2.0`)
+
+- **Board:** `95.0 × 65.0 mm`, 6 layers (`JLC06161H-3313`), `jlcpcb-hdi` profile, 4× M3 corner mounting holes
+- **BOM / Netlist:** `110` BOM components (`114` footprints incl. `MH1..MH4`; `LFE5U-25F-6TN144C` TQFP-144, `FT601Q` QFN-76, `ESP32-S3-WROOM-1`, 2× `2×10` input headers, ESD arrays, `0.96"` I2C OLED header), `143` nets (`70/98` ECP5 user I/Os), `687` pads
+- **Verification:** KiCad ERC `0` errors (`5` warnings: `lib_symbol_mismatch` on `AP2112K-2.5` and 4× `TPD4E05U06DQA`) · KiCad DRC `11` violations (`10` `copper_edge_clearance` against `J_USBC`'s internal NPTH alignment holes, `1` `items_not_allowed` for `MH1` inside `ESP32-S3-WROOM-1`'s wide built-in keepout; **`0` net-to-net shorts/clearances**), **`0` unconnected**
+- **Routing & EMC:** **`100% routed`** (`1962.8 s` FastRoute across 3 attempts: `23 → 14 → 0` unrouted; `2185.8 s` `pcb build` + `68.7 s` `sch build`), `HPWL=3576.31 mm`, `4764.92 mm` routed length, `291` FastRoute vias + `36` GND stitching vias, **`esd_offline=0`**, **`max_smps_loop=3.848 nH`**, `max_decoupling=48.09 mm` (`C_F3->U1`)
+- **Enclosure (`enclosure build`, `14.7 s`):** generated `enclosure_bottom.stl`, `enclosure_top.stl` (with **`oled_display_window` `26 × 14 mm`** punched via `top_cutouts`), `enclosure.scad`, and `pcb_preview.glb`
+- **3D Visual Review:** Clean single-sided SMT placement (nearly bare `B.Cu`), `U6` (`ESP32-S3`) edge-flush at top-left, `U1` (`ECP5`) + `U3` (`FT601Q`) grouped together, `J_CH0`/`J_CH1` aligned along right edge behind `U_ESD0..3`, `J_OLED` clear at top-right, `J_USBC` flush at bottom; dense silkscreen overlaps around central `TP_*`/`U_BUCK*`
+- **Observed Bugs / Feedback:** Local `LogicAnalyzer16.kicad_sym` generated for `LFE5U-25F-6TN144C` (missing from stock KiCad libs); `edge_clearance_mm` enforced against `J_USBC` internal NPTH holes (`10/11` DRC errors); `enclosure.scad` `connector_cutouts()` emits comment stub without `translate/cube` geometry; console logged `max_smps_loop=0.00nH` while `build_report.md` recorded `3.848 nH`; `STEP=N/A`
+
+| Top View | Bottom View |
+| :---: | :---: |
+| ![LogicAnalyzer16 3D Top](assets/logicanalyzer16-3d.png) | ![LogicAnalyzer16 3D Bottom](assets/logicanalyzer16-3d-bottom.png) |
 
 **Known limits (to push in future `prompt2gerber` releases):**
 - **USB 3.0 SuperSpeed (5 Gbps) SI:** differential impedance, via stub effects/back-drilling, return-loss, and eye-diagram compliance are not simulated (no 3D EM field solver or VNA validation).
