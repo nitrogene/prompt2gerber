@@ -208,6 +208,16 @@ def _ensure_missing_symbols_from_db(
             and f'(symbol "{sym_name}"' in stock_lib.read_text(encoding="utf-8", errors="replace")
         ):
             continue
+        shared_lib = Path(__file__).resolve().parents[3] / "data" / "symbols" / f"{lib_name}.kicad_sym"
+        if (
+            shared_lib.is_file()
+            and f'(symbol "{sym_name}"' in shared_lib.read_text(encoding="utf-8", errors="replace")
+        ):
+            local_sym_dir.mkdir(parents=True, exist_ok=True)
+            if not local_lib.is_file():
+                local_lib.write_text(shared_lib.read_text(encoding="utf-8"), encoding="utf-8")
+            overrides[ref] = f"{lib_name}:{sym_name}"
+            continue
         matched_def = (
             by_key.get(comp.symbol.lower())
             or (by_key.get(comp.mpn.lower()) if comp.mpn else None)
@@ -306,7 +316,19 @@ def compile_netlist_to_schematic(
             part.ref = ref
             parts[ref] = part
 
-        power_net_names = {"GND"} | set(netlist.power_rails.keys())
+        def _is_ground_net_name(name: str) -> bool:
+            u = name.upper()
+            return (
+                u in {"GND", "GNDA", "GNDD", "AGND", "PGND", "DGND", "VSS"}
+                or u.startswith("GND_")
+                or u.endswith("_GND")
+            )
+
+        power_net_names = (
+            {"GND"}
+            | set(netlist.power_rails.keys())
+            | {ns.name for ns in netlist.nets if _is_ground_net_name(ns.name)}
+        )
         skidl_nets: dict[str, Any] = {}
         for net_spec in netlist.nets:
             skidl_net = Net(net_spec.name)

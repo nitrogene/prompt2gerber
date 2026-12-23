@@ -173,5 +173,5 @@ def test_pcb_ui_resolves_manifest_package_dimensions_and_hole_diameter(tmp_path:
         nets={},
     )
     rects = _collect_obstacle_rects(snap, c)
-    # radius = 6.0 / 2 + 0.5 = 3.5 -> box [0.5, 0.5, 7.5, 7.5]
-    assert rects == [(0.5, 0.5, 7.5, 7.5)]
+    # radius = 6.0 / 2 + 0.75 = 3.75 -> box [0.25, 0.25, 7.75, 7.75]
+    assert rects == [(0.25, 0.25, 7.75, 7.75)]

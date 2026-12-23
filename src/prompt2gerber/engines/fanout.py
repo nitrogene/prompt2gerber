@@ -199,7 +199,7 @@ def compute_pre_fanout(
             stub_width_mm = max(stub_width_mm, float(default_nc["track_width_mm"]))
 
     via_radius = diameter_mm / 2.0
-    edge_margin = max(float(constraints.board.edge_clearance_mm or 0.5), via_radius + 0.2)
+    edge_margin = float(constraints.board.edge_clearance_mm or 0.5) + via_radius + 0.1
 
     w_mm = constraints.board.width_mm
     h_mm = constraints.board.height_mm
@@ -207,11 +207,16 @@ def compute_pre_fanout(
     use_poly = bool(outline_poly and len(outline_poly) >= 3)
     keepout_rects = _collect_keepout_rects(snapshot, constraints)
 
-    # Collect static obstacles: all copper pads (skip paste-only apertures with no number/net)
+    # Collect static obstacles: copper pads (skip paste-only apertures) and NPTH alignment holes
     pad_entries: list[tuple[str, str, float, float, float, float]] = []
+    npth_obstacles: list[tuple[float, float, float]] = []
     for ref, comp in snapshot.components.items():
         for pad in comp.pads:
             if not pad.number and not pad.net:
+                if pad.drill_mm > 0.0:
+                    npth_obstacles.append(
+                        (pad.x_mm, pad.y_mm, pad.drill_mm / 2.0 + via_radius + edge_margin)
+                    )
                 continue
             swap = round(comp.rotation) % 180 == 90
             pw = pad.height_mm if swap else pad.width_mm
@@ -248,6 +253,10 @@ def compute_pre_fanout(
 
         for hx, hy, hr in hole_obstacles:
             if math.hypot(vx - hx, vy - hy) < hr:
+                return False
+
+        for nx, ny, nr in npth_obstacles:
+            if math.hypot(vx - nx, vy - ny) < nr:
                 return False
 
         for pref, pnum, px, py, pw, ph in pad_entries:

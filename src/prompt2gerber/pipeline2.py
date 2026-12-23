@@ -491,17 +491,14 @@ def run_pipeline2(
                     f"      [Diagnose] congestion={diag.congestion_count}, "
                     f"blocked={diag.blocked_count}, ignored={diag.ignored_count}"
                 )
-            if diag.blocked_count > 0 and (
-                diag.congestion_count == 0 or diag.blocked_count > diag.congestion_count
-            ):
+            if diag.blocked_count > 0:
                 for reason in diag.blocked_reasons[:5]:
                     _emit(f"      [Diagnose] Blocked: {reason}")
                 _emit(
-                    "      [Diagnose] Dominant geometric/rule block "
-                    f"(blocked={diag.blocked_count}, congestion={diag.congestion_count}); "
-                    "stopping retries without relaxing fabricator rules."
+                    "      [Diagnose] Retrying with updated placement "
+                    f"(blocked={diag.blocked_count}, congestion={diag.congestion_count}) "
+                    "without relaxing fabricator rules."
                 )
-                break
             if neck_width_um is None:
                 neck_width_um = min_tw_um
                 _emit(
@@ -577,9 +574,12 @@ def run_pipeline2(
     dec_over = emc_metrics.get("decoupling_over_limit", [])
     esd_offline = [e for e in emc_metrics.get("esd_inline", []) if not e.get("is_ordered", True)]
     smps_loops = emc_metrics.get("smps_loops", [])
-    max_dec_mm = max((float(d.get("dist_mm", 0.0)) for d in dec_over), default=0.0)
-    max_smps_nh = max((float(s.get("inductance_nh", 0.0)) for s in smps_loops), default=0.0)
-    if dec_over or esd_offline or smps_loops:
+    max_dec_mm = max(
+        (float(d.get("dist_mm", 0.0)) for d in dec_over),
+        default=float(emc_metrics.get("max_decoupling_mm", 0.0) or 0.0),
+    )
+    max_smps_nh = max((float(s.get("loop_inductance_nh", 0.0)) for s in smps_loops), default=0.0)
+    if dec_over or esd_offline or smps_loops or max_dec_mm > 0.0:
         _emit(
             f"      [EMC] max_decoupling={max_dec_mm:.1f}mm ({len(dec_over)} > 3mm), "
             f"esd_offline={len(esd_offline)}, max_smps_loop={max_smps_nh:.2f}nH"
@@ -623,13 +623,28 @@ def run_pipeline2(
             constraints,
         )
         if bridges:
+            bridge_backup = pcb_file.read_bytes()
+            prev_viols = drc.violations_count
+            prev_unconn = drc.unconnected_count
             added_bridges = add_island_bridges(pcb_file, [asdict(b) for b in bridges])
             if added_bridges > 0:
                 _emit(
                     f"      [Post-DRC Repair] Bridged {added_bridges} isolated plane-net island(s); "
                     "re-running DRC..."
                 )
-                drc = run_drc(pcb_file, reports_dir / "drc.json")
+                new_drc = run_drc(pcb_file, reports_dir / "drc.json")
+                if new_drc.violations_count > prev_viols or (
+                    new_drc.violations_count + new_drc.unconnected_count
+                ) >= (prev_viols + prev_unconn):
+                    pcb_file.write_bytes(bridge_backup)
+                    drc = run_drc(pcb_file, reports_dir / "drc.json")
+                    _emit(
+                        "      [Post-DRC Repair] Rolled back island bridge(s) "
+                        f"(introduced DRC regression: {prev_viols}/{prev_unconn} -> "
+                        f"{new_drc.violations_count}/{new_drc.unconnected_count})."
+                    )
+                else:
+                    drc = new_drc
     if (
         (drc.violations_count > 0 or drc.unconnected_count > 0)
         and drc.raw_report_path.is_file()

@@ -1,0 +1,49 @@
+{
+  "mpn": "BQ7692003PW",
+  "manufacturer": "Texas Instruments",
+  "family": "bms",
+  "role": "3-to-5 Series Li-Ion Battery Monitor & Protector AFE (3.3V REGOUT, I2C)",
+  "package": "TSSOP-20 (PW)",
+  "footprint": "Package_SO:Texas_PW0020A_TSSOP-20_4.4x6.5mm_P0.65mm",
+  "symbol": "Battery_Management:BQ76920PW",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/bq76920.pdf",
+  "datasheet_revision": "SLUSBK2I",
+  "reviewed_by_human": false,
+  "ratings": {
+    "vbat_min_v": 6.0,
+    "vbat_max_v": 25.0,
+    "vbat_abs_max_v": 36.0,
+    "regout_v": 3.3,
+    "i2c_addr_7bit": "0x08",
+    "cells_supported": "3-5"
+  },
+  "pins": [
+    {"number": "1", "name": "DSG", "type": "output", "description": "Discharge FET gate drive"},
+    {"number": "2", "name": "CHG", "type": "output", "description": "Charge FET gate drive"},
+    {"number": "3", "name": "VSS", "type": "power_in", "description": "Ground reference (battery negative)"},
+    {"number": "4", "name": "SDA", "type": "bidirectional", "description": "I2C serial data (open-drain, external pull-up)"},
+    {"number": "5", "name": "SCL", "type": "input", "description": "I2C serial clock (external pull-up)"},
+    {"number": "6", "name": "TS1", "type": "passive", "description": "External 10k NTC thermistor input & SHIP-mode boot pin"},
+    {"number": "7", "name": "CAP1", "type": "passive", "description": "Internal LDO bypass capacitor (1uF to VSS)"},
+    {"number": "8", "name": "REGOUT", "type": "power_out", "description": "3.3V regulated output (4.7uF to VSS)"},
+    {"number": "9", "name": "REGSRC", "type": "power_in", "description": "Internal LDO supply input (tied to BAT for 3S)"},
+    {"number": "10", "name": "BAT", "type": "input", "description": "Battery stack supply through 100R + 1uF RC filter"},
+    {"number": "11", "name": "NC", "type": "no_connect", "description": "No connect"},
+    {"number": "12", "name": "VC5", "type": "input", "description": "Cell 5+ sense (shorted to VC3 for 3S operation)"},
+    {"number": "13", "name": "VC4", "type": "input", "description": "Cell 4+ sense (shorted to VC3 for 3S operation)"},
+    {"number": "14", "name": "VC3", "type": "input", "description": "Cell 3+ sense (pack top)"},
+    {"number": "15", "name": "VC2", "type": "input", "description": "Cell 2+ sense"},
+    {"number": "16", "name": "VC1", "type": "input", "description": "Cell 1+ sense"},
+    {"number": "17", "name": "VC0", "type": "input", "description": "Cell 1- sense (pack negative via 100R)"},
+    {"number": "18", "name": "SRP", "type": "input", "description": "Current sense positive (pack negative side of low-side shunt)"},
+    {"number": "19", "name": "SRN", "type": "input", "description": "Current sense negative (FET side of low-side shunt)"},
+    {"number": "20", "name": "ALERT", "type": "bidirectional", "description": "Active-high latched fault/alert output"}
+  ],
+  "schematic_guidelines": [
+    "For 3S operation, short unused VC5 (pin 12) and VC4 (pin 13) directly to VC3 (pin 14).",
+    "Feed BAT (pin 10) and REGSRC (pin 9) through a 100R + 1uF RC filter from VBAT_PROT.",
+    "Connect 1uF from CAP1 (pin 7) to VSS and 4.7uF from REGOUT (pin 8) to VSS.",
+    "Connect a momentary push button (SW_BOOT) from 3V3 to TS1 (pin 6) to wake the device from SHIP mode.",
+    "Note: OV/UV/OCD/SCD thresholds are programmed over I2C and then enforced in hardware by the AFE state machine."
+  ]
+}

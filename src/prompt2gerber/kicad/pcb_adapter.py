@@ -1699,7 +1699,7 @@ def export_assembly_and_step(
     out_cpl = cpl_csv if pos_proc.returncode == 0 and cpl_csv.is_file() else None
 
     step_file = f_dir / f"{stem}.step"
-    step_proc = subprocess.run(
+    subprocess.run(
         [
             str(kicad_cli),
             "pcb",
@@ -1717,7 +1717,7 @@ def export_assembly_and_step(
         encoding="utf-8",
         errors="replace",
     )
-    out_step = step_file if step_proc.returncode == 0 and step_file.is_file() else None
+    out_step = step_file if step_file.is_file() and step_file.stat().st_size > 0 else None
 
     return out_cpl, bom_csv, out_step
 

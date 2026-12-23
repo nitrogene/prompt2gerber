@@ -4,16 +4,17 @@ See [README.md](README.md) for current capabilities and [CHANGELOG.md](CHANGELOG
 
 ## Bugs to Fix
 
-- [x] **Post-DRC reroute FastRoute cache (`pipeline2.py`):** Remove `runtime_dir=ws` from `reroute_runner` so the post-DRC reroute pass reuses the centralized user cache (`get_default_runtime_dir()`) instead of re-downloading `fastroute` into the workspace.
-- [x] **`ESP32-S3-WROOM-1` JLCPCB drill & courtyard mismatch (`pcb_adapter.py` / `data/footprints/`):** KiCad's stock `ESP32-S3-WROOM-1` has 0.20 mm EPAD thermal vias (triggering `drill_out_of_range` on JLCPCB `0.30 mm` min) and an oversized ~48×40.7 mm courtyard; auto-clamp/strip sub-minimum thermal vias or provide a JLCPCB-compliant footprint override.
-- [x] **Placer `overlaps=0` vs KiCad DRC `courtyards_overlap` (`annealer.py` / `pcb_adapter.py`):** Investigate why `PinHeader_1x02` (`JP1`/`JP2`) overlapped in KiCad DRC despite `overlaps=0` in placement.
-- [x] **Stronger `rigid_groups` / buck-loop cohesion (`annealer.py`):** Keep `TPS54331DR` (`U4`), `L1`, and `D2` together when grouped in `manifest.json` `rigid_groups` (`buck_power_loop`) instead of separating across the board.
-- [x] **Local `libs/symbols/` & `libs/footprints/` resolution (`cli/` / `sch_compiler.py` / `pcb_adapter.py`):** Support `libs/symbols/` in `prompt2gerber pins`, generate project-local `sym-lib-table`/`fp-lib-table` during `sch build`, and allow flat `.kicad_mod` lookup under `libs/footprints/` as documented in `AGENTS.md`.
-- [x] **Write `build_report.md` even on DRC fail (`pipeline2.py`):** Always emit `fab/reports/build_report.md` alongside `drc.json`, Gerbers, and 3D renders when DRC fails.
-
-## New Features
-
-- [x] **3D enclosure generation & interactive 3D fit viewer (`--enclosure` / `enclosure build` / `enclosure ui`):** Generate parametric OpenSCAD (`.scad`) + `.stl` / `.step` enclosure shells under `fab/enclosure/` from `board.outline_polygon_mm` / dimensions, `mounting_holes` standoffs, and edge-mounted `anchors` cutouts, paired with an interactive local web UI (like `pcb_ui`, e.g. Three.js) displaying both the 3D PCB and enclosure with a **compact / exploded view** toggle to verify mechanical fit and connector/hole alignment.
+- [x] **Premature retry abort on `blocked` diagnosis (`pipeline2.py`):** Confirmed on `MotorDriver`, `LoRaNode`, and `IndustrialEth` — removed early `break` so remaining placement attempts run instead of aborting after Attempt 1/3 or 2/3.
+- [x] **BGA `GND` island-bridge DRC rollback (`pipeline2.py`):** Back up `.kicad_pcb` before `add_island_bridges()` and roll back automatically if the bridge introduces any new DRC violation (seen on `BgaRfBenchmark`).
+- [x] **False `MH`-in-keepout conflict on unanchored footprints (`annealer.py`):** `find_fixed_constraint_conflicts()` now checks `constraints.keepout_zones` only, avoiding false positives from unanchored footprints placed provisionally on the initial grid (seen on `LoRaRfDiscrete`: `J_UFL` vs `MH4`).
+- [x] **Asset promotion & `TJA1051T-3` symbol fix (`data/`):** Promoted `sn74lvc1t45dbvr.json`, `bq7692003pw.json`, `ESSOP-10-1EP_3.9x4.9mm_P1mm.kicad_mod`, updated `csfBGA285_10x10mm_P0.5mm.kicad_mod`, `Custom_MixedSignal.kicad_sym`, `SAE_J1962M_16Pin_RA.wrl`, and fixed `tja1051t-3-1j.json` symbol (`TJA1051T_3` → `TJA1051T-3`).
+- [x] **Isolated ground `PWR_FLAG` (`sch_compiler.py`):** Auto-emit `PWR_FLAG` for isolated ground nets (`GND_ISO`, `GNDA`, `AGND`, `PGND`, `GNDD`, `DGND`, `VSS`, `GND_*`, `*_GND`) so `IndustrialCtrl` passes ERC with 0 errors.
+- [ ] **Multi-unit symbols (`sch_compiler.py`):** Multi-unit parts (`TLP291-4`, `MCP6004`) currently place only unit `A` (overlaying other units' pins).
+- [x] **Via outer-radius `edge_clearance` (`fanout.py`):** Changed `edge_margin` from `max(edge_clearance_mm, via_radius + 0.2)` to `edge_clearance_mm + via_radius + 0.1` so the outer copper edge of every fanout via respects `edge_clearance_mm`.
+- [x] **Mounting-hole exclusion margin (`annealer.py`):** Widened `_collect_obstacle_rects()` mounting-hole exclusion buffer from `0.5 mm` to `0.75 mm` to prevent tight `J_PROTO` ↔ `MH1` collisions.
+- [x] **Logging & metrics cleanup (`cli/pcb.py` / `pipeline2.py`):** Fall back to `emc_metrics["max_decoupling_mm"]`/`["max_decoupling_nh"]` when `decoupling_over_limit` is empty (`ClimaStick`), and always emit `[EMC]` when `max_decoupling_mm > 0`.
+- [ ] **Discrete RF ordered chain placement (`annealer.py`):** Add ordered inline cohesion for `SX1262 → RF switch → pi-network → SMA` (`LoRaRfDiscrete`) and tighter HF decoupling on dense boards (`IndustrialCtrl`, `UsbPdSupply`, `BgaRfBenchmark`).
+- [ ] **Silkscreen crowding on dense central clusters (`pcb_adapter.py`):** `polish_board_dfm()` leaves overlapping reference labels around dense `TP_*` / `U_BUCK*` / `R_BAL*` areas (`LogicAnalyzer16`, `OBD2Scanner`, `Bms3S`, `UsbPdSupply`).
 
 ## Backlog
 

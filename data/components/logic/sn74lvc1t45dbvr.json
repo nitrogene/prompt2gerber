@@ -1,0 +1,61 @@
+{
+  "mpn": "SN74LVC1T45DBVR",
+  "manufacturer": "Texas Instruments",
+  "role": "Single-Bit Dual-Supply Bus Transceiver with Configurable Voltage Translation",
+  "package": "SOT-23-6",
+  "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+  "symbol": "Logic_LevelTranslator:SN74LVC1T45DBV",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf",
+  "reviewed_by_human": true,
+  "ratings": {
+    "vcca_min_v": 1.65,
+    "vcca_max_v": 5.5,
+    "vccb_min_v": 1.65,
+    "vccb_max_v": 5.5
+  },
+  "pins": [
+    {
+      "number": "1",
+      "name": "VCCA",
+      "type": "power_in",
+      "description": "A-port supply voltage (1.65 V to 5.5 V); DIR is referenced to VCCA"
+    },
+    {
+      "number": "2",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground"
+    },
+    {
+      "number": "3",
+      "name": "A",
+      "type": "bidirectional",
+      "description": "A-port data input/output (referenced to VCCA)"
+    },
+    {
+      "number": "4",
+      "name": "B",
+      "type": "bidirectional",
+      "description": "B-port data input/output (referenced to VCCB)"
+    },
+    {
+      "number": "5",
+      "name": "DIR",
+      "type": "input",
+      "description": "Direction control (referenced to VCCA): HIGH = A to B, LOW = B to A"
+    },
+    {
+      "number": "6",
+      "name": "VCCB",
+      "type": "power_in",
+      "description": "B-port supply voltage (1.65 V to 5.5 V)"
+    }
+  ],
+  "schematic_guidelines": [
+    "Place 100 nF ceramic decoupling capacitors close to both VCCA (pin 1) and VCCB (pin 6).",
+    "Tie DIR (pin 5) explicitly to VCCA (A->B) or GND (B->A); never leave floating."
+  ],
+  "pcb_guidelines": [
+    "Place VCCA and VCCB 100 nF bypass capacitors immediately adjacent to pins 1 and 6."
+  ]
+}

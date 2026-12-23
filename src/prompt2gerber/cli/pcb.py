@@ -148,11 +148,17 @@ def pcb_build(
     smps_list = emc_raw.get("smps_loops") or []
     emc_summary = {
         "decoupling_over_limit_count": len(dec_over),
-        "max_decoupling_mm": max((float(d.get("dist_mm", 0.0)) for d in dec_over), default=0.0),
-        "max_decoupling_nh": max((float(d.get("inductance_nh", 0.0)) for d in dec_over), default=0.0),
+        "max_decoupling_mm": max(
+            (float(d.get("dist_mm", 0.0)) for d in dec_over),
+            default=float(emc_raw.get("max_decoupling_mm", 0.0) or 0.0),
+        ),
+        "max_decoupling_nh": max(
+            (float(d.get("inductance_nh", 0.0)) for d in dec_over),
+            default=float(emc_raw.get("max_decoupling_nh", 0.0) or 0.0),
+        ),
         "esd_offline_count": sum(1 for e in esd_list if not e.get("is_ordered", True)),
         "max_esd_detour_mm": max((float(e.get("detour_mm", 0.0)) for e in esd_list), default=0.0),
-        "max_smps_loop_nh": max((float(s.get("inductance_nh", 0.0)) for s in smps_list), default=0.0),
+        "max_smps_loop_nh": max((float(s.get("loop_inductance_nh", 0.0)) for s in smps_list), default=0.0),
     }
 
     append_build_history(

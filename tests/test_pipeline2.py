@@ -1026,7 +1026,7 @@ def test_run_pipeline2_diagnose_targets_congested_components_and_stops_on_blocke
     ):
         run_pipeline2(ws, place_iterations=100, route_passes=2, layout_retries=3)
 
-    assert _BlockedRunner.calls == 1
+    assert _BlockedRunner.calls == 3
 
 
 def test_find_fixed_constraint_conflicts_enforces_015mm_anchor_gap() -> None:

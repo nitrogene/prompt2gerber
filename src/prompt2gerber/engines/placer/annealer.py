@@ -478,7 +478,7 @@ def _collect_obstacle_rects(
         hx = hole.get("x_mm")
         hy = hole.get("y_mm")
         if hx is not None and hy is not None:
-            r = _hole_diameter_mm(hole) / 2.0 + 0.5
+            r = _hole_diameter_mm(hole) / 2.0 + 0.75
             rects.append((float(hx) - r, float(hy) - r, float(hx) + r, float(hy) + r))
     return rects
 
@@ -721,6 +721,20 @@ def find_fixed_constraint_conflicts(
 
         r = hr + 0.5
         hx0, hy0, hx1, hy1 = fx - r, fy - r, fx + r, fy + r
+        for kz in constraints.keepout_zones:
+            if all(k in kz for k in ("x_mm", "y_mm", "width_mm", "height_mm")):
+                kx0, ky0 = float(kz["x_mm"]), float(kz["y_mm"])
+                kx1, ky1 = kx0 + float(kz["width_mm"]), ky0 + float(kz["height_mm"])
+            elif all(k in kz for k in ("x1_mm", "y1_mm", "x2_mm", "y2_mm")):
+                kx0, kx1 = sorted((float(kz["x1_mm"]), float(kz["x2_mm"])))
+                ky0, ky1 = sorted((float(kz["y1_mm"]), float(kz["y2_mm"])))
+            else:
+                continue
+            if min(kx1, hx1) > max(kx0, hx0) and min(ky1, hy1) > max(ky0, hy0):
+                conflicts.append(
+                    f"mounting hole '{hole_label}' overlaps keepout zone "
+                    f"({kx0:.1f},{ky0:.1f})-({kx1:.1f},{ky1:.1f})"
+                )
         for ref in fixed_refs:
             comp = snapshot.components[ref]
             if "mountinghole" in comp.footprint.lower() or (not comp.footprint and ref.startswith("MH")):
@@ -1772,6 +1786,43 @@ def place_board(
                 py = max(min_y, min(max_y, ay + ring_r * math.sin(ang)))
                 state[m] = (round(px, 2), round(py, 2), state[m][2])
                 ring_idx += 1
+
+    # Pre-pack movable decoupling capacitors around their target IC (KB: `power-001`).
+    if movable and emc_targets.decoupling_groups:
+        movable_set = set(movable)
+        rigid_members = {m for members, _ in emc_targets.rigid_groups for m in members}
+        cap_ring_count: dict[str, int] = {}
+        for c_ref, target_ics in emc_targets.decoupling_groups:
+            if c_ref not in movable_set or c_ref in rigid_members or c_ref not in state:
+                continue
+            ic_ref = next((u for u in target_ics if u in state), None)
+            if ic_ref is None:
+                continue
+            ix, iy, irot = state[ic_ref]
+            idx0, idy0, idx1, idy1 = extents_cache.get(
+                (ic_ref, round(irot) % 360),
+                _component_box_offsets(
+                    snapshot.components[ic_ref], irot, manifest, routing_margin_mm=0.0
+                ),
+            )
+            ic_r = max(abs(idx1 - idx0), abs(idy1 - idy0)) * 0.5
+            k = cap_ring_count.get(ic_ref, 0)
+            cap_ring_count[ic_ref] = k + 1
+            ang = k * 0.65
+            ring_r = ic_r + 1.8 + 1.8 * (k // 10)
+            dx0, dy0, dx1, dy1 = extents_cache.get(
+                (c_ref, round(state[c_ref][2]) % 360),
+                _component_box_offsets(
+                    snapshot.components[c_ref], state[c_ref][2], manifest, routing_margin_mm=routing_margin_mm
+                ),
+            )
+            min_x = clearance - dx0
+            max_x = max(min_x, w_mm - clearance - dx1)
+            min_y = clearance - dy0
+            max_y = max(min_y, h_mm - clearance - dy1)
+            px = max(min_x, min(max_x, ix + ring_r * math.cos(ang)))
+            py = max(min_y, min(max_y, iy + ring_r * math.sin(ang)))
+            state[c_ref] = (round(px, 2), round(py, 2), state[c_ref][2])
 
     if not movable:
         _, hpwl, overlaps, oob = _evaluate(
