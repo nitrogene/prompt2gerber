@@ -14,7 +14,7 @@ See [README.md](README.md) for current capabilities and [CHANGELOG.md](CHANGELOG
 - [x] **Mounting-hole exclusion margin (`annealer.py`):** Widened `_collect_obstacle_rects()` mounting-hole exclusion buffer from `0.5 mm` to `0.75 mm` to prevent tight `J_PROTO` ↔ `MH1` collisions.
 - [x] **Logging & metrics cleanup (`cli/pcb.py` / `pipeline2.py`):** Fall back to `emc_metrics["max_decoupling_mm"]`/`["max_decoupling_nh"]` when `decoupling_over_limit` is empty (`ClimaStick`), and always emit `[EMC]` when `max_decoupling_mm > 0`.
 - [x] **Discrete RF ordered chain placement (`annealer.py`):** Added `if-007` ordered inline cohesion for RF chains (`RF IC → RF switch/balun → pi-network → SMA/U.FL`) and pre-indexed pad-to-pad HF decoupling with gentle inner pull (`power-001`) in both `_evaluate()` and `_IncrementalEvaluator` (zero cost on non-RF boards).
-- [ ] **Silkscreen crowding on dense central clusters (`pcb_adapter.py`):** `polish_board_dfm()` leaves overlapping reference labels around dense `TP_*` / `U_BUCK*` / `R_BAL*` areas (`LogicAnalyzer16`, `OBD2Scanner`, `Bms3S`, `UsbPdSupply`).
+- [x] **Silkscreen crowding on dense central clusters (`pcb_adapter.py`):** Expanded `polish_board_dfm()` candidate rings up to `4.2×` in 8 directions with a body-relaxed fallback pass (still avoiding pads/vias, board edges, and other reference labels); verified on `Bms3S` (`silkscreen_moved=34`) and `OBD2Scanner` (`silkscreen_moved=46`).
 
 ## Backlog
 

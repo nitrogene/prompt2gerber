@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-24
+
+### Added
+- **Targeted Benchmark Specs & Verification (`docs/prompt-examples.md`):** Added `D6` (`BleChipAnt`, 4L compact 2.4 GHz chip-antenna beacon), `D7` (`DoubleSidedNode`, 4L `25×20 mm` `--double-sided`), and `D8` (`MultiGroundIso`, 4L multi-domain `GND`/`AGND`/`GND_ISO`/`PE` + `MCP6004`) to the unified progression (19 levels total). All 3 passed ERC and DRC (`0/0` violations/unconnected).
+- **Managed `.kicad_dru` Board-Edge Clearance Rule (`pcb_adapter.py`):** `_sync_kicad_dru_edge_rule()` keeps strict `edge_clearance_mm` on `Edge.Cuts` in `<project>.kicad_dru` (delimited by `# BEGIN/#END prompt2gerber_edge_clearance` markers) while calibrating `.kicad_pro`'s `min_copper_edge_clearance` to `min_hole_clearance` so internal connector NPTH locating pegs (e.g., `USB_C_Receptacle_Amphenol_12401548E4-2A`) no longer trigger false `copper_edge_clearance` errors (`LogicAnalyzer16` DRC violations: `9 → 0`).
+
+### Fixed
+- **Isolated Ground `PWR_FLAG` & Sub-Sheet Global Labels (`sch_layout.py`, `sch_compiler.py`):** Extracted shared `is_ground_net_name()` (including `GND_ISO`, `AGND`, `GND[0-9]+`) and emitted `global_label` for non-bus `power_net_names` on sub-sheets so isolated grounds connect cleanly to their root `PWR_FLAG` (`IndustrialCtrl` ERC: `1 → 0`, **19/19 ERC PASS**).
+- **Pre-Fanout Stub Collision Avoidance (`fanout.py`):** Added `_seg_to_seg_dist()` and updated `_stub_is_clear()` to check `existing_vias`, `npth_obstacles`, and previously placed `stubs` from other nets (`BgaRfBenchmark` DRC violations: `2 → 0`, `GND ↔ VCC_3V3` short eliminated).
+- **Post-Placement Footprint Keepout Refresh (`pipeline2.py`):** Re-extract `placed_snapshot` via `extract_board_geometry(pcb_file)` after `apply_placement()` when `snapshot.keepout_rects` is non-empty so `fanout.py` respects moved footprint rule areas (`DoubleSidedNode` `SHT40` `U3` keepout DRC: `1 → 0`).
+- **RF Termination Detection (`annealer.py`):** Recognized `ANT*` and `AE*` reference prefixes alongside `J*` in `if-007` RF chain extraction.
+- **Silkscreen Crowding (`pcb_adapter.py`):** Expanded `polish_board_dfm()` candidate rings up to `4.2×` in 8 directions with a body-relaxed fallback pass (verified on `Bms3S`: `34` moved, `OBD2Scanner`: `46` moved).
+- **EMC Logging Key & SKiDL Env Vars (`cli/pcb.py`, `pipeline2.py`, `sch_compiler.py`):** Fixed `max_decoupling_dist_mm` key lookup for `[EMC]` logging (with `max_decoupling_mm` fallback) and added `KICAD7`/`KICAD6` to `_configure_skidl_env()`.
+
+### Changed
+- **CI macOS Runner Schedule (`.github/workflows/ci.yml`):** Moved `macos-latest` into a dedicated `test-macos` job triggered on `schedule` and `workflow_dispatch`, keeping `ubuntu-latest` + `windows-latest` on every push and PR.
+
 ## [0.2.1] - 2026-12-24
 
 ### Added

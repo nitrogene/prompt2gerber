@@ -442,11 +442,14 @@ def _extract_emc_targets(
                 seen_esd.add(triple)
                 esd_inline.append(triple)
 
-    # Discrete RF ordered chains: transceiver IC -> RF switch/balun/pi-network -> RF connector (`if-007`).
+    # Discrete RF ordered chains: transceiver IC -> RF switch/balun/pi-network -> RF connector/antenna (`if-007`).
+    rf_end_refs = [
+        ref for ref in sorted(snapshot.components) if ref.upper().startswith(("J", "ANT", "AE"))
+    ]
     rf_chains: list[tuple[str, ...]] = []
     rf_conns = [
         ref
-        for ref in sorted(conn_refs)
+        for ref in rf_end_refs
         if any(tok in f"{ref} {snapshot.components[ref].footprint}".upper() for tok in _RF_CONN_TOKENS)
         or any(
             any(tok in n.upper() for tok in _RF_NET_TOKENS)
@@ -483,7 +486,7 @@ def _extract_emc_targets(
                     if len(path) >= 6:
                         continue
                     for nxt in sorted(rf_adj.get(cur, ())):
-                        if nxt in path or nxt in conn_refs:
+                        if nxt in path or nxt in rf_end_refs:
                             continue
                         n_comp = snapshot.components[nxt]
                         n_tag = f"{nxt} {n_comp.footprint}".upper()

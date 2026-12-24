@@ -13,9 +13,9 @@ All observed metrics, timings, and 3D renders below were recorded on:
 - **OS:** Microsoft Windows 10 Pro (`10.0.19045`)
 - **Toolchain:** `prompt2gerber 0.1.15`, `KiCad 10.0.8`, `FastRoute v0.2.0`
 
-## Difficulty Progression (Unified List, Levels 1–16)
+## Difficulty Progression (Unified List, Levels 1–19)
 
-All **16** examples (both already-run benchmarks and **Proposed** domain benchmarks) are unified below in ascending order of PCB engineering difficulty — from a 3-component 2-layer breakout to 6-layer USB 3.0 / BGA + RF stress tests. Examples marked **Verified** passed both ERC and DRC with 0 violations; **Observed** runs completed full pipeline execution and 3D inspection with documented findings; **Proposed** examples are ready-to-run specs not yet executed.
+All **19** examples (both already-run benchmarks and **Proposed** domain benchmarks) are unified below in ascending order of PCB engineering difficulty — from a 3-component 2-layer breakout to 6-layer USB 3.0 / BGA + RF stress tests, plus targeted **Proposed** regression specs. Examples marked **Verified** passed both ERC and DRC with 0 violations; **Observed** runs completed full pipeline execution and 3D inspection with documented findings; **Proposed** examples are ready-to-run specs not yet executed.
 
 | Rank | Example | Status | Layers | Nets / Board | Run Time (`Sch + PCB`) | Focus & Demonstrated Capabilities |
 | :---: | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -35,6 +35,9 @@ All **16** examples (both already-run benchmarks and **Proposed** domain benchma
 | 14 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer-observed) | Observed | 4 | 134 nets | `28.0 s + 1131.8 s` (`1014.6 s` route) | `100% routed`, `HPWL=3556 mm`, `esd_offline=0`, `STEP` OK (`2` `J_SD` DRC) |
 | 15 | [LogicAnalyzer16](#d5--logicanalyzer16-6-layer-fpga--usb-30--esp32-s3--oled-observed) | Observed | 6 | 143 nets | `64.3 s + 2452.2 s` (`2221.7 s` route) | `LFE5U-25F`, `FT601Q` USB 3.0, `ESP32-S3`, 16 inputs, OLED + `top_cutouts`, `STEP` (`9` DRC, `11` unrouted) |
 | 16 | [BgaRfBenchmark](#level-10--bgarfbenchmark-beyond-current-limits-bga--rf-6-layers-benchmark) | Benchmark (Observed) | 6 | 57 nets | `21.5 s + 1575.1 s` (`1495.5 s` route) | BGA `csfBGA285`, `jlcpcb-hdi`, `STEP` OK (`1` DRC short / `0` unrouted) |
+| 17 | [BleChipAnt](#d6--blechipant-4-layer-compact-24-ghz-chip-antenna-proposed) | Proposed | 4 | ~15 nets | *TBD (< 3 min target)* | Fast `if-006` keepout + `if-007` ordered RF chain (`IC → pi-network → chip ant`) |
+| 18 | [DoubleSidedNode](#d7--doublesidednode-4-layer-ultra-compact-double-sided-node-proposed) | Proposed | 4 | ~18 nets | *TBD (< 3 min target)* | `--double-sided` `B.Cu` passives, two-sided `polish_board_dfm()`, bottom 3D |
+| 19 | [MultiGroundIso](#d8--multigroundiso-4-layer-multi-domain-isolated-grounds-proposed) | Proposed | 4 | ~28 nets | *TBD* | `GND` / `GND_ISO` / `AGND` / `PE`, multi-`PWR_FLAG` `global_label`, split zones |
 
 ---
 
@@ -682,9 +685,89 @@ display position. Keep continuous GND reference planes adjacent to the USB 3.0, 
 
 ---
 
+## D6 — BleChipAnt: 4-Layer Compact 2.4 GHz Chip Antenna (**Proposed**)
+
+Fast, minimal RF regression board (< 3 min target) specifically designed to isolate and verify **`if-006`** (antenna copper/component keepout) and **`if-007`** (ordered inline RF chain `IC → pi-network → antenna`) without the 16-minute runtime of `LoRaRfDiscrete`.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init BleChipAnt --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design a compact 4-layer 2.4 GHz BLE beacon board (35 x 25 mm, no mounting holes) targeted for
+JLCPCB fabrication: an nRF52832 (or equivalent bare 2.4 GHz RF SoC) fed by a 32 MHz crystal
+and 3.3 V LDO from a 2-pin JST-PH battery header, a discrete 50 ohm pi-network matching stage
+(series inductor + two shunt capacitors) routed strictly inline to an edge-mounted 2.4 GHz
+ceramic chip antenna with an all-layer copper and component keepout zone beneath the antenna,
+plus SWD pads and bring-up test points.
+```
+
+**What this tests:**
+- `if-007` ordered RF chain detection & inline cohesion (`annealer.py`)
+- `if-006` all-layer antenna keepout enforcement (`annealer.py`, `stitcher.py`, `fanout.py`)
+- `power-001` pad-to-pad decoupling on a compact RF SoC
+
+---
+
+## D7 — DoubleSidedNode: 4-Layer Ultra-Compact Double-Sided Node (**Proposed**)
+
+Stress-tests **`--double-sided` (`allow_bottom_passives`)**, bottom-side placement/routing, two-sided `polish_board_dfm()` silkscreen cleanup, and bottom-side 3D inspection on a board too tight for single-sided assembly.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init DoubleSidedNode --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design an ultra-compact 4-layer double-sided USB-C sensor node (25 x 20 mm, no mounting holes)
+targeted for JLCPCB fabrication: an RP2040 or STM32G0/C0 MCU, a 3.3 V LDO, USB-C receptacle
+(with two separate 5.1 kOhm CC pull-downs), an SHT40 I2C sensor with pull-ups, a status LED,
+and SWD test pads. Allow bottom-side (`B.Cu`) placement for decoupling capacitors and passive
+components so the entire design fits cleanly with zero courtyard overlaps, and run
+`pcb build --double-sided` followed by 3D top/bottom review.
+```
+
+**What this tests:**
+- `dfm-005` / `power-003` double-sided passive placement on `B.Cu` directly beneath IC power pins
+- Two-sided `polish_board_dfm()` silkscreen collision avoidance (`F.SilkS` & `B.SilkS`)
+- `render_3d_views()` bottom-side inspection (`render_bottom.png`, `render_iso_back.png`)
+
+---
+
+## D8 — MultiGroundIso: 4-Layer Multi-Domain Isolated Grounds (**Proposed**)
+
+Exercises **multiple isolated ground domains** (`GND`, `AGND`, `GND_ISO`, `PE`) on a single board — verifying schematic `is_ground_net_name()` / `PWR_FLAG` + `global_label` emission beyond `IndustrialCtrl`'s single `GND_ISO` case, plus separation between analog, digital, and isolated copper regions.
+
+**Initialize workspace:**
+```bash
+prompt2gerber --init MultiGroundIso --agent antigravity --fab jlcpcb
+```
+
+**Agent prompt:**
+```text
+Design a 4-layer multi-domain isolated instrumentation interface (70 x 45 mm, M3 mounting holes
+in the corners) targeted for JLCPCB fabrication with clearly separated ground domains (`GND`
+digital, `AGND` analog, `GND_ISO` field-side isolated, and `PE` protective earth via a corner
+mounting hole/spark-gap pad): a 3.3 V digital side (MCU header + status LED), a precision analog
+front-end on `AGND` (single quad op-amp or MCP6004 with local decoupling and star tie option),
+and a galvanically isolated field port on `GND_ISO` (isolated DC-DC module or ADM2587E/digital
+isolator + terminal block + TVS protection). Include test points for every rail and ground
+domain (`TP_GND`, `TP_AGND`, `TP_GND_ISO`, `TP_PE`).
+```
+
+**What this tests:**
+- `is_ground_net_name()` + root `PWR_FLAG` + sub-sheet `global_label` emission for `GND`, `AGND`, `GND_ISO`, and `PE`
+- Multi-unit op-amp (`MCP6004`) schematic placement (`sch_layout.py`)
+- Separation rules and isolated copper domains between digital, analog, and field-side circuitry
+
+---
+
 ## Suggested Benchmark Reporting
 
-For every benchmark run (Levels 1–10 and Domain Benchmarks D1–D4), record at least:
+For every benchmark run (Levels 1–10 and Domain Benchmarks D1–D8), record at least:
 
 - Whether schematic generation completed (`sch build`).
 - KiCad ERC errors and warnings.

@@ -144,6 +144,46 @@ def _point_to_seg_dist(
     return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
 
 
+def _seg_to_seg_dist(
+    ax1: float,
+    ay1: float,
+    ax2: float,
+    ay2: float,
+    bx1: float,
+    by1: float,
+    bx2: float,
+    by2: float,
+) -> float:
+    """Return minimum Euclidean distance between two 2D line segments."""
+
+    def _cross(ux: float, uy: float, vx: float, vy: float) -> float:
+        return ux * vy - uy * vx
+
+    def _on_seg(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> bool:
+        return min(x1, x2) - 1e-9 <= px <= max(x1, x2) + 1e-9 and min(y1, y2) - 1e-9 <= py <= max(y1, y2) + 1e-9
+
+    d1 = _cross(bx2 - bx1, by2 - by1, ax1 - bx1, ay1 - by1)
+    d2 = _cross(bx2 - bx1, by2 - by1, ax2 - bx1, ay2 - by1)
+    d3 = _cross(ax2 - ax1, ay2 - ay1, bx1 - ax1, by1 - ay1)
+    d4 = _cross(ax2 - ax1, ay2 - ay1, bx2 - ax1, by2 - ay1)
+    if ((d1 > 0 and d2 < 0) or (d1 < 0 and d2 > 0)) and ((d3 > 0 and d4 < 0) or (d3 < 0 and d4 > 0)):
+        return 0.0
+    if abs(d1) <= 1e-9 and _on_seg(ax1, ay1, bx1, by1, bx2, by2):
+        return 0.0
+    if abs(d2) <= 1e-9 and _on_seg(ax2, ay2, bx1, by1, bx2, by2):
+        return 0.0
+    if abs(d3) <= 1e-9 and _on_seg(bx1, by1, ax1, ay1, ax2, ay2):
+        return 0.0
+    if abs(d4) <= 1e-9 and _on_seg(bx2, by2, ax1, ay1, ax2, ay2):
+        return 0.0
+    return min(
+        _point_to_seg_dist(ax1, ay1, bx1, by1, bx2, by2),
+        _point_to_seg_dist(ax2, ay2, bx1, by1, bx2, by2),
+        _point_to_seg_dist(bx1, by1, ax1, ay1, ax2, ay2),
+        _point_to_seg_dist(bx2, by2, ax1, ay1, ax2, ay2),
+    )
+
+
 def _collect_keepout_rects(
     snapshot: BoardGeometrySnapshot,
     constraints: BoardConstraints,
@@ -274,7 +314,14 @@ def compute_pre_fanout(
         return True
 
     def _stub_is_clear(
-        x1: float, y1: float, x2: float, y2: float, src_ref: str, src_pad_num: str
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        src_ref: str,
+        src_pad_num: str,
+        src_layer: int,
+        src_net: str,
     ) -> bool:
         half_w = stub_width_mm / 2.0
         for pref, pnum, px, py, pw, ph in pad_entries:
@@ -282,6 +329,18 @@ def compute_pre_fanout(
                 continue
             pad_r = max(pw, ph) / 2.0
             if _point_to_seg_dist(px, py, x1, y1, x2, y2) < (pad_r + half_w + clearance_mm):
+                return False
+        for evx, evy, evr in existing_vias:
+            if _point_to_seg_dist(evx, evy, x1, y1, x2, y2) < (evr + half_w + clearance_mm):
+                return False
+        for nx, ny, nr in npth_obstacles:
+            if _point_to_seg_dist(nx, ny, x1, y1, x2, y2) < (nr - via_radius + half_w):
+                return False
+        for estub in stubs:
+            if estub.layer != src_layer or estub.net_name == src_net:
+                continue
+            min_sep = estub.width_mm / 2.0 + half_w + clearance_mm
+            if _seg_to_seg_dist(x1, y1, x2, y2, estub.x1_mm, estub.y1_mm, estub.x2_mm, estub.y2_mm) < min_sep:
                 return False
         return True
 
@@ -367,7 +426,9 @@ def compute_pre_fanout(
                     vy = round(py + uy * dist, 4)
                     if not _via_is_clear(vx, vy, comp.designator, pad.number):
                         continue
-                    if not _stub_is_clear(px, py, vx, vy, comp.designator, pad.number):
+                    if not _stub_is_clear(
+                        px, py, vx, vy, comp.designator, pad.number, comp.layer, pad.net
+                    ):
                         continue
                     stubs.append(
                         FanoutStub(

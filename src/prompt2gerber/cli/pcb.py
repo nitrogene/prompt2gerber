@@ -150,7 +150,7 @@ def pcb_build(
         "decoupling_over_limit_count": len(dec_over),
         "max_decoupling_mm": max(
             (float(d.get("dist_mm", 0.0)) for d in dec_over),
-            default=float(emc_raw.get("max_decoupling_mm", 0.0) or 0.0),
+            default=float(emc_raw.get("max_decoupling_dist_mm", emc_raw.get("max_decoupling_mm", 0.0)) or 0.0),
         ),
         "max_decoupling_nh": max(
             (float(d.get("inductance_nh", 0.0)) for d in dec_over),

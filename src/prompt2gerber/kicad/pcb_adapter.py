@@ -866,7 +866,7 @@ edge_pad = pcbnew.FromMM(0.25)
 has_board_bb = board_bb.GetWidth() > 0 and board_bb.GetHeight() > 0
 placed_silk_boxes = []
 
-def _collides(ref_name, side_id, rx0, ry0, rx1, ry1):
+def _collides(ref_name, side_id, rx0, ry0, rx1, ry1, check_bodies=True):
     if has_board_bb:
         if (
             rx0 < board_bb.GetX() + edge_pad
@@ -880,11 +880,12 @@ def _collides(ref_name, side_id, rx0, ry0, rx1, ry1):
             continue
         if rx0 < ox1 and rx1 > ox0 and ry0 < oy1 and ry1 > oy0:
             return True
-    for o_ref, o_side, bx0, by0, bx1, by1 in body_boxes:
-        if o_ref == ref_name or o_side != side_id:
-            continue
-        if rx0 < bx1 and rx1 > bx0 and ry0 < by1 and ry1 > by0:
-            return True
+    if check_bodies:
+        for o_ref, o_side, bx0, by0, bx1, by1 in body_boxes:
+            if o_ref == ref_name or o_side != side_id:
+                continue
+            if rx0 < bx1 and rx1 > bx0 and ry0 < by1 and ry1 > by0:
+                return True
     for s_side, sx0, sy0, sx1, sy1 in placed_silk_boxes:
         if s_side != side_id:
             continue
@@ -918,29 +919,32 @@ for fp in board.GetFootprints():
     rh = max(rb.GetHeight() // 2, pcbnew.FromMM(0.4))
     ox = hw + rw + pcbnew.FromMM(0.4)
     oy = hh + rh + pcbnew.FromMM(0.4)
-    candidates = [
-        (pos.x, pos.y - oy),
-        (pos.x, pos.y + oy),
-        (pos.x - ox, pos.y),
-        (pos.x + ox, pos.y),
-        (pos.x, pos.y - int(oy * 1.6)),
-        (pos.x, pos.y + int(oy * 1.6)),
-        (pos.x - int(ox * 1.6), pos.y),
-        (pos.x + int(ox * 1.6), pos.y),
-        (pos.x + ox, pos.y - oy),
-        (pos.x - ox, pos.y - oy),
-        (pos.x + ox, pos.y + oy),
-        (pos.x - ox, pos.y + oy),
-    ]
+    candidates = []
+    for scale in (1.0, 1.6, 2.3, 3.2, 4.2):
+        sx = int(ox * scale)
+        sy = int(oy * scale)
+        candidates.extend([
+            (pos.x, pos.y - sy),
+            (pos.x, pos.y + sy),
+            (pos.x - sx, pos.y),
+            (pos.x + sx, pos.y),
+            (pos.x + sx, pos.y - sy),
+            (pos.x - sx, pos.y - sy),
+            (pos.x + sx, pos.y + sy),
+            (pos.x - sx, pos.y + sy),
+        ])
     moved_box = None
-    for cx, cy in candidates:
-        dx = cx - cur_pos.x
-        dy = cy - cur_pos.y
-        nx0, ny0, nx1, ny1 = rb.GetX() + dx, rb.GetY() + dy, rb.GetRight() + dx, rb.GetBottom() + dy
-        if not _collides(fp.GetReference(), side_id, nx0, ny0, nx1, ny1):
-            ref_field.SetPosition(pcbnew.VECTOR2I(cx, cy))
-            silkscreen_moved += 1
-            moved_box = (side_id, nx0, ny0, nx1, ny1)
+    for check_bodies in (True, False):
+        for cx, cy in candidates:
+            dx = cx - cur_pos.x
+            dy = cy - cur_pos.y
+            nx0, ny0, nx1, ny1 = rb.GetX() + dx, rb.GetY() + dy, rb.GetRight() + dx, rb.GetBottom() + dy
+            if not _collides(fp.GetReference(), side_id, nx0, ny0, nx1, ny1, check_bodies=check_bodies):
+                ref_field.SetPosition(pcbnew.VECTOR2I(cx, cy))
+                silkscreen_moved += 1
+                moved_box = (side_id, nx0, ny0, nx1, ny1)
+                break
+        if moved_box is not None:
             break
     placed_silk_boxes.append(moved_box or (side_id, rb.GetX(), rb.GetY(), rb.GetRight(), rb.GetBottom()))
 
@@ -1034,6 +1038,33 @@ print(json.dumps({"removed_vias": removed_vias, "fixed_thermals": fixed_thermals
 """
 
 
+def _sync_kicad_dru_edge_rule(dru_path: Path, edge_clearance_mm: float) -> None:
+    """Write or update the managed `Edge.Cuts` clearance rule in `<project>.kicad_dru`."""
+    begin_marker = "# BEGIN prompt2gerber_edge_clearance"
+    end_marker = "# END prompt2gerber_edge_clearance"
+    managed_block = (
+        f"{begin_marker}\n"
+        '(rule "prompt2gerber_board_edge_clearance"\n'
+        '  (condition "B.Layer == \'Edge.Cuts\'")\n'
+        f"  (constraint edge_clearance (min {edge_clearance_mm:.3f}mm))\n"
+        ")\n"
+        f"{end_marker}"
+    )
+    if dru_path.is_file():
+        existing = dru_path.read_text(encoding="utf-8", errors="replace")
+        if begin_marker in existing and end_marker in existing:
+            start_idx = existing.index(begin_marker)
+            end_idx = existing.index(end_marker) + len(end_marker)
+            updated = existing[:start_idx] + managed_block + existing[end_idx:]
+        else:
+            updated = existing.rstrip() + "\n\n" + managed_block + "\n"
+        if "(version 1)" not in updated:
+            updated = "(version 1)\n\n" + updated
+        dru_path.write_text(updated, encoding="utf-8")
+    else:
+        dru_path.write_text(f"(version 1)\n\n{managed_block}\n", encoding="utf-8")
+
+
 def sync_kicad_pro_design_rules(pro_path: Path, constraints: BoardConstraints) -> bool:
     """Sync fabricator and `net_classes.default` rules into `<project>.kicad_pro` for KiCad DRC."""
     if not pro_path.is_file():
@@ -1060,13 +1091,21 @@ def sync_kicad_pro_design_rules(pro_path: Path, constraints: BoardConstraints) -
         rules["min_via_diameter"] = profile.min_via_diameter_mm
         rules["min_via_annular_width"] = profile.min_annular_ring_mm
         rules["min_through_hole_diameter"] = profile.min_via_drill_mm
-        rules["min_copper_edge_clearance"] = edge_cl
         if profile.min_clearance_mm < 0.12:
             rules["min_hole_clearance"] = 0.12
             rules["min_hole_to_hole"] = 0.15
         else:
             rules["min_hole_clearance"] = 0.20
             rules["min_hole_to_hole"] = 0.20
+        # Keep strict board-outline clearance (`Edge.Cuts`) in `.kicad_dru` while letting
+        # internal connector NPTH locating pegs use the fabricator hole clearance.
+        npth_cl = float(rules["min_hole_clearance"])
+        if edge_cl > npth_cl:
+            rules["min_copper_edge_clearance"] = npth_cl
+            dru_path = pro_path.with_suffix(".kicad_dru")
+            _sync_kicad_dru_edge_rule(dru_path, edge_cl)
+        else:
+            rules["min_copper_edge_clearance"] = edge_cl
 
         net_classes = data.setdefault("net_settings", {}).setdefault("classes", [])
         if isinstance(net_classes, list):

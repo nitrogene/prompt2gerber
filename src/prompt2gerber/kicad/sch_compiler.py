@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries
-from prompt2gerber.kicad.sch_layout import write_hierarchical_schematic
+from prompt2gerber.kicad.sch_layout import is_ground_net_name, write_hierarchical_schematic
 from prompt2gerber.schemas import Netlist
 from prompt2gerber.schemas.component_db import ComponentDefinition, load_component_db
 
@@ -33,7 +33,7 @@ class ErcReport:
 
 def _configure_skidl_env(symbols_dir: Path, footprints_dir: Path) -> None:
     """Populate KiCad library env vars before importing `skidl`."""
-    for prefix in ("KICAD10", "KICAD9", "KICAD8", "KICAD"):
+    for prefix in ("KICAD10", "KICAD9", "KICAD8", "KICAD7", "KICAD6", "KICAD"):
         os.environ.setdefault(f"{prefix}_SYMBOL_DIR", str(symbols_dir))
         os.environ.setdefault(f"{prefix}_FOOTPRINT_DIR", str(footprints_dir))
 
@@ -316,18 +316,10 @@ def compile_netlist_to_schematic(
             part.ref = ref
             parts[ref] = part
 
-        def _is_ground_net_name(name: str) -> bool:
-            u = name.upper()
-            return (
-                u in {"GND", "GNDA", "GNDD", "AGND", "PGND", "DGND", "VSS"}
-                or u.startswith("GND_")
-                or u.endswith("_GND")
-            )
-
         power_net_names = (
             {"GND"}
             | set(netlist.power_rails.keys())
-            | {ns.name for ns in netlist.nets if _is_ground_net_name(ns.name)}
+            | {ns.name for ns in netlist.nets if is_ground_net_name(ns.name)}
         )
         skidl_nets: dict[str, Any] = {}
         for net_spec in netlist.nets:

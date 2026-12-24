@@ -341,7 +341,13 @@ def run_pipeline2(
         apply_placement(pcb_file, placement.placements)
         last_applied_attempt = attempt
 
-        placed_snapshot = snapshot_with_placement(snapshot, placement.placements)
+        # Refresh geometry after placement when footprint rule areas (`keepout_rects`) exist
+        # so pre-fanout avoids keepouts at their post-placement coordinates.
+        placed_snapshot = (
+            extract_board_geometry(pcb_file)
+            if snapshot.keepout_rects
+            else snapshot_with_placement(snapshot, placement.placements)
+        )
         fanout_plan = compute_pre_fanout(placed_snapshot, constraints)
         if fanout_plan.stubs or fanout_plan.vias or has_pre_fanout:
             apply_pre_fanout(
@@ -576,7 +582,9 @@ def run_pipeline2(
     smps_loops = emc_metrics.get("smps_loops", [])
     max_dec_mm = max(
         (float(d.get("dist_mm", 0.0)) for d in dec_over),
-        default=float(emc_metrics.get("max_decoupling_mm", 0.0) or 0.0),
+        default=float(
+            emc_metrics.get("max_decoupling_dist_mm", emc_metrics.get("max_decoupling_mm", 0.0)) or 0.0
+        ),
     )
     max_smps_nh = max((float(s.get("loop_inductance_nh", 0.0)) for s in smps_loops), default=0.0)
     if dec_over or esd_offline or smps_loops or max_dec_mm > 0.0:

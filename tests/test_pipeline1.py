@@ -354,3 +354,72 @@ def test_write_hierarchical_schematic_expands_multi_unit_symbols(tmp_path: Path)
     assert '(reference "U1")\n          (unit 1)' in sub_txt
     assert '(reference "U1")\n          (unit 2)' in sub_txt
     assert '(reference "U2")\n          (unit 3)' in sub_txt
+
+
+def test_is_ground_net_name_and_root_pwr_flag_for_isolated_grounds(tmp_path: Path) -> None:
+    """Isolated ground nets (`GND_ISO`, `GND2`) get `PWR_FLAG` on the root schematic sheet."""
+    from prompt2gerber.kicad.sch_layout import is_ground_net_name, write_hierarchical_schematic
+
+    assert is_ground_net_name("GND")
+    assert is_ground_net_name("GND_ISO")
+    assert is_ground_net_name("AGND")
+    assert is_ground_net_name("GND2")
+    assert not is_ground_net_name("GNDSIG")
+    assert not is_ground_net_name("VCC_3V3")
+
+    sym_dir = tmp_path / "symbols"
+    sym_dir.mkdir()
+    (sym_dir / "Device.kicad_sym").write_text(
+        '(kicad_symbol_lib\n'
+        '  (symbol "R"\n'
+        '    (symbol "R_1_1"\n'
+        '      (pin passive line (at 0 3.81 270) (length 1.27)\n'
+        '        (name "~" (effects (font (size 1.27 1.27))))\n'
+        '        (number "1" (effects (font (size 1.27 1.27))))\n'
+        '      )\n'
+        '      (pin passive line (at 0 -3.81 90) (length 1.27)\n'
+        '        (name "~" (effects (font (size 1.27 1.27))))\n'
+        '        (number "2" (effects (font (size 1.27 1.27))))\n'
+        '      )\n'
+        '    )\n'
+        '  )\n'
+        ')\n',
+        encoding="utf-8",
+    )
+    (sym_dir / "power.kicad_sym").write_text(
+        '(kicad_symbol_lib\n'
+        '  (symbol "PWR_FLAG"\n'
+        '    (symbol "PWR_FLAG_0_1"\n'
+        '      (pin power_out line (at 0 0 90) (length 0)\n'
+        '        (name "pwr" (effects (font (size 1.27 1.27))))\n'
+        '        (number "1" (effects (font (size 1.27 1.27))))\n'
+        '      )\n'
+        '    )\n'
+        '  )\n'
+        ')\n',
+        encoding="utf-8",
+    )
+
+    nl = Netlist.model_validate(
+        {
+            "project": "IsoGndDemo",
+            "version": "0.1.0",
+            "power_rails": {"VCC_3V3": {"nominal_v": 3.3, "type": "input"}},
+            "functional_blocks": {
+                "rs485": {"title": "RS485", "description": "Isolated", "components": ["R1"]},
+            },
+            "components": {
+                "R1": {"symbol": "Device:R", "footprint": "R_0603", "block": "rs485", "role": "resistor"},
+            },
+            "nets": [
+                {"name": "GND_ISO", "connections": [{"ref": "R1", "pin": "1"}]},
+                {"name": "GND2", "connections": [{"ref": "R1", "pin": "2"}]},
+            ],
+        }
+    )
+
+    root_sch = tmp_path / "IsoGndDemo.kicad_sch"
+    write_hierarchical_schematic(nl, root_sch, sym_dir)
+    root_txt = root_sch.read_text(encoding="utf-8")
+    assert '(global_label "GND_ISO"' in root_txt
+    assert '(global_label "GND2"' in root_txt

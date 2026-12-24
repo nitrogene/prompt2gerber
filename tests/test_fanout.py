@@ -301,3 +301,53 @@ def test_run_pipeline2_keeps_gnd_active_when_fanout_skips_pads(tmp_path: Path) -
         run_pipeline2(ws, place_iterations=100, route_passes=2)
 
     assert seen_ignore == [[]]
+
+
+def test_compute_pre_fanout_avoids_existing_vias_and_crossing_stubs() -> None:
+    """Fanout stubs must never cross existing vias or stubs from another plane net (BgaRfBenchmark)."""
+    from prompt2gerber.engines.fanout import _point_to_seg_dist, _seg_to_seg_dist
+
+    pads = [
+        PadGeometry("P5", "GND", 19.95, 23.97, -0.05, 0.0, 0.22, 0.22),
+        PadGeometry("N5", "VCC_3V3", 19.95, 24.47, -0.05, 0.5, 0.22, 0.22),
+        PadGeometry("P6", "GND", 19.45, 23.97, -0.55, 0.0, 0.22, 0.22),
+    ]
+    # Place an existing VCC_3V3 via directly east of P5 along the old colliding stub path.
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-24T00:00:00Z",
+        components_count=1,
+        pads_count=3,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 40.0},
+        components={
+            "U_FPGA": ComponentGeometry(
+                "U_FPGA", "U_FPGA", "BGA", 17.7, 26.22, 180.0, 1, False, pads=pads
+            ),
+        },
+        nets={},
+        routed_vias=[(20.4242, 23.9958, 0.35, "VCC_3V3")],
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "BgaStubClear",
+            "version": "0.1.0",
+            "fabricator_profile": "jlcpcb-hdi",
+            "board": {"width_mm": 40.0, "height_mm": 40.0, "layers": 4},
+            "plane_nets": ["GND", "VCC_3V3"],
+        }
+    )
+
+    plan = compute_pre_fanout(snapshot, constraints)
+    for stub in plan.stubs:
+        # Stub must stay clear of the pre-existing VCC_3V3 via.
+        d_via = _point_to_seg_dist(20.4242, 23.9958, stub.x1_mm, stub.y1_mm, stub.x2_mm, stub.y2_mm)
+        assert d_via >= (0.35 / 2.0 + stub.width_mm / 2.0 + 0.09 - 1e-4)
+    # No two stubs from different nets may cross or violate clearance.
+    for i, sa in enumerate(plan.stubs):
+        for sb in plan.stubs[i + 1 :]:
+            if sa.net_name == sb.net_name:
+                continue
+            d_seg = _seg_to_seg_dist(
+                sa.x1_mm, sa.y1_mm, sa.x2_mm, sa.y2_mm, sb.x1_mm, sb.y1_mm, sb.x2_mm, sb.y2_mm
+            )
+            assert d_seg >= (sa.width_mm / 2.0 + sb.width_mm / 2.0 + 0.09 - 1e-4)

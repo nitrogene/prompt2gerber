@@ -58,6 +58,17 @@ _CENTER_ROLES = {
 }
 
 
+def is_ground_net_name(name: str) -> bool:
+    """Return True for primary or isolated ground net names (e.g. `GND`, `GND_ISO`, `AGND`, `GND2`)."""
+    u = name.upper()
+    return (
+        u in {"GND", "GNDA", "GNDD", "AGND", "PGND", "DGND", "VSS"}
+        or u.startswith("GND_")
+        or u.endswith("_GND")
+        or bool(re.fullmatch(r"GND\d+", u))
+    )
+
+
 def _snap(val: float) -> float:
     """Snap coordinate (mm) to KiCad's 2.54 mm schematic grid."""
     return round(round(val / _GRID_MM) * _GRID_MM, 4)
@@ -354,7 +365,11 @@ def write_hierarchical_schematic(
         block_groups.setdefault(blk_id, []).append(ref)
     block_groups = {k: v for k, v in block_groups.items() if v}
 
-    power_net_names = {"GND"} | set(netlist.power_rails.keys())
+    power_net_names = (
+        {"GND"}
+        | set(netlist.power_rails.keys())
+        | {ns.name for ns in netlist.nets if is_ground_net_name(ns.name)}
+    )
     inter_block_signals = {
         n for n, blks in net_blocks.items() if n not in power_net_names and len(blks) >= 2
     }
@@ -582,6 +597,16 @@ def write_hierarchical_schematic(
                             sub_wires.append(_wire_expr(px, py, drop_x, py))
                         v_drops.setdefault((round(drop_x, 2), round(ry, 2)), []).append(round(py, 2))
                         bus_max_x[net_name].append(drop_x)
+                    elif net_name in power_net_names:
+                        if round(_ang) % 180 == 90:
+                            lbl_ang = 90 if round(_ang) % 360 == 270 else 270
+                            sub_labels.append(_global_label_expr(net_name, "passive", px, py, lbl_ang, 1.0, "left"))
+                        else:
+                            stub_x = round(px + stub_dir * 2.54, 2)
+                            sub_wires.append(_wire_expr(px, py, stub_x, py))
+                            lbl_ang = 180 if stub_dir < 0 else 0
+                            just = "right" if stub_dir < 0 else "left"
+                            sub_labels.append(_global_label_expr(net_name, "passive", stub_x, py, lbl_ang, 1.0, just))
                     elif net_name in inter_block_signals:
                         if round(_ang) % 180 == 90:
                             lbl_ang = 90 if round(_ang) % 360 == 270 else 270
