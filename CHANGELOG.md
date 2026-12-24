@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-24
+
+### Added
+- **Dedicated Placer Modules (`src/prompt2gerber/engines/placer/`):** Split `annealer.py` into focused modules: `emc_targets.py` (EMC target extraction & penalty functions) and `post_passes.py` (deterministic `_snap_decoupling_caps()` post-annealing pass), keeping backwards-compatible re-exports in `annealer.py`.
+- **HF vs. Bulk Decoupling Thresholds & Shared-Rail Pairing (`power-001`):** Added `max_bulk_cap_dist_mm: 10.0` to `data/knowledge/rules/design-rules.json` and `data/knowledge/power/README.md`, shared `is_bulk_capacitor()` helper in `emc_physics.py`, `component_values` wiring from `pipeline2.py`, and round-robin per-IC decoupling pairing (HF-first) on shared rails without `near` hints in `emc_targets.py`.
+- **Post-Routing EMC Diagnostics & Filtering (`emc_physics.py`, `pipeline2.py`):** Added `component_near` support, `euclid_dist_mm`/`detour_ratio`/`cap_type`/`limit_mm` reporting in `decoupling_over_limit`, and shared `is_non_decoupling_cap_ref()` / `is_decoupling_ic_candidate()` filters (excluding `D*`, `Q*`, `J*`, `SW*`, `K*`, `TP*`, `Y*`, `ESD`, `TVS` and RC/reset/enable/soft-start/oscillator caps).
+- **Direct Decoupling & Adjacent GND Pre-Fanout Stubs (`fanout.py`):** Added direct short `C_pad <-> IC_pad` stubs (widened up to `5.0 mm` when clear) to prevent FastRoute detours, and direct short bridges (`<= 1.2 mm`) between adjacent same-net SMD `GND`/plane pads on the same component.
+- **Proactive Conflict, Escape & Satellite Safeguards (`annealer.py`, `emc_targets.py`, `pipeline2.py`, `migration_audit.py`):**
+  - Anchored copper-pad clearance check against `Edge.Cuts` in `find_fixed_constraint_conflicts()` (`dfm-001`), catching `edge_flush` tabs touching/crossing the board edge (`< 0.05 mm`).
+  - Large-IC (`>= 32` pads) edge escape margin (`bga-004`, `escape_edge_margin_mm: 1.2`) in `_compute_box_and_oob()`.
+  - Automatic `rigid_groups` (`max_span = 5.0 mm`) for 2-pin satellite passives (`R_PROGN`, `R_FT_RREF`, `C_TX_P/N`, etc.) connected via a 2-pin non-plane net to a single IC (`>= 16` pads).
+  - Adaptive `route_passes` (`>= 24` on complex boards) and near-complete (`1–2` unrouted, `0` violations) global `routing_margin` widening in `pipeline2.py`.
+  - Agent template guidance (`agent_instructions.md.tmpl`) and `migration_audit.py` info check (`satellite_passives_missing_near`).
+
+### Fixed
+- **Asymmetric `B.Cu` Courtyard Mirroring (`annealer.py`):** `_component_box_offsets()` now accepts `layer` and mirrors local `Y` (`by0, by1 = -by1, -by0`) when a footprint is flipped between `F.Cu` and `B.Cu`, eliminating the `LoRaNode` `J_PROTO` ↔ `U1` short (`FAIL 6/0 → PASS 0/0`).
+- **Tests (`test_fabricators.py`):** Updated `test_sync_kicad_pro_design_rules` to assert the managed `.kicad_dru` edge rule and calibrated `.kicad_pro` `min_copper_edge_clearance`.
+
+### Verification
+- Full unit suite: **160 passed** (`ruff` + `mypy` clean).
+- 19-board benchmark suite (`sandbox-agent/`): **16/19 PASS (`0` DRC violations, `0` unconnected)** — including `BgaRfBenchmark`, `LoRaNode` (`1.90 mm`), `OpenHVAC` (`193.6 s`), `RP2040Board` (`max_decoupling 35.35 → 10.76 mm`), `MotorDriver` (`52.91 → 18.31 mm`), `IndustrialEth` (`50.47 → 25.94 mm`), `BleChipAnt`, `DoubleSidedNode`, `MultiGroundIso`. Remaining 3: `Retro6502-HDMI` (caught in 13 s by `dfm-001` on `J_SD` pad `SH`), `LoRaRfDiscrete` (`0/1` `RF_RFO_RAW`), `LogicAnalyzer16` (`0/17`).
+
 ## [0.2.2] - 2026-12-24
 
 ### Added

@@ -767,3 +767,288 @@ def test_annealer_pad_to_pad_decoupling_and_simple_board_zero_rf() -> None:
     c_close, _, _, _ = _evaluate({"U1": (20.0, 15.0, 0.0), "C1": (27.0, 15.0, 0.0)}, snap, constraints, None, emc_targets=targets)
     c_far, _, _, _ = _evaluate({"U1": (20.0, 15.0, 0.0), "C1": (28.0, 15.0, 0.0)}, snap, constraints, None, emc_targets=targets)
     assert c_far > c_close
+
+
+def test_emc_metrics_filters_false_positives_and_honors_component_near() -> None:
+    """`compute_post_routing_emc_metrics` excludes non-IC targets/non-dec caps, honors `near`, and reports `euclid_dist_mm`."""
+    from prompt2gerber.engines.placer.emc_physics import compute_post_routing_emc_metrics
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    def _pads(n: int) -> list[PadGeometry]:
+        return [PadGeometry(str(i + 1), "", float(i), 0.0, float(i), 0.0, 0.5, 0.5) for i in range(n)]
+
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-24T00:00:00Z",
+        components_count=6,
+        pads_count=20,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 60.0, "height_mm": 40.0},
+        components={
+            "U_MCU": ComponentGeometry("U_MCU", "MCU", "QFN", 10.0, 20.0, 0.0, 1, False, pads=_pads(4)),
+            "U_TARGET": ComponentGeometry("U_TARGET", "IC", "SOIC", 22.0, 20.0, 0.0, 1, False, pads=_pads(4)),
+            "Q4": ComponentGeometry("Q4", "MOSFET", "SO8", 11.0, 20.0, 0.0, 1, False, pads=_pads(4)),
+            "U_ESD": ComponentGeometry("U_ESD", "USBLC6", "SOT23", 12.0, 20.0, 0.0, 1, False, pads=_pads(4)),
+            "C_RST": ComponentGeometry("C_RST", "100nF", "0402", 40.0, 20.0, 0.0, 1, False, pads=_pads(2)),
+            "C_DEC": ComponentGeometry("C_DEC", "100nF", "0402", 14.0, 20.0, 0.0, 1, False, pads=_pads(2)),
+        },
+        nets={
+            "VCC_3V3": [
+                ("U_MCU", "1"),
+                ("U_TARGET", "1"),
+                ("Q4", "1"),
+                ("U_ESD", "1"),
+                ("C_RST", "1"),
+                ("C_DEC", "1"),
+            ],
+            "GND": [("C_RST", "2"), ("C_DEC", "2")],
+        },
+    )
+    constraints = BoardConstraints.model_validate(
+        {"project": "FilterEmc", "board": {"width_mm": 60.0, "height_mm": 40.0, "layers": 2}, "plane_nets": ["GND"]}
+    )
+    metrics = compute_post_routing_emc_metrics(
+        snap, constraints, component_near={"C_DEC": ["U_TARGET"]}
+    )
+    # C_RST is excluded, Q4 and U_ESD are excluded, and C_DEC honors `near=["U_TARGET"]`.
+    assert metrics["decoupling_pairs_count"] == 1
+    assert metrics["worst_decoupling_pair"] == "C_DEC->U_TARGET"
+    assert len(metrics["decoupling_over_limit"]) == 1
+    over = metrics["decoupling_over_limit"][0]
+    assert over["euclid_dist_mm"] == pytest.approx(8.0)
+    assert over["detour_ratio"] == pytest.approx(1.0)
+
+
+def test_snap_decoupling_caps_moves_far_cap_closer() -> None:
+    """`_snap_decoupling_caps` moves a far unanchored decoupling cap within `<= 3.0 mm` without overlap."""
+    from prompt2gerber.engines.placer.annealer import (
+        _extract_emc_targets,
+        _snap_decoupling_caps,
+    )
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    u1_pads = [
+        PadGeometry("1", "VCC_3V3", 10.0, 15.0, 2.0, 0.0, 0.5, 0.5),
+        PadGeometry("2", "GND", 10.0, 15.0, -2.0, 0.0, 0.5, 0.5),
+        PadGeometry("3", "SIG_A", 10.0, 15.0, 0.0, 2.0, 0.5, 0.5),
+        PadGeometry("4", "SIG_B", 10.0, 15.0, 0.0, -2.0, 0.5, 0.5),
+    ]
+    c1_pads = [
+        PadGeometry("1", "VCC_3V3", 30.0, 15.0, -0.5, 0.0, 0.5, 0.5),
+        PadGeometry("2", "GND", 30.0, 15.0, 0.5, 0.0, 0.5, 0.5),
+    ]
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-24T00:00:00Z",
+        components_count=2,
+        pads_count=6,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "U1": ComponentGeometry("U1", "MCU", "QFN", 10.0, 15.0, 0.0, 1, True, pads=u1_pads),
+            "C1": ComponentGeometry("C1", "100nF", "0402", 30.0, 15.0, 0.0, 1, False, pads=c1_pads),
+        },
+        nets={
+            "VCC_3V3": [("U1", "1"), ("C1", "1")],
+            "GND": [("U1", "2"), ("C1", "2")],
+        },
+    )
+    constraints = BoardConstraints.model_validate(
+        {"project": "SnapCap", "board": {"width_mm": 40.0, "height_mm": 30.0, "layers": 2}, "plane_nets": ["GND"]}
+    )
+    targets = _extract_emc_targets(snap, constraints)
+    state = {"U1": (10.0, 15.0, 0.0), "C1": (30.0, 15.0, 0.0)}
+    layers = {"U1": 1, "C1": 1}
+    moved = _snap_decoupling_caps(
+        state,
+        layers,
+        movable_set={"C1"},
+        snapshot=snap,
+        constraints=constraints,
+        manifest=None,
+        routing_margin_mm=0.0,
+        extents_cache={},
+        emc_targets=targets,
+    )
+    assert moved == 1
+    assert abs(state["C1"][0] - 10.0) < 10.0
+
+
+def test_bulk_vs_hf_capacitor_thresholds() -> None:
+    """`power-001`: bulk capacitors (>= 10 uF / BULK / Elec) get 10.0 mm limit while HF caps get 3.0 mm."""
+    from prompt2gerber.engines.placer.emc_physics import (
+        compute_post_routing_emc_metrics,
+        is_bulk_capacitor,
+    )
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    assert is_bulk_capacitor("C_24V_BULK", "C_0805", "100nF") is True
+    assert is_bulk_capacitor("C1", "CP_Elec_6.3x5.4", "100uF") is True
+    assert is_bulk_capacitor("C2", "C_0805", "47uF_50V") is True
+    assert is_bulk_capacitor("C3", "C_0402", "100nF") is False
+
+    def _pads(n: int) -> list[PadGeometry]:
+        return [PadGeometry(str(i + 1), "", float(i), 0.0, float(i), 0.0, 0.5, 0.5) for i in range(n)]
+
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-24T00:00:00Z",
+        components_count=3,
+        pads_count=8,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 50.0, "height_mm": 30.0},
+        components={
+            "U1": ComponentGeometry("U1", "MCU", "QFN", 10.0, 15.0, 0.0, 1, False, pads=_pads(4)),
+            "C_HF": ComponentGeometry("C_HF", "100nF", "0402", 16.0, 15.0, 0.0, 1, False, pads=_pads(2)),
+            "C_BULK": ComponentGeometry("C_BULK", "47uF", "C_1206", 16.0, 15.0, 0.0, 1, False, pads=_pads(2)),
+        },
+        nets={
+            "VCC_3V3": [("U1", "1"), ("C_HF", "1"), ("C_BULK", "1")],
+            "GND": [("C_HF", "2"), ("C_BULK", "2")],
+        },
+    )
+    constraints = BoardConstraints.model_validate(
+        {"project": "BulkVsHf", "board": {"width_mm": 50.0, "height_mm": 30.0, "layers": 2}, "plane_nets": ["GND"]}
+    )
+    metrics = compute_post_routing_emc_metrics(snap, constraints)
+    # At 6.0 mm: C_HF (> 3.0 mm) is over-limit, while C_BULK (<= 10.0 mm) passes.
+    assert [d["pair"] for d in metrics["decoupling_over_limit"]] == ["C_HF->U1"]
+    assert metrics["decoupling_over_limit"][0]["cap_type"] == "hf"
+    assert metrics["decoupling_over_limit"][0]["limit_mm"] == pytest.approx(3.0)
+
+
+def test_shared_rail_dedicated_per_ic_pairing() -> None:
+    """Unhinted decoupling caps on a shared rail are assigned round-robin across ICs (HF first)."""
+    from prompt2gerber.engines.placer.emc_targets import _extract_emc_targets
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    def _pads(n: int) -> list[PadGeometry]:
+        return [PadGeometry(str(i + 1), "", float(i), 0.0, float(i), 0.0, 0.5, 0.5) for i in range(n)]
+
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-24T00:00:00Z",
+        components_count=4,
+        pads_count=12,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 50.0, "height_mm": 30.0},
+        components={
+            "U1": ComponentGeometry("U1", "MCU", "QFN", 10.0, 15.0, 0.0, 1, False, pads=_pads(4)),
+            "U2": ComponentGeometry("U2", "CAN", "SOIC", 40.0, 15.0, 0.0, 1, False, pads=_pads(4)),
+            "C1": ComponentGeometry("C1", "100nF", "0402", 20.0, 15.0, 0.0, 1, False, pads=_pads(2)),
+            "C2": ComponentGeometry("C2", "100nF", "0402", 30.0, 15.0, 0.0, 1, False, pads=_pads(2)),
+        },
+        nets={
+            "VCC_3V3": [("U1", "1"), ("U2", "1"), ("C1", "1"), ("C2", "1")],
+            "GND": [("C1", "2"), ("C2", "2")],
+        },
+    )
+    constraints = BoardConstraints.model_validate(
+        {"project": "SharedRail", "board": {"width_mm": 50.0, "height_mm": 30.0, "layers": 2}, "plane_nets": ["GND"]}
+    )
+    targets = _extract_emc_targets(snap, constraints)
+    pair_map = {c: ics for c, ics in targets.decoupling_groups}
+    assert pair_map["C1"] == ["U1"]
+    assert pair_map["C2"] == ["U2"]
+
+
+def test_satellite_passive_grouping_and_anchored_pad_edge_check() -> None:
+    """Auto-group 2-pin satellite passives near large ICs and flag anchored pads touching Edge.Cuts."""
+    from prompt2gerber.engines.placer.annealer import (
+        _compute_box_and_oob,
+        find_fixed_constraint_conflicts,
+    )
+    from prompt2gerber.engines.placer.emc_targets import _extract_emc_targets
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    fpga_pads = [
+        PadGeometry(str(i + 1), "FPGA_PROGRAMN" if i == 0 else f"S{i}", 20.0, 20.0, 0.0, 0.0, 0.4, 0.4)
+        for i in range(32)
+    ]
+    r_pads = [
+        PadGeometry("1", "VCC_3V3", 30.0, 20.0, -0.5, 0.0, 0.5, 0.5),
+        PadGeometry("2", "FPGA_PROGRAMN", 30.0, 20.0, 0.5, 0.0, 0.5, 0.5),
+    ]
+    j_pads = [
+        PadGeometry("SH", "GND", 50.0, 0.2, 0.0, -0.2, 1.0, 0.5),
+    ]
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-24T00:00:00Z",
+        components_count=3,
+        pads_count=35,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 60.0, "height_mm": 40.0},
+        components={
+            "U_FPGA": ComponentGeometry("U_FPGA", "FPGA", "BGA", 20.0, 20.0, 0.0, 1, False, pads=fpga_pads, courtyard_w_mm=4.0, courtyard_h_mm=4.0),
+            "R_PROGN": ComponentGeometry("R_PROGN", "10k", "0402", 30.0, 20.0, 0.0, 1, False, pads=r_pads),
+            "J_SD": ComponentGeometry("J_SD", "SD", "SD", 50.0, 0.4, 0.0, 1, True, pads=j_pads, courtyard_w_mm=2.0, courtyard_h_mm=1.0),
+        },
+        nets={"FPGA_PROGRAMN": [("U_FPGA", "1"), ("R_PROGN", "2")], "GND": [("J_SD", "SH")]},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "SatEdge",
+            "board": {"width_mm": 60.0, "height_mm": 40.0, "layers": 4, "edge_clearance_mm": 0.5},
+            "plane_nets": ["GND"],
+            "anchors": {"J_SD": {"x_mm": 50.0, "y_mm": 0.4, "rot_deg": 0.0, "edge_flush": "top"}},
+        }
+    )
+    targets = _extract_emc_targets(snap, constraints)
+    assert any(set(members) == {"U_FPGA", "R_PROGN"} for members, _ in targets.rigid_groups)
+
+    # Large unanchored IC placed only 1.0 mm from the left edge triggers escape-margin OOB.
+    _, is_oob, pen = _compute_box_and_oob(
+        "U_FPGA", 3.0, 20.0, 0.0, snap.components["U_FPGA"], None, 0.0, None, 60.0, 40.0, 0.5, None, False
+    )
+    assert is_oob == 1 and pen > 0.0
+
+    # Anchored J_SD shield tab crossing/touching Edge.Cuts is flagged before routing.
+    conflicts = find_fixed_constraint_conflicts(snap, constraints)
+    assert any("J_SD" in c and "edge clearance" in c for c in conflicts)
+
+
+def test_b_cu_flip_mirrors_asymmetric_courtyard() -> None:
+    """`_component_box_offsets` mirrors local Y when a component is flipped from F.Cu (1) to B.Cu (2)."""
+    from prompt2gerber.engines.placer.annealer import _component_box_offsets
+    from prompt2gerber.engines.placer.geometry import ComponentGeometry
+
+    comp = ComponentGeometry(
+        "J_PROTO",
+        "HDR",
+        "PinHeader_2x04",
+        10.0,
+        10.0,
+        0.0,
+        layer=1,
+        locked=False,
+        pads=[],
+        courtyard_w_mm=6.0,
+        courtyard_h_mm=11.0,
+        courtyard_bounds_mm=(-1.8, -9.4, 4.3, 1.8),
+    )
+    box_top = _component_box_offsets(comp, 270.0, layer=1)
+    box_bot = _component_box_offsets(comp, 270.0, layer=2)
+    # On F.Cu at 270 deg, the asymmetric extent points +X; flipped to B.Cu, it mirrors to -X.
+    assert box_top[2] == pytest.approx(9.4)
+    assert box_bot[0] == pytest.approx(-9.4)

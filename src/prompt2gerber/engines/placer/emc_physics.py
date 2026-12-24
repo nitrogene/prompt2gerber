@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import heapq
 import math
-from collections.abc import Sequence
+import re
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from prompt2gerber.kb import get_rule_thresholds
@@ -16,7 +17,10 @@ if TYPE_CHECKING:
     from prompt2gerber.engines.placer.geometry import BoardGeometrySnapshot
     from prompt2gerber.schemas import BoardConstraints
 
-_POWER_001 = get_rule_thresholds("power-001", {"max_trace_to_cap_mm": 3.0})
+_POWER_001 = get_rule_thresholds(
+    "power-001",
+    {"max_trace_to_cap_mm": 3.0, "max_bulk_cap_dist_mm": 10.0},
+)
 
 _POWER_003 = get_rule_thresholds(
     "power-003",
@@ -246,9 +250,52 @@ def _routed_path_length_mm(
     return None
 
 
+_NON_DEC_CAP_RE = re.compile(
+    r"(RST|RESET|_EN\b|_EN_|_SS\b|_SS_|SOFT|COMP|BOOT|XTAL|OSC|^C_X\d|^C_Y\d|FILT|DELAY|^C_CT)",
+    re.IGNORECASE,
+)
+_NON_IC_TARGET_RE = re.compile(
+    r"(^(?:D|Q|J|SW|K|TP|Y)(?:\d|_|$)|ESD|TVS)",
+    re.IGNORECASE,
+)
+_BULK_FP_TOKENS = ("CP_", "ELEC", "TANTALUM", "1210", "2220", "2917", "D6.3", "D8.", "D10.")
+_CAP_UF_RE = re.compile(r"(?<![0-9.])(\d+(?:\.\d+)?)\s*[uµ]F(?![A-Za-z])", re.IGNORECASE)
+
+
+def is_bulk_capacitor(ref: str, footprint: str, value: str = "") -> bool:
+    """Return True for bulk reservoir capacitors (>= 10 uF, BULK ref, or large elec/tantalum)."""
+    if "BULK" in ref.upper():
+        return True
+    fp_up = footprint.upper()
+    if any(tok in fp_up for tok in _BULK_FP_TOKENS):
+        return True
+    for text in (value, ref):
+        m = _CAP_UF_RE.search(text)
+        if m and float(m.group(1)) >= 10.0:
+            return True
+    return False
+
+
+def is_non_decoupling_cap_ref(ref: str) -> bool:
+    """Return True for RC/reset/enable/soft-start/compensation/oscillator capacitors."""
+    return bool(_NON_DEC_CAP_RE.search(ref))
+
+
+def is_decoupling_ic_candidate(ref: str, footprint: str, pad_count: int) -> bool:
+    """Return True if a component is a plausible IC target for decoupling capacitors."""
+    if pad_count < 4:
+        return False
+    tag = f"{ref} {footprint}".upper()
+    if _NON_IC_TARGET_RE.search(ref):
+        return False
+    return not any(tok in tag for tok in ("ESD", "TVS"))
+
+
 def compute_post_routing_emc_metrics(
     snapshot: BoardGeometrySnapshot,
     constraints: BoardConstraints,
+    component_near: Mapping[str, list[str]] | None = None,
+    component_values: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Compute post-routing EMC metrology (decoupling ESL, ESD in-line, SMPS loops)."""
     comp_nets: dict[str, set[str]] = {}
@@ -258,10 +305,11 @@ def compute_post_routing_emc_metrics(
 
     plane_set = {n.upper() for n in constraints.plane_nets} or {"GND"}
     max_cap_dist = float(_POWER_001.get("max_trace_to_cap_mm", 3.0))
+    max_bulk_dist = float(_POWER_001.get("max_bulk_cap_dist_mm", 10.0))
     ic_refs = [
         ref
         for ref, comp in snapshot.components.items()
-        if len(comp.pads) >= 4 and not ref.upper().startswith(("J", "SW", "K", "TP"))
+        if is_decoupling_ic_candidate(ref, comp.footprint, len(comp.pads))
     ]
 
     # 1. Decoupling capacitor effective inductance (routed polyline if present, else Euclidean)
@@ -275,16 +323,21 @@ def compute_post_routing_emc_metrics(
     for ref, comp in sorted(snapshot.components.items()):
         if not ref.upper().startswith("C") or len(comp.pads) != 2:
             continue
+        if is_non_decoupling_cap_ref(ref):
+            continue
         nets = comp_nets.get(ref, set())
         has_gnd = any(n.upper() in plane_set or n.upper() == "GND" for n in nets)
         rail_nets = [n for n in nets if n.upper() not in plane_set and n.upper() != "GND"]
         if not has_gnd or len(rail_nets) != 1:
             continue
         rail = rail_nets[0]
-        target_ics = [
+        explicit_near = [
             ic
-            for ic in ic_refs
-            if ic != ref and not ic.upper().startswith("J") and rail in comp_nets.get(ic, set())
+            for ic in (component_near or {}).get(ref, [])
+            if ic != ref and ic in snapshot.components and ic in ic_refs
+        ]
+        target_ics = explicit_near or [
+            ic for ic in ic_refs if ic != ref and rail in comp_nets.get(ic, set())
         ]
         if not target_ics:
             continue
@@ -307,13 +360,14 @@ def compute_post_routing_emc_metrics(
             if u_pads
             else (u_comp.x_mm, u_comp.y_mm)
         )
+        euclid_mm = round(math.hypot(c_pt[0] - u_pt[0], c_pt[1] - u_pt[1]), 2)
 
         routed = _routed_path_length_mm(snapshot.routed_tracks, rail, c_pt, u_pt)
         if routed is not None:
             dist_mm, _ = routed
             routed_measurements += 1
         else:
-            dist_mm = round(math.hypot(c_pt[0] - u_pt[0], c_pt[1] - u_pt[1]), 2)
+            dist_mm = euclid_mm
 
         nearby_vias = sum(
             1
@@ -328,8 +382,22 @@ def compute_post_routing_emc_metrics(
             max_decoupling_nh = l_nh
             max_decoupling_dist_mm = dist_mm
             worst_pair = pair_name
-        if dist_mm > max_cap_dist:
-            over_limit.append({"pair": pair_name, "dist_mm": dist_mm, "inductance_nh": l_nh})
+        comp_val = (component_values or {}).get(ref, comp.primitive_id)
+        is_bulk = is_bulk_capacitor(ref, comp.footprint, comp_val)
+        cap_limit_mm = max_bulk_dist if is_bulk else max_cap_dist
+        if dist_mm > cap_limit_mm:
+            detour_ratio = round(dist_mm / euclid_mm, 2) if euclid_mm > 0.05 else 1.0
+            over_limit.append(
+                {
+                    "pair": pair_name,
+                    "cap_type": "bulk" if is_bulk else "hf",
+                    "limit_mm": cap_limit_mm,
+                    "dist_mm": dist_mm,
+                    "euclid_dist_mm": euclid_mm,
+                    "detour_ratio": detour_ratio,
+                    "inductance_nh": l_nh,
+                }
+            )
 
     # 2. In-line ESD / TVS protection topology
     esd_inline: list[dict[str, Any]] = []

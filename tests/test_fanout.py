@@ -351,3 +351,89 @@ def test_compute_pre_fanout_avoids_existing_vias_and_crossing_stubs() -> None:
                 sa.x1_mm, sa.y1_mm, sa.x2_mm, sa.y2_mm, sb.x1_mm, sb.y1_mm, sb.x2_mm, sb.y2_mm
             )
             assert d_seg >= (sa.width_mm / 2.0 + sb.width_mm / 2.0 + 0.09 - 1e-4)
+
+
+def test_compute_pre_fanout_adds_direct_decoupling_stub() -> None:
+    """`compute_pre_fanout` adds a direct short stub from a nearby decoupling cap pad to its IC rail pad."""
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-24T00:00:00Z",
+        components_count=2,
+        pads_count=6,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 30.0, "height_mm": 30.0},
+        components={
+            "U1": ComponentGeometry(
+                "U1", "U1", "QFN", 10.0, 15.0, 0.0, 1, False,
+                pads=[
+                    PadGeometry("1", "VCC_3V3", 12.0, 15.0, 2.0, 0.0, 0.4, 0.4),
+                    PadGeometry("2", "GND", 8.0, 15.0, -2.0, 0.0, 0.4, 0.4),
+                    PadGeometry("3", "SIG_A", 10.0, 17.0, 0.0, 2.0, 0.4, 0.4),
+                    PadGeometry("4", "SIG_B", 10.0, 13.0, 0.0, -2.0, 0.4, 0.4),
+                ],
+            ),
+            "C1": ComponentGeometry(
+                "C1", "100nF", "0402", 14.2, 15.0, 0.0, 1, False,
+                pads=[
+                    PadGeometry("1", "VCC_3V3", 13.7, 15.0, -0.5, 0.0, 0.5, 0.5),
+                    PadGeometry("2", "GND", 14.7, 15.0, 0.5, 0.0, 0.5, 0.5),
+                ],
+            ),
+        },
+        nets={
+            "VCC_3V3": [("U1", "1"), ("C1", "1")],
+            "GND": [("U1", "2"), ("C1", "2")],
+        },
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "DecStub",
+            "version": "0.1.0",
+            "fabricator_profile": "jlcpcb",
+            "board": {"width_mm": 30.0, "height_mm": 30.0, "layers": 4},
+            "plane_nets": ["GND"],
+        }
+    )
+
+    plan = compute_pre_fanout(snapshot, constraints)
+    vcc_stubs = [s for s in plan.stubs if s.net_name == "VCC_3V3"]
+    assert len(vcc_stubs) == 1
+    assert (vcc_stubs[0].x1_mm, vcc_stubs[0].y1_mm) == (13.7, 15.0)
+    assert (vcc_stubs[0].x2_mm, vcc_stubs[0].y2_mm) == (12.0, 15.0)
+
+
+def test_compute_pre_fanout_bridges_adjacent_gnd_pads() -> None:
+    """`compute_pre_fanout` adds a direct bridge stub between adjacent same-net SMD GND pads."""
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2026-12-24T00:00:00Z",
+        components_count=1,
+        pads_count=2,
+        nets_count=1,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 30.0, "height_mm": 30.0},
+        components={
+            "U4": ComponentGeometry(
+                "U4", "U4", "SOT23", 10.0, 15.0, 0.0, 1, False,
+                pads=[
+                    PadGeometry("1", "GND", 10.0, 15.0, 0.0, 0.0, 0.4, 0.4),
+                    PadGeometry("2", "GND", 10.8, 15.0, 0.8, 0.0, 0.4, 0.4),
+                ],
+            ),
+        },
+        nets={"GND": [("U4", "1"), ("U4", "2")]},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "AdjGnd",
+            "version": "0.1.0",
+            "fabricator_profile": "jlcpcb",
+            "board": {"width_mm": 30.0, "height_mm": 30.0, "layers": 4},
+            "plane_nets": ["GND"],
+        }
+    )
+
+    plan = compute_pre_fanout(snapshot, constraints)
+    assert any(
+        s.net_name == "GND"
+        and (s.x1_mm, s.y1_mm) == (10.0, 15.0)
+        and (s.x2_mm, s.y2_mm) == (10.8, 15.0)
+        for s in plan.stubs
+    )

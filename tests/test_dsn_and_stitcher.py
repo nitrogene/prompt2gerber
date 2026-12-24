@@ -378,7 +378,7 @@ def test_explicit_high_speed_nets_and_net_class_flag_drive_weights_and_return_vi
     """`high_speed_nets` and `net_classes.*.high_speed` drive both HPWL weights and `si-005` vias."""
     import math
 
-    from prompt2gerber.engines.placer.annealer import _compute_net_weights
+    from prompt2gerber.engines.placer.emc_targets import _compute_net_weights
 
     snap = BoardGeometrySnapshot(
         extracted_at="2026-12-16T00:00:00Z",

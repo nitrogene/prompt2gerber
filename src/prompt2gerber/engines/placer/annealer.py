@@ -13,10 +13,19 @@ from dataclasses import dataclass
 from typing import Any
 
 from prompt2gerber.engines.placer.emc_physics import (
-    decoupling_effective_inductance_nh,
     electric_field_coupling,
-    in_line_path_metrics,
     magnetic_field_coupling,
+)
+from prompt2gerber.engines.placer.emc_targets import (
+    _decoupling_pad_distance_mm,
+    _EmcTargets,
+    _eval_bus_crossing_cost,
+    _eval_decoupling_cost_val,
+    _eval_domain_pair_cost,
+    _eval_esd_inline_cost,
+    _eval_rf_chain_cost,
+    _eval_rigid_group_cost,
+    _extract_emc_targets,
 )
 from prompt2gerber.engines.placer.geometry import (
     BoardGeometrySnapshot,
@@ -25,10 +34,12 @@ from prompt2gerber.engines.placer.geometry import (
     point_in_polygon,
     rotate_vector,
 )
+from prompt2gerber.engines.placer.post_passes import (
+    _snap_decoupling_caps as _snap_decoupling_caps_impl,
+)
 from prompt2gerber.fabricators import FabricatorProfile, get_fabricator_profile
 from prompt2gerber.kb import get_rule_thresholds
 from prompt2gerber.schemas import BoardConstraints, PcbManifest
-from prompt2gerber.schemas.constraints import collect_high_speed_nets
 
 _DFM_002 = get_rule_thresholds(
     "dfm-002",
@@ -39,486 +50,10 @@ _POWER_001 = get_rule_thresholds(
     "power-001",
     {"max_trace_to_cap_mm": 3.0, "inner_pull_weight": 2.0},
 )
-_IF_007 = get_rule_thresholds(
-    "if-007",
-    {"detour_weight": 12.0, "order_violation_weight": 30.0, "max_segment_mm": 6.0},
+_BGA_004 = get_rule_thresholds(
+    "bga-004",
+    {"escape_edge_min_pads": 32, "escape_edge_margin_mm": 1.2},
 )
-
-_RF_CONN_TOKENS = ("SMA", "UFL", "U.FL", "COAX", "ANT", "RF")
-_RF_NET_TOKENS = ("RF", "ANT", "RFO", "RFI", "TX_RF", "RX_RF", "MATCH", "BALUN", "PI_")
-
-
-@dataclass(frozen=True)
-class _EmcTargets:
-    decoupling_groups: list[tuple[str, list[str]]]
-    inductor_pairs: list[tuple[str, str]]
-    separation_rules: list[tuple[str, str, float]]
-    pad_offsets: dict[tuple[str, str, int], tuple[float, float]]
-    net_weights: dict[str, float]
-    rigid_groups: list[tuple[tuple[str, ...], float]] = ()  # type: ignore[assignment]
-    domain_pairs: list[tuple[tuple[str, ...], tuple[str, ...]]] = ()  # type: ignore[assignment]
-    bus_crossings: list[tuple[tuple[str, str], tuple[str, str]]] = ()  # type: ignore[assignment]
-    esd_inline: list[tuple[str, str, str]] = ()  # type: ignore[assignment]
-    rf_chains: list[tuple[str, ...]] = ()  # type: ignore[assignment]
-    decoupling_pads: dict[tuple[str, str], tuple[tuple[str, ...], tuple[str, ...]]] = None  # type: ignore[assignment]
-
-
-def _segments_properly_intersect(
-    p1: tuple[float, float],
-    p2: tuple[float, float],
-    q1: tuple[float, float],
-    q2: tuple[float, float],
-) -> bool:
-    """Return True if open segments (p1, p2) and (q1, q2) properly intersect."""
-
-    def _cross(ax: float, ay: float, bx: float, by: float) -> float:
-        return ax * by - ay * bx
-
-    d1 = _cross(q2[0] - q1[0], q2[1] - q1[1], p1[0] - q1[0], p1[1] - q1[1])
-    d2 = _cross(q2[0] - q1[0], q2[1] - q1[1], p2[0] - q1[0], p2[1] - q1[1])
-    d3 = _cross(p2[0] - p1[0], p2[1] - p1[1], q1[0] - p1[0], q1[1] - p1[1])
-    d4 = _cross(p2[0] - p1[0], p2[1] - p1[1], q2[0] - p1[0], q2[1] - p1[1])
-    return ((d1 > 1e-9 and d2 < -1e-9) or (d1 < -1e-9 and d2 > 1e-9)) and (
-        (d3 > 1e-9 and d4 < -1e-9) or (d3 < -1e-9 and d4 > 1e-9)
-    )
-
-
-def _eval_rigid_group_cost(
-    members: tuple[str, ...],
-    max_span_mm: float,
-    state: dict[str, tuple[float, float, float]],
-    override_ref: str | None = None,
-    override_pose: tuple[float, float, float] | None = None,
-) -> float:
-    """Cohesion + span-cap penalty for a `manifest.rigid_groups` cluster."""
-    xs: list[float] = []
-    ys: list[float] = []
-    for ref in members:
-        if ref not in state:
-            continue
-        rx, ry, _ = (
-            override_pose if (override_ref == ref and override_pose is not None) else state[ref]
-        )
-        xs.append(rx)
-        ys.append(ry)
-    if len(xs) < 2:
-        return 0.0
-    dx = max(xs) - min(xs)
-    dy = max(ys) - min(ys)
-    span = max(dx, dy)
-    excess = 200.0 * (span - max_span_mm) if span > max_span_mm else 0.0
-    return 8.0 * (dx + dy) + excess
-
-
-def _eval_domain_pair_cost(
-    refs_a: tuple[str, ...],
-    refs_b: tuple[str, ...],
-    state: dict[str, tuple[float, float, float]],
-    override_ref: str | None = None,
-    override_pose: tuple[float, float, float] | None = None,
-) -> float:
-    """Penalize bounding-box overlap between distinct `functional_blocks` domains."""
-    axs: list[float] = []
-    ays: list[float] = []
-    for ref in refs_a:
-        if ref not in state:
-            continue
-        rx, ry, _ = (
-            override_pose if (override_ref == ref and override_pose is not None) else state[ref]
-        )
-        axs.append(rx)
-        ays.append(ry)
-    bxs: list[float] = []
-    bys: list[float] = []
-    for ref in refs_b:
-        if ref not in state:
-            continue
-        rx, ry, _ = (
-            override_pose if (override_ref == ref and override_pose is not None) else state[ref]
-        )
-        bxs.append(rx)
-        bys.append(ry)
-    if len(axs) < 2 or len(bxs) < 2:
-        return 0.0
-    dx = min(max(axs), max(bxs)) - max(min(axs), min(bxs))
-    dy = min(max(ays), max(bys)) - max(min(ays), min(bys))
-    if dx > 0.0 and dy > 0.0:
-        return 4.0 * dx * dy + 1.5 * (dx + dy)
-    return 0.0
-
-
-def _eval_esd_inline_cost(
-    esd_ref: str,
-    conn_ref: str,
-    ic_ref: str,
-    state: dict[str, tuple[float, float, float]],
-    override_ref: str | None = None,
-    override_pose: tuple[float, float, float] | None = None,
-) -> float:
-    """Penalize off-line ESD/TVS placement between connector and IC (KB: `if-002`)."""
-    if esd_ref not in state or conn_ref not in state or ic_ref not in state:
-        return 0.0
-    ex, ey, _ = (
-        override_pose if (override_ref == esd_ref and override_pose is not None) else state[esd_ref]
-    )
-    jx, jy, _ = (
-        override_pose if (override_ref == conn_ref and override_pose is not None) else state[conn_ref]
-    )
-    ux, uy, _ = (
-        override_pose if (override_ref == ic_ref and override_pose is not None) else state[ic_ref]
-    )
-    _ordered, detour, violation = in_line_path_metrics((jx, jy), (ex, ey), (ux, uy))
-    return 10.0 * detour + 25.0 * violation
-
-
-def _eval_rf_chain_cost(
-    chain: tuple[str, ...],
-    state: dict[str, tuple[float, float, float]],
-    override_ref: str | None = None,
-    override_pose: tuple[float, float, float] | None = None,
-) -> float:
-    """Penalize detours, out-of-order stages, and long hops in an RF chain (KB: `if-007`)."""
-    if len(chain) < 3:
-        return 0.0
-    pts: list[tuple[float, float]] = []
-    for ref in chain:
-        if ref not in state:
-            return 0.0
-        rx, ry, _ = (
-            override_pose if (override_ref == ref and override_pose is not None) else state[ref]
-        )
-        pts.append((rx, ry))
-
-    detour_w = float(_IF_007.get("detour_weight", 12.0))
-    order_w = float(_IF_007.get("order_violation_weight", 30.0))
-    max_seg = float(_IF_007.get("max_segment_mm", 6.0))
-    total = 0.0
-    for i in range(len(pts) - 2):
-        _ordered, detour, violation = in_line_path_metrics(pts[i], pts[i + 1], pts[i + 2])
-        total += detour_w * detour + order_w * violation
-    for i in range(len(pts) - 1):
-        d = math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])
-        if d > max_seg:
-            total += 10.0 * (d - max_seg)
-    return total
-
-
-def _decoupling_pad_distance_mm(
-    c_ref: str,
-    u_ref: str,
-    state: dict[str, tuple[float, float, float]],
-    pad_offsets: dict[tuple[str, str, int], tuple[float, float]],
-    decoupling_pads: dict[tuple[str, str], tuple[tuple[str, ...], tuple[str, ...]]] | None,
-    override_ref: str | None = None,
-    override_pose: tuple[float, float, float] | None = None,
-) -> float:
-    """Return min pad-to-pad distance (mm) on the shared rail, or origin distance fallback."""
-    cx, cy, crot = (
-        override_pose if (override_ref == c_ref and override_pose is not None) else state[c_ref]
-    )
-    ux, uy, urot = (
-        override_pose if (override_ref == u_ref and override_pose is not None) else state[u_ref]
-    )
-    pair_pads = decoupling_pads.get((c_ref, u_ref)) if decoupling_pads else None
-    if not pair_pads or not pair_pads[0] or not pair_pads[1]:
-        return math.hypot(cx - ux, cy - uy)
-    c_pins, u_pins = pair_pads
-    c_rot_key = round(crot) % 360
-    u_rot_key = round(urot) % 360
-    best_d = float("inf")
-    for cp in c_pins:
-        cdx, cdy = pad_offsets.get((c_ref, cp, c_rot_key), (0.0, 0.0))
-        px, py = cx + cdx, cy + cdy
-        for up in u_pins:
-            udx, udy = pad_offsets.get((u_ref, up, u_rot_key), (0.0, 0.0))
-            d = math.hypot(px - (ux + udx), py - (uy + udy))
-            best_d = min(best_d, d)
-    return best_d if best_d < float("inf") else math.hypot(cx - ux, cy - uy)
-
-
-def _eval_decoupling_cost_val(
-    best_d: float,
-    max_cap_dist: float,
-    inner_pull_w: float,
-) -> float:
-    """Decoupling penalty combining outer inductance wall and gentle inner pull (KB: `power-001`)."""
-    if best_d >= float("inf"):
-        return 0.0
-    if best_d > max_cap_dist:
-        return (
-            inner_pull_w * max_cap_dist
-            + 12.0 * decoupling_effective_inductance_nh(best_d)
-            + 25.0 * (best_d - max_cap_dist)
-        )
-    return inner_pull_w * best_d
-
-
-def _eval_bus_crossing_cost(
-    pair_a: tuple[str, str],
-    pair_b: tuple[str, str],
-    state: dict[str, tuple[float, float, float]],
-    override_ref: str | None = None,
-    override_pose: tuple[float, float, float] | None = None,
-) -> float:
-    """Penalize intersecting 2-point bus/differential-pair flylines."""
-    a1, a2 = pair_a
-    b1, b2 = pair_b
-    if a1 not in state or a2 not in state or b1 not in state or b2 not in state:
-        return 0.0
-    p1 = (override_pose if (override_ref == a1 and override_pose is not None) else state[a1])[:2]
-    p2 = (override_pose if (override_ref == a2 and override_pose is not None) else state[a2])[:2]
-    q1 = (override_pose if (override_ref == b1 and override_pose is not None) else state[b1])[:2]
-    q2 = (override_pose if (override_ref == b2 and override_pose is not None) else state[b2])[:2]
-    return 15.0 if _segments_properly_intersect(p1, p2, q1, q2) else 0.0
-
-
-def _compute_net_weights(
-    snapshot: BoardGeometrySnapshot,
-    constraints: BoardConstraints,
-) -> dict[str, float]:
-    """Assign HPWL weights (5.0 for diff-pairs/high-speed/clocks/SMPS-SW/FB, 1.0 otherwise)."""
-    critical_nets = collect_high_speed_nets(constraints, snapshot.nets.keys())
-    smps_tokens = ("_SW", "SW_", "_FB", "FB_")
-    weights: dict[str, float] = {}
-    for net_name in snapshot.nets:
-        upper = net_name.upper()
-        if net_name in critical_nets or any(tok in upper for tok in smps_tokens):
-            weights[net_name] = 5.0
-        else:
-            weights[net_name] = 1.0
-    return weights
-
-
-def _extract_emc_targets(
-    snapshot: BoardGeometrySnapshot,
-    constraints: BoardConstraints,
-    manifest: PcbManifest | None = None,
-    component_blocks: dict[str, str] | None = None,
-    component_near: dict[str, list[str]] | None = None,
-) -> _EmcTargets:
-    """Precompute decoupling, inductor, rigid-group, domain, and bus-crossing targets."""
-    comp_nets: dict[str, set[str]] = {}
-    for net_name, conns in snapshot.nets.items():
-        for ref, _ in conns:
-            comp_nets.setdefault(ref, set()).add(net_name)
-
-    plane_set = {n.upper() for n in constraints.plane_nets} or {"GND"}
-    ic_refs = [
-        ref
-        for ref, comp in snapshot.components.items()
-        if len(comp.pads) >= 4 and not ref.upper().startswith(("J", "SW", "K", "TP"))
-    ]
-    decoupling_groups: list[tuple[str, list[str]]] = []
-    decoupling_pads: dict[tuple[str, str], tuple[tuple[str, ...], tuple[str, ...]]] = {}
-    for ref, comp in snapshot.components.items():
-        if not ref.upper().startswith("C") or len(comp.pads) != 2:
-            continue
-        nets = comp_nets.get(ref, set())
-        has_gnd = any(n.upper() in plane_set or n.upper() == "GND" for n in nets)
-        rail_nets = [n for n in nets if n.upper() not in plane_set and n.upper() != "GND"]
-        if not has_gnd or len(rail_nets) != 1:
-            continue
-        rail = rail_nets[0]
-        explicit_near = [
-            ic for ic in (component_near or {}).get(ref, [])
-            if ic != ref and ic in snapshot.components
-        ]
-        target_ics = explicit_near or [
-            ic for ic in ic_refs if ic != ref and rail in comp_nets.get(ic, set())
-        ]
-        if target_ics:
-            decoupling_groups.append((ref, target_ics))
-            c_pins = tuple(str(p.number) for p in comp.pads if p.net == rail)
-            for ic in target_ics:
-                u_pins = tuple(
-                    str(p.number) for p in snapshot.components[ic].pads if p.net == rail
-                )
-                if c_pins and u_pins:
-                    decoupling_pads[(ref, ic)] = (c_pins, u_pins)
-
-    inductors = sorted(ref for ref in snapshot.components if ref.upper().startswith("L"))
-    inductor_pairs = [
-        (inductors[i], inductors[j])
-        for i in range(len(inductors))
-        for j in range(i + 1, len(inductors))
-    ]
-
-    sep_rules: list[tuple[str, str, float]] = []
-    for rule in constraints.separation_rules:
-        if not isinstance(rule, dict):
-            continue
-        a = rule.get("aggressor") or rule.get("source") or rule.get("a")
-        b = rule.get("victim") or rule.get("target") or rule.get("b")
-        min_d = rule.get("min_distance_mm", 10.0)
-        if a and b and str(a) in snapshot.components and str(b) in snapshot.components:
-            sep_rules.append((str(a), str(b), float(min_d if min_d is not None else 10.0)))
-
-    pad_offsets: dict[tuple[str, str, int], tuple[float, float]] = {}
-    for ref, comp in snapshot.components.items():
-        for pad in comp.pads:
-            for r_deg in (0, 90, 180, 270):
-                pad_offsets[(ref, str(pad.number), r_deg)] = rotate_vector(
-                    pad.dx_0_mm, pad.dy_0_mm, float(r_deg)
-                )
-
-    rigid_groups: list[tuple[tuple[str, ...], float]] = []
-    if manifest is not None:
-        by_name: dict[str, list[str]] = {}
-        for ref, comp_meta in manifest.components.items():
-            if comp_meta.rigid_group and ref in snapshot.components:
-                by_name.setdefault(comp_meta.rigid_group, []).append(ref)
-        for grp in manifest.rigid_groups:
-            if not isinstance(grp, dict):
-                continue
-            raw_members = grp.get("components") or grp.get("members") or grp.get("refs") or []
-            members = tuple(
-                str(r) for r in raw_members if str(r) in snapshot.components
-            )
-            if len(members) >= 2:
-                max_span = float(
-                    grp.get("max_span_mm") or max(6.0, 2.5 * len(members))
-                )
-                rigid_groups.append((members, max_span))
-        for _gname, grefs in sorted(by_name.items()):
-            if len(grefs) >= 2:
-                rigid_groups.append((tuple(sorted(grefs)), max(6.0, 2.5 * len(grefs))))
-
-    domain_pairs: list[tuple[tuple[str, ...], tuple[str, ...]]] = []
-    if component_blocks:
-        blk_map: dict[str, list[str]] = {}
-        for ref in sorted(snapshot.components):
-            blk = component_blocks.get(ref)
-            if blk:
-                blk_map.setdefault(blk, []).append(ref)
-        blk_lists = [tuple(refs) for _blk, refs in sorted(blk_map.items()) if len(refs) >= 2]
-        for i in range(len(blk_lists)):
-            for j in range(i + 1, len(blk_lists)):
-                domain_pairs.append((blk_lists[i], blk_lists[j]))
-
-    bus_tokens = ("SPI", "I2C", "UART", "CAN", "USB", "HDMI", "QSPI", "RMII", "MDIO", "I2S")
-    hs_nets = collect_high_speed_nets(constraints, snapshot.nets.keys())
-    bus_segments: list[tuple[str, str]] = []
-    for net_name, conns in sorted(snapshot.nets.items()):
-        upper = net_name.upper()
-        if net_name in hs_nets or any(tok in upper for tok in bus_tokens):
-            distinct_refs = list(dict.fromkeys(r for r, _ in conns if r in snapshot.components))
-            if len(distinct_refs) == 2:
-                bus_segments.append((distinct_refs[0], distinct_refs[1]))
-            if len(bus_segments) >= 24:
-                break
-    bus_crossings: list[tuple[tuple[str, str], tuple[str, str]]] = [
-        (bus_segments[i], bus_segments[j])
-        for i in range(len(bus_segments))
-        for j in range(i + 1, len(bus_segments))
-        if len({bus_segments[i][0], bus_segments[i][1], bus_segments[j][0], bus_segments[j][1]}) == 4
-    ]
-
-    conn_refs = [ref for ref in snapshot.components if ref.upper().startswith("J")]
-    esd_inline: list[tuple[str, str, str]] = []
-    seen_esd: set[tuple[str, str, str]] = set()
-    for ref, comp in sorted(snapshot.components.items()):
-        tag = f"{ref} {comp.footprint}".upper()
-        if not any(tok in tag for tok in ("ESD", "TVS")):
-            continue
-        for net_name in sorted(comp_nets.get(ref, set())):
-            if net_name.upper() in plane_set or net_name.upper() == "GND":
-                continue
-            j_matches = [j for j in conn_refs if j != ref and net_name in comp_nets.get(j, set())]
-            u_matches = [
-                u
-                for u in ic_refs
-                if u != ref
-                and not u.upper().startswith("J")
-                and not any(
-                    tok in f"{u} {snapshot.components[u].footprint}".upper()
-                    for tok in ("ESD", "TVS")
-                )
-                and net_name in comp_nets.get(u, set())
-            ]
-            if not j_matches or not u_matches:
-                continue
-            triple = (ref, j_matches[0], u_matches[0])
-            if triple not in seen_esd:
-                seen_esd.add(triple)
-                esd_inline.append(triple)
-
-    # Discrete RF ordered chains: transceiver IC -> RF switch/balun/pi-network -> RF connector/antenna (`if-007`).
-    rf_end_refs = [
-        ref for ref in sorted(snapshot.components) if ref.upper().startswith(("J", "ANT", "AE"))
-    ]
-    rf_chains: list[tuple[str, ...]] = []
-    rf_conns = [
-        ref
-        for ref in rf_end_refs
-        if any(tok in f"{ref} {snapshot.components[ref].footprint}".upper() for tok in _RF_CONN_TOKENS)
-        or any(
-            any(tok in n.upper() for tok in _RF_NET_TOKENS)
-            for n in comp_nets.get(ref, set())
-            if n.upper() not in plane_set and n.upper() != "GND"
-        )
-    ]
-    if rf_conns:
-        rf_nets = {
-            n
-            for n in snapshot.nets
-            if n.upper() not in plane_set
-            and n.upper() != "GND"
-            and any(tok in n.upper() for tok in _RF_NET_TOKENS)
-        }
-        if rf_nets:
-            rf_adj: dict[str, set[str]] = {}
-            for net_name in rf_nets:
-                net_members = [r for r, _ in snapshot.nets[net_name] if r in snapshot.components]
-                for a in net_members:
-                    for b in net_members:
-                        if a != b:
-                            rf_adj.setdefault(a, set()).add(b)
-            seen_chains: set[tuple[str, ...]] = set()
-            ic_set = set(ic_refs)
-            for j_ref in rf_conns:
-                if j_ref not in rf_adj:
-                    continue
-                queue: list[tuple[str, ...]] = [(j_ref,)]
-                found_path: tuple[str, ...] | None = None
-                while queue and found_path is None:
-                    path = queue.pop(0)
-                    cur = path[-1]
-                    if len(path) >= 6:
-                        continue
-                    for nxt in sorted(rf_adj.get(cur, ())):
-                        if nxt in path or nxt in rf_end_refs:
-                            continue
-                        n_comp = snapshot.components[nxt]
-                        n_tag = f"{nxt} {n_comp.footprint}".upper()
-                        is_trx = nxt in ic_set and (
-                            len(n_comp.pads) >= 16
-                            or any(tok in n_tag for tok in ("SX126", "LORA", "NRF", "CC11", "ESP"))
-                        )
-                        if is_trx:
-                            if len(path) + 1 >= 3:
-                                found_path = tuple(reversed((*path, nxt)))
-                                break
-                            continue
-                        # Allow traversal through 2-pin series passives or small RF switch/balun ICs.
-                        if len(n_comp.pads) <= 16:
-                            queue.append((*path, nxt))
-                if found_path is not None and found_path not in seen_chains:
-                    seen_chains.add(found_path)
-                    rf_chains.append(found_path)
-
-    return _EmcTargets(
-        decoupling_groups=decoupling_groups,
-        inductor_pairs=inductor_pairs,
-        separation_rules=sep_rules,
-        pad_offsets=pad_offsets,
-        net_weights=_compute_net_weights(snapshot, constraints),
-        rigid_groups=rigid_groups,
-        domain_pairs=domain_pairs,
-        bus_crossings=bus_crossings,
-        esd_inline=esd_inline,
-        rf_chains=rf_chains,
-        decoupling_pads=decoupling_pads,
-    )
 
 
 @dataclass(frozen=True)
@@ -580,8 +115,9 @@ def _component_box_offsets(
     rot_deg: float,
     manifest: PcbManifest | None = None,
     routing_margin_mm: float = 0.0,
+    layer: int | None = None,
 ) -> tuple[float, float, float, float]:
-    """Return `(dx0, dy0, dx1, dy1)` offsets from origin, honoring asymmetric courtyards."""
+    """Return `(dx0, dy0, dx1, dy1)` offsets from origin, honoring asymmetric courtyards and B.Cu flip."""
     if comp.courtyard_bounds_mm is not None:
         escape = (
             routing_margin_mm * min(1.5, 0.25 + len(comp.pads) / 16.0)
@@ -589,6 +125,9 @@ def _component_box_offsets(
             else 0.0
         )
         bx0, by0, bx1, by1 = comp.courtyard_bounds_mm
+        # KiCad mirrors local Y when a footprint is flipped between F.Cu (1) and B.Cu (2).
+        if layer is not None and layer != comp.layer:
+            by0, by1 = -by1, -by0
         rxs: list[float] = []
         rys: list[float] = []
         for cx, cy in ((bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1)):
@@ -792,7 +331,9 @@ def find_fixed_constraint_conflicts(
         cx = anchor.x_mm if anchor is not None else comp.x_mm
         cy = anchor.y_mm if anchor is not None else comp.y_mm
         rot = anchor.rot_deg if anchor is not None else comp.rotation
-        dx0, dy0, dx1, dy1 = _component_box_offsets(comp, rot, manifest)
+        dx0, dy0, dx1, dy1 = _component_box_offsets(
+            comp, rot, manifest, layer=_component_layer(comp, constraints)
+        )
         boxes[ref] = (cx + dx0, cy + dy0, cx + dx1, cy + dy1)
 
     layers = {ref: _component_layer(snapshot.components[ref], constraints) for ref in fixed_refs}
@@ -915,6 +456,50 @@ def find_fixed_constraint_conflicts(
             if min(ax1, hx1) > max(ax0, hx0) and min(ay1, hy1) > max(ay0, hy0):
                 conflicts.append(f"anchor '{ref}' overlaps mounting hole '{hole_label}'")
 
+    # Check copper pads of anchored components against board outline edge clearance (`dfm-001`).
+    # For `edge_flush` connectors, only flag pads touching/crossing the board edge (< 0.05 mm).
+    edge_cl_req = float(
+        constraints.board.edge_clearance_mm
+        if constraints.board.edge_clearance_mm is not None
+        else 0.5
+    )
+    for ref in fixed_refs:
+        comp = snapshot.components[ref]
+        anchor = constraints.anchors.get(ref)
+        if anchor is None:
+            continue
+        is_flush = bool(anchor.edge_flush)
+        min_pad_edge = 0.05 if is_flush else edge_cl_req
+        layer = _component_layer(comp, constraints)
+        for pad in comp.pads:
+            if not pad.net and pad.drill_mm > 0.0:
+                continue
+            dy0 = -pad.dy_0_mm if layer == 2 else pad.dy_0_mm
+            dx, dy = rotate_vector(pad.dx_0_mm, dy0, anchor.rot_deg)
+            px = anchor.x_mm + dx
+            py = anchor.y_mm + dy
+            swap = round(anchor.rot_deg) % 180 == 90
+            pw = pad.height_mm if swap else pad.width_mm
+            ph = pad.width_mm if swap else pad.height_mm
+            if use_poly and outline_poly is not None:
+                if not point_in_polygon(px, py, outline_poly):
+                    edge_dist = -min_distance_to_polygon_edges(px, py, outline_poly)
+                else:
+                    edge_dist = min_distance_to_polygon_edges(px, py, outline_poly) - max(pw, ph) / 2.0
+            else:
+                edge_dist = min(
+                    px - pw / 2.0,
+                    py - ph / 2.0,
+                    w_mm - (px + pw / 2.0),
+                    h_mm - (py + ph / 2.0),
+                )
+            if edge_dist < min_pad_edge:
+                conflicts.append(
+                    f"anchor '{ref}' pad {pad.number} [{pad.net or 'NC'}] edge clearance is "
+                    f"{edge_dist:.2f}mm (< {min_pad_edge:.2f}mm); inset anchor from Edge.Cuts"
+                )
+                break
+
     if len(snapshot.components) >= 4:
         board_area = _polygon_area(outline_poly) if (use_poly and outline_poly is not None) else (w_mm * h_mm)
         top_area = 0.0
@@ -973,6 +558,12 @@ def _compute_box_and_oob(
         )
     x0, y0, x1, y1 = x + dx0, y + dy0, x + dx1, y + dy1
     box = (x0, y0, x1, y1)
+    # Give large unanchored ICs extra escape room from the board edge (`bga-004`).
+    eff_clearance = clearance
+    escape_min_pads = int(_BGA_004.get("escape_edge_min_pads", 32))
+    escape_margin = float(_BGA_004.get("escape_edge_margin_mm", 1.2))
+    if not comp.locked and len(comp.pads) >= escape_min_pads:
+        eff_clearance = max(clearance, escape_margin)
     if use_poly and outline_poly is not None:
         corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         corner_penalty = 0.0
@@ -981,10 +572,15 @@ def _compute_box_and_oob(
                 corner_penalty += max(0.5, min_distance_to_polygon_edges(cx, cy, outline_poly))
             else:
                 edge_dist = min_distance_to_polygon_edges(cx, cy, outline_poly)
-                if edge_dist < clearance:
-                    corner_penalty += clearance - edge_dist
+                if edge_dist < eff_clearance:
+                    corner_penalty += eff_clearance - edge_dist
 
-        rx0, ry0, rx1, ry1 = x0 - clearance, y0 - clearance, x1 + clearance, y1 + clearance
+        rx0, ry0, rx1, ry1 = (
+            x0 - eff_clearance,
+            y0 - eff_clearance,
+            x1 + eff_clearance,
+            y1 + eff_clearance,
+        )
         n_poly = len(outline_poly)
         edge_crossings = sum(
             1
@@ -1001,14 +597,19 @@ def _compute_box_and_oob(
             )
         )
         if corner_penalty > 0.0 or edge_crossings > 0:
-            return box, 1, corner_penalty + edge_crossings * max(1.0, clearance * 2.0)
+            return box, 1, corner_penalty + edge_crossings * max(1.0, eff_clearance * 2.0)
         return box, 0, 0.0
-    if x0 < clearance or y0 < clearance or x1 > w_mm - clearance or y1 > h_mm - clearance:
+    if (
+        x0 < eff_clearance
+        or y0 < eff_clearance
+        or x1 > w_mm - eff_clearance
+        or y1 > h_mm - eff_clearance
+    ):
         pen = (
-            max(0.0, clearance - x0)
-            + max(0.0, clearance - y0)
-            + max(0.0, x1 - (w_mm - clearance))
-            + max(0.0, y1 - (h_mm - clearance))
+            max(0.0, eff_clearance - x0)
+            + max(0.0, eff_clearance - y0)
+            + max(0.0, x1 - (w_mm - eff_clearance))
+            + max(0.0, y1 - (h_mm - eff_clearance))
         )
         return box, 1, pen
     return box, 0, 0.0
@@ -1151,7 +752,12 @@ def _evaluate(
                 if u_ref in state
             ]
             if dists:
-                emc_penalty += _eval_decoupling_cost_val(min(dists), max_cap_dist, inner_pull_w)
+                cap_limit = (
+                    emc_targets.decoupling_limits.get(c_ref, max_cap_dist)
+                    if emc_targets.decoupling_limits
+                    else max_cap_dist
+                )
+                emc_penalty += _eval_decoupling_cost_val(min(dists), cap_limit, inner_pull_w)
         for l1, l2 in emc_targets.inductor_pairs:
             if l1 in state and l2 in state:
                 d = math.hypot(state[l1][0] - state[l2][0], state[l1][1] - state[l2][1])
@@ -1485,7 +1091,12 @@ class _IncrementalEvaluator:
                 override_pose=override_pose,
             )
             best_d = min(best_d, d)
-        return _eval_decoupling_cost_val(best_d, self.max_cap_dist, self.inner_pull_w)
+        cap_limit = (
+            self.emc_targets.decoupling_limits.get(c_ref, self.max_cap_dist)
+            if self.emc_targets.decoupling_limits
+            else self.max_cap_dist
+        )
+        return _eval_decoupling_cost_val(best_d, cap_limit, self.inner_pull_w)
 
     def _eval_inductor(
         self,
@@ -1890,9 +1501,14 @@ def place_board(
             if is_fixed
             else routing_margin_mm + (extra_margins_mm.get(ref, 0.0) if extra_margins_mm else 0.0)
         )
+        comp_layer = _component_layer(comp, constraints)
         for r_deg in (0, 90, 180, 270):
             extents_cache[(ref, r_deg)] = _component_box_offsets(
-                comp, float(r_deg), manifest, routing_margin_mm=comp_margin
+                comp,
+                float(r_deg),
+                manifest,
+                routing_margin_mm=comp_margin,
+                layer=comp_layer,
             )
 
     state: dict[str, tuple[float, float, float]] = {}
@@ -2150,6 +1766,21 @@ def place_board(
                 best_state = dict(state)
                 best_layers = dict(layers_state)
 
+    # Local deterministic post-annealing pass: snap unanchored decoupling caps closer
+    # to their target IC rail pad whenever a collision-free lower-cost pose exists (KB: `power-001`).
+    _snap_decoupling_caps_impl(
+        best_state,
+        best_layers,
+        movable_set=set(movable),
+        snapshot=snapshot,
+        constraints=constraints,
+        manifest=manifest,
+        routing_margin_mm=routing_margin_mm,
+        extents_cache=extents_cache,
+        emc_targets=emc_targets,
+        evaluator_cls=_IncrementalEvaluator,
+    )
+
     final_cost, final_hpwl, overlaps, oob = _evaluate(
         best_state,
         snapshot,
@@ -2168,6 +1799,33 @@ def place_board(
         overlaps=overlaps,
         out_of_bounds=oob,
         cost=round(final_cost, 3),
+    )
+
+
+def _snap_decoupling_caps(
+    state: dict[str, tuple[float, float, float]],
+    layers: dict[str, int],
+    *,
+    movable_set: set[str],
+    snapshot: BoardGeometrySnapshot,
+    constraints: BoardConstraints,
+    manifest: PcbManifest | None,
+    routing_margin_mm: float,
+    extents_cache: dict[tuple[str, int], tuple[float, float, float, float]],
+    emc_targets: _EmcTargets,
+) -> int:
+    """Delegate to `post_passes._snap_decoupling_caps` using `_IncrementalEvaluator`."""
+    return _snap_decoupling_caps_impl(
+        state,
+        layers,
+        movable_set=movable_set,
+        snapshot=snapshot,
+        constraints=constraints,
+        manifest=manifest,
+        routing_margin_mm=routing_margin_mm,
+        extents_cache=extents_cache,
+        emc_targets=emc_targets,
+        evaluator_cls=_IncrementalEvaluator,
     )
 
 

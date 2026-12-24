@@ -257,6 +257,7 @@ def run_pipeline2(
         constraints,
         fanout_enabled=fanout_enabled,
     )
+    effective_route_passes = max(route_passes, 24) if is_complex_board else route_passes
     adaptive_max_time = compute_adaptive_max_time_sec(len(snapshot.nets), fanout_enabled)
 
     routing_margin = 0.0
@@ -373,7 +374,7 @@ def run_pipeline2(
         )
         _emit(
             f"[3/5] Attempt {attempt + 1}/{attempts}: Routing with FastRoute "
-            f"(multi_start={attempt_multi_start}, max_passes={route_passes}, "
+            f"(multi_start={attempt_multi_start}, max_passes={effective_route_passes}, "
             f"max_time={f'{attempt_max_time}s' if attempt_max_time else 'unlimited'})..."
         )
         t_dsn = time.monotonic()
@@ -405,7 +406,7 @@ def run_pipeline2(
         router = FastRouteRunner(
             dsn_path=dsn_file,
             ses_path=ses_file,
-            max_passes=route_passes,
+            max_passes=effective_route_passes,
             min_trace_width_um=min_tw_um,
             copper_to_edge_clearance_um=edge_cl_um,
             pairs_file=pairs_file,
@@ -531,6 +532,18 @@ def run_pipeline2(
                         "      [Diagnose] Expanding escape margin (+0.3mm) for congested "
                         f"component(s): {', '.join(movable_targets)}"
                     )
+                    if is_complex_board and unrouted in (1, 2) and (viols or 0) == 0:
+                        routing_margin = round(routing_margin + 0.5, 3)
+                        _emit(
+                            f"      [Diagnose] Near-complete complex routing ({unrouted} unrouted, 0 viol); "
+                            f"widening global routing margin to {routing_margin:.2f}mm."
+                        )
+                elif unrouted in (1, 2) and (viols or 0) == 0:
+                    routing_margin = round(routing_margin + 0.5, 3)
+                    _emit(
+                        f"      [Diagnose] Near-complete routing ({unrouted} unrouted, 0 viol); "
+                        f"widening global routing margin to {routing_margin:.2f}mm."
+                    )
                 else:
                     routing_margin = round(routing_margin + 0.2, 3)
             else:
@@ -576,7 +589,29 @@ def run_pipeline2(
     # 4. Compute and inject ground-plane stitching vias (after placement & routing)
     t_stitch = time.monotonic()
     post_snapshot = extract_board_geometry(pcb_file)
-    emc_metrics = compute_post_routing_emc_metrics(post_snapshot, constraints)
+    post_component_near: dict[str, list[str]] = {}
+    for ref, comp in netlist.components.items():
+        extra = comp.model_extra or {}
+        raw_near = (
+            extra.get("constraints", {}).get("near")
+            if isinstance(extra.get("constraints"), dict)
+            else extra.get("near")
+        )
+        if isinstance(raw_near, str) and raw_near.strip():
+            post_component_near[ref] = [raw_near.strip()]
+        elif isinstance(raw_near, list):
+            cleaned = [str(x).strip() for x in raw_near if str(x).strip()]
+            if cleaned:
+                post_component_near[ref] = cleaned
+    post_component_values = {
+        ref: str(comp.value) for ref, comp in netlist.components.items() if comp.value
+    }
+    emc_metrics = compute_post_routing_emc_metrics(
+        post_snapshot,
+        constraints,
+        component_near=post_component_near or None,
+        component_values=post_component_values or None,
+    )
     dec_over = emc_metrics.get("decoupling_over_limit", [])
     esd_offline = [e for e in emc_metrics.get("esd_inline", []) if not e.get("is_ordered", True)]
     smps_loops = emc_metrics.get("smps_loops", [])

@@ -9,6 +9,7 @@ Self-contained rules for PDN decoupling, via inductance, switching regulator hot
 - **Context / Why:** Fast digital switching draws high `di/dt` current spikes before bulk caps or regulators can respond. Capacitor package parasitic inductance (ESL) limits high-frequency impedance (`Z = 2*pi*f*L`).
 - **Rule & Measurements:**
   - Place at least one `100 nF` X7R/X5R ceramic capacitor per VCC/VDD pin pair as close to the IC as possible (`<= 2–3 mm`), rated at `>= 2x` operating voltage (accounting for DC bias capacitance loss on MLCCs).
+  - Bulk capacitors (`>= 10 uF`, electrolytic/tantalum, or `BULK` reference) may sit farther from individual IC power pins (`<= 10 mm`) to serve the local rail reservoir without over-constraining HF placement.
   - Typical measured package ESL (AVX data):
     - `0508` reverse-geometry: `~600 pH` | `0612` reverse-geometry: `~610 pH`
     - `0603`: `~870 pH` | `1210`: `~980 pH` | `0805`: `~1050 pH` | `1206`: `~1200 pH`

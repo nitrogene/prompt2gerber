@@ -547,6 +547,37 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
             )
             break
 
+    # 10. Info check: critical satellite passives missing `near` hints in netlist.json
+    nl_comps = netlist_data.get("components", {})
+    if isinstance(nl_comps, dict):
+        sat_tokens = ("RREF", "R_REF", "PROGN", "C_TX_P", "C_TX_N", "C_RX_P", "C_RX_N")
+        missing_near: list[str] = []
+        for ref, comp_cfg in sorted(nl_comps.items()):
+            if not isinstance(comp_cfg, dict):
+                continue
+            ref_up = ref.upper()
+            if not any(tok in ref_up for tok in sat_tokens):
+                continue
+            c_constraints = comp_cfg.get("constraints")
+            has_near = bool(
+                comp_cfg.get("near")
+                or (isinstance(c_constraints, dict) and c_constraints.get("near"))
+            )
+            if not has_near:
+                missing_near.append(ref)
+        if missing_near:
+            sample = ", ".join(missing_near[:6])
+            items.append(
+                MigrationAuditItem(
+                    severity="info",
+                    code="satellite_passives_missing_near",
+                    message=(
+                        f"Critical passive(s) without `near` hint ({sample}); "
+                        'add `near: ["<IC>"]` in netlist.json to keep them close to their target pin.'
+                    ),
+                )
+            )
+
     return items
 
 

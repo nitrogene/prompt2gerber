@@ -226,7 +226,9 @@
       "thresholds": {
         "fine_pitch_min_pads": 12,
         "fastroute_fanout_min_pads": 16,
-        "epad_via_margin_mm": 0.20
+        "epad_via_margin_mm": 0.20,
+        "escape_edge_min_pads": 32,
+        "escape_edge_margin_mm": 1.2
       }
     },
     "bga-005": {
@@ -246,6 +248,7 @@
       "standard": "AVX ESL Tables / PDN App Notes",
       "thresholds": {
         "max_trace_to_cap_mm": 3.0,
+        "max_bulk_cap_dist_mm": 10.0,
         "inner_pull_weight": 2.0
       }
     },

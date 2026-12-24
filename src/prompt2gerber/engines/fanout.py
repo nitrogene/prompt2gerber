@@ -10,6 +10,10 @@ import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from prompt2gerber.engines.placer.emc_physics import (
+    is_decoupling_ic_candidate,
+    is_non_decoupling_cap_ref,
+)
 from prompt2gerber.engines.placer.geometry import (
     BoardGeometrySnapshot,
     ComponentGeometry,
@@ -26,6 +30,7 @@ _BGA_004 = get_rule_thresholds(
     "bga-004",
     {"fine_pitch_min_pads": 12, "epad_via_margin_mm": 0.20},
 )
+_POWER_001 = get_rule_thresholds("power-001", {"max_trace_to_cap_mm": 3.0})
 
 
 @dataclass(frozen=True)
@@ -458,5 +463,142 @@ def compute_pre_fanout(
 
             if not placed_pad:
                 skipped += 1
+
+    # 3. Direct short stubs connecting nearby decoupling cap pads to their IC rail pad (KB: power-001)
+    # Widened to 5.0 mm when clear so caps placed at 3.1-5.0 mm never trigger 35-45 mm FastRoute detours.
+    max_dec_dist = max(float(_POWER_001.get("max_trace_to_cap_mm", 3.0)), 5.0)
+    plane_set = {n.upper() for n in constraints.plane_nets} or {"GND"}
+    ic_comps = [
+        c
+        for c in snapshot.components.values()
+        if is_decoupling_ic_candidate(c.designator, c.footprint, len(c.pads))
+    ]
+    half_w = stub_width_mm / 2.0
+
+    def _pair_stub_is_clear(
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        c_ref: str,
+        c_pnum: str,
+        u_ref: str,
+        u_pnum: str,
+        layer: int,
+        net_name: str,
+    ) -> bool:
+        for pref, pnum, ppx, ppy, ppw, pph in pad_entries:
+            if (pref == c_ref and pnum == c_pnum) or (pref == u_ref and pnum == u_pnum):
+                continue
+            pad_r = max(ppw, pph) / 2.0
+            if _point_to_seg_dist(ppx, ppy, x1, y1, x2, y2) < (pad_r + half_w + clearance_mm):
+                return False
+        for evx, evy, evr in existing_vias:
+            if _point_to_seg_dist(evx, evy, x1, y1, x2, y2) < (evr + half_w + clearance_mm):
+                return False
+        for nx, ny, nr in npth_obstacles:
+            if _point_to_seg_dist(nx, ny, x1, y1, x2, y2) < (nr - via_radius + half_w):
+                return False
+        for estub in stubs:
+            if estub.layer != layer or estub.net_name == net_name:
+                continue
+            min_sep = estub.width_mm / 2.0 + half_w + clearance_mm
+            if _seg_to_seg_dist(x1, y1, x2, y2, estub.x1_mm, estub.y1_mm, estub.x2_mm, estub.y2_mm) < min_sep:
+                return False
+        return True
+
+    for c_comp in sorted(snapshot.components.values(), key=lambda c: c.designator):
+        if not c_comp.designator.upper().startswith("C") or len(c_comp.pads) != 2:
+            continue
+        if is_non_decoupling_cap_ref(c_comp.designator):
+            continue
+        c_nets = {p.net for p in c_comp.pads if p.net}
+        has_gnd = any(n.upper() in plane_set or n.upper() == "GND" for n in c_nets)
+        rail_nets = [n for n in c_nets if n.upper() not in plane_set and n.upper() != "GND"]
+        if not has_gnd or len(rail_nets) != 1:
+            continue
+        rail = rail_nets[0]
+        c_rail_pads = [p for p in c_comp.pads if p.net == rail and p.drill_mm <= 0.0]
+        if not c_rail_pads:
+            continue
+        cp = c_rail_pads[0]
+        best_match: tuple[float, ComponentGeometry, float, float, str] | None = None
+        for u_comp in ic_comps:
+            if u_comp.layer != c_comp.layer:
+                continue
+            for up in u_comp.pads:
+                if up.net != rail or up.drill_mm > 0.0:
+                    continue
+                d = math.hypot(cp.x_mm - up.x_mm, cp.y_mm - up.y_mm)
+                if 0.05 < d <= max_dec_dist and (best_match is None or d < best_match[0]):
+                    best_match = (d, u_comp, up.x_mm, up.y_mm, up.number)
+        if best_match is None:
+            continue
+        _, u_comp, ux, uy, u_pnum = best_match
+        if _pair_stub_is_clear(
+            cp.x_mm,
+            cp.y_mm,
+            ux,
+            uy,
+            c_comp.designator,
+            cp.number,
+            u_comp.designator,
+            u_pnum,
+            c_comp.layer,
+            rail,
+        ):
+            stubs.append(
+                FanoutStub(
+                    x1_mm=round(cp.x_mm, 4),
+                    y1_mm=round(cp.y_mm, 4),
+                    x2_mm=round(ux, 4),
+                    y2_mm=round(uy, 4),
+                    width_mm=stub_width_mm,
+                    layer=c_comp.layer,
+                    net_name=rail,
+                )
+            )
+
+    # 4. Short direct bridges between adjacent same-net SMD GND/plane pads on the same component
+    # (prevents orphaned adjacent GND pins like OpenHVAC U4.1 <-> U4.2).
+    for comp in sorted(snapshot.components.values(), key=lambda c: c.designator):
+        plane_pads = [
+            p
+            for p in comp.pads
+            if p.drill_mm <= 0.0 and p.net and p.net in target_nets
+        ]
+        if len(plane_pads) < 2:
+            continue
+        by_net: dict[str, list] = {}
+        for p in plane_pads:
+            by_net.setdefault(p.net, []).append(p)
+        for net_name, plist in by_net.items():
+            for i in range(len(plist) - 1):
+                pa = plist[i]
+                pb = plist[i + 1]
+                d = math.hypot(pa.x_mm - pb.x_mm, pa.y_mm - pb.y_mm)
+                if 0.05 < d <= 1.2 and _pair_stub_is_clear(
+                    pa.x_mm,
+                    pa.y_mm,
+                    pb.x_mm,
+                    pb.y_mm,
+                    comp.designator,
+                    pa.number,
+                    comp.designator,
+                    pb.number,
+                    comp.layer,
+                    net_name,
+                ):
+                    stubs.append(
+                        FanoutStub(
+                            x1_mm=round(pa.x_mm, 4),
+                            y1_mm=round(pa.y_mm, 4),
+                            x2_mm=round(pb.x_mm, 4),
+                            y2_mm=round(pb.y_mm, 4),
+                            width_mm=stub_width_mm,
+                            layer=comp.layer,
+                            net_name=net_name,
+                        )
+                    )
 
     return PreFanoutPlan(stubs=stubs, vias=vias, skipped_pads=skipped)
