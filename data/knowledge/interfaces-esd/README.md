@@ -63,3 +63,13 @@ Self-contained rules for USB-C, ESD/TVS selection and layout, HDMI TMDS, I2C, an
   - Position Wi-Fi/BLE/Zigbee modules (e.g., ESP32) on the board perimeter with the antenna protruding over or flush with the board edge.
   - Enforce an **all-layer copper and component keepout** (`keepout_zones`) beneath and around the antenna clearance zone per the module's datasheet.
 - **`prompt2gerber` Mapping:** Add the module to `constraints.json -> anchors` and define the antenna keepout in `constraints.json -> keepout_zones` (automatically respected by `annealer.py` and `stitcher.py`).
+
+---
+
+## `if-007` — Discrete RF 50 Ω Signal-Chain Inline Layout
+
+- **Context / Why:** On discrete RF front-ends (e.g., `SX1262 -> RF switch -> pi-network matching -> SMA/U.FL`), backtracking traces, long hops, or shunt matching components placed out of sequence add insertion loss, impedance discontinuities, and unwanted coupling to adjacent digital nets.
+- **Rule & Placement:**
+  - Keep the RF signal chain **strictly ordered and collinear** from the transceiver IC through the RF switch/balun and matching/pi-network passives to the edge RF connector (`SMA`/`U.FL`), avoiding detours and crossovers.
+  - Keep consecutive stage-to-stage spacing compact (`<= 6.0 mm` center-to-center where package geometry permits) and anchor the RF connector on the board perimeter.
+- **`prompt2gerber` Mapping:** `annealer.py` detects ordered RF chains from RF-named nets (`RF_`, `ANT`, `RFO`, `RFI`, `TX`, `RX`, `MATCH`, `BALUN`, `PI_`) terminating at an RF connector (`SMA`/`U.FL`/`COAX`) and penalizes detour, order violations (`in_line_path_metrics()`), and oversized hops (`max_segment_mm`). Zero cost on boards without RF chains.

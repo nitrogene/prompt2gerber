@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-24
+
+### Added
+- **Discrete RF Ordered Chain Rule & Placement (`data/knowledge/`, `annealer.py`):** Added KB rule `if-007` (Discrete RF 50 Ω Signal-Chain Inline Layout) to `interfaces-esd/README.md`, `sources.md`, and `design-rules.json`, and implemented bounded BFS RF chain extraction (`RF IC → RF switch/balun → pi-network → SMA/U.FL`) with `in_line_path_metrics()` detour/order penalties and `max_segment_mm` checks in both `_evaluate()` and `_IncrementalEvaluator` (zero cost on non-RF boards).
+- **Pad-to-Pad HF Decoupling (`annealer.py`, `design-rules.json`):** Pre-indexed rail pad numbers (`decoupling_pads`) for decoupling capacitor pairs to measure exact pad-to-pad distance instead of component-origin distance, with a gentle `inner_pull_weight` (`power-001`) inside `max_trace_to_cap_mm`.
+- **Enclosure `top_cutouts`, Component Assets & Benchmarks (`enclosure.py`, `data/`, `docs/`):** Added display-window `top_cutouts` support; promoted `sn74lvc1t45dbvr.json`, `bq7692003pw.json`, `ESSOP-10-1EP_3.9x4.9mm_P1mm.kicad_mod`, `SAE_J1962M_16Pin_RA`, `ESP32-C6-MINI-1`, and `Local.pretty` footprints; updated `csfBGA285_10x10mm_P0.5mm.kicad_mod` and `Custom_MixedSignal.kicad_sym`; fixed `tja1051t-3-1j.json` symbol name (`TJA1051T_3` → `TJA1051T-3`).
+- **GitHub Issue Templates (`.github/ISSUE_TEMPLATE/`):** Added `feature_request.yml`, `component_request.yml`, and `config.yml` (targeting `master` docs and private security advisories).
+
+### Fixed
+- **Multi-Unit Schematic Symbol Placement (`sch_layout.py`):** Added `_extract_pin_positions_by_unit()` to parse `<name>_<unit>_<style>` sub-symbols (including `extends` inheritance) and emit one `(symbol ... (unit U))` instance per unit so multi-unit parts (`TLP291-4`, `MCP6004`) no longer overlay pins on unit `A` (verified with `kicad-cli sch erc`: 0 errors on synthetic test and `IndustrialCtrl` `/Di Opto/` & `/Analog In/` sheets).
+- **Pipeline, Placer, Fanout & Schematic Fixes (`pipeline2.py`, `annealer.py`, `fanout.py`, `sch_compiler.py`, `cli/pcb.py`):** Removed premature `break` on `blocked` diagnosis so remaining retry attempts run; rolled back `add_island_bridges()` when introducing new DRC violations; checked `constraints.keepout_zones` only in `find_fixed_constraint_conflicts()`; auto-emitted `PWR_FLAG` for isolated ground nets; widened fanout via `edge_margin` to `edge_clearance_mm + via_radius + 0.1` and mounting-hole exclusion margin to `0.75 mm`; fixed `[EMC]` logging fallback; added `permissions: contents: read` in `.github/workflows/ci.yml` to resolve CodeQL workflow alerts and installed `kicad-symbols`/`kicad-footprints` in the `e2e-kicad` CI job.
+
+### Verification
+- Full 16-board regression across `sandbox-agent/`: **15/16 ERC PASS** (only `IndustrialCtrl` has 1 remaining `U_RS485` pin 11 `GND2` `power_pin_not_driven` error), **12/16 PCB PASS** (0 unrouted, 0 DRC violations).
+
+### Dependencies
+- Bumped `platformdirs` to `4.16.0`, `typer` to `0.29.5`, `mypy` to `2.5.0`, and `ruff` to `0.17.8` via Dependabot.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added

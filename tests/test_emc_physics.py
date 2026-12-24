@@ -632,3 +632,138 @@ def test_place_board_portfolio_selects_best_seed() -> None:
         best_single.cost,
         best_single.hpwl_mm,
     )
+
+
+def test_annealer_rf_chain_ordered_and_incremental_parity() -> None:
+    """RF chain extraction detects `SX1262 -> RF_SW -> L_PI -> SMA`, penalizes disorder, and keeps parity."""
+    from prompt2gerber.engines.placer.annealer import (
+        _evaluate,
+        _extract_emc_targets,
+        _IncrementalEvaluator,
+    )
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    def _p(n: int, net_map: dict[int, str] | None = None) -> list[PadGeometry]:
+        return [
+            PadGeometry(
+                str(i + 1),
+                (net_map or {}).get(i + 1, ""),
+                0.0,
+                0.0,
+                (i - (n - 1) / 2.0) * 0.5,
+                0.0,
+                0.4,
+                0.4,
+            )
+            for i in range(n)
+        ]
+
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-24T00:00:00Z",
+        components_count=5,
+        pads_count=26,
+        nets_count=5,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 50.0, "height_mm": 30.0},
+        components={
+            "U_RF": ComponentGeometry("U_RF", "SX1262", "QFN-24", 10.0, 15.0, 0.0, 1, False, pads=_p(16, {1: "RFO", 2: "VDD_3V3"})),
+            "U_SW": ComponentGeometry("U_SW", "PE4259", "SOT-363", 16.0, 15.0, 0.0, 1, False, pads=_p(6, {1: "RFO", 2: "RF_SW_OUT"})),
+            "L_PI": ComponentGeometry("L_PI", "10nH", "0402", 21.0, 15.0, 0.0, 1, False, pads=_p(2, {1: "RF_SW_OUT", 2: "RF_ANT"})),
+            "J_SMA": ComponentGeometry("J_SMA", "SMA", "SMA_Edge", 26.0, 15.0, 0.0, 1, True, pads=_p(2, {1: "RF_ANT"})),
+            "C_DEC": ComponentGeometry("C_DEC", "100nF", "0402", 10.0, 13.0, 0.0, 1, False, pads=_p(2, {1: "VDD_3V3", 2: "GND"})),
+        },
+        nets={
+            "RFO": [("U_RF", "1"), ("U_SW", "1")],
+            "RF_SW_OUT": [("U_SW", "2"), ("L_PI", "1")],
+            "RF_ANT": [("L_PI", "2"), ("J_SMA", "1")],
+            "VDD_3V3": [("U_RF", "2"), ("C_DEC", "1")],
+            "GND": [("C_DEC", "2")],
+        },
+    )
+    constraints = BoardConstraints.model_validate(
+        {"project": "RfChain", "board": {"width_mm": 50.0, "height_mm": 30.0, "layers": 4}, "plane_nets": ["GND"]}
+    )
+    targets = _extract_emc_targets(snap, constraints)
+    assert targets.rf_chains == [("U_RF", "U_SW", "L_PI", "J_SMA")]
+
+    ordered_state = {
+        "U_RF": (8.0, 15.0, 0.0),
+        "U_SW": (16.0, 15.0, 0.0),
+        "L_PI": (22.0, 15.0, 0.0),
+        "J_SMA": (28.0, 15.0, 0.0),
+        "C_DEC": (8.0, 10.0, 0.0),
+    }
+    scrambled_state = {
+        **ordered_state,
+        "U_SW": (24.0, 24.0, 0.0),
+        "L_PI": (12.0, 6.0, 0.0),
+    }
+    c_ord, _, _, _ = _evaluate(ordered_state, snap, constraints, None, emc_targets=targets)
+    c_scr, _, _, _ = _evaluate(scrambled_state, snap, constraints, None, emc_targets=targets)
+    assert c_scr > c_ord + 100.0
+
+    # Incremental evaluator stays in exact parity with full `_evaluate()`.
+    layers = {r: 1 for r in ordered_state}
+    inc = _IncrementalEvaluator(dict(ordered_state), snap, constraints, None, 0.0, None, layers, targets)
+    assert inc.cur_cost == pytest.approx(c_ord)
+
+    new_cost, token = inc.evaluate_move("U_SW", 18.0, 19.0, 90.0, 1)
+    inc.commit_move(token)
+    moved_state = {**ordered_state, "U_SW": (18.0, 19.0, 90.0)}
+    c_moved, _, _, _ = _evaluate(moved_state, snap, constraints, None, emc_targets=targets)
+    assert new_cost == pytest.approx(c_moved)
+    assert inc.cur_cost == pytest.approx(c_moved)
+
+
+def test_annealer_pad_to_pad_decoupling_and_simple_board_zero_rf() -> None:
+    """Decoupling penalty uses rail pad coordinates (not origin), and non-RF boards have empty `rf_chains`."""
+    from prompt2gerber.engines.placer.annealer import _evaluate, _extract_emc_targets
+    from prompt2gerber.engines.placer.geometry import (
+        BoardGeometrySnapshot,
+        ComponentGeometry,
+        PadGeometry,
+    )
+    from prompt2gerber.schemas import BoardConstraints
+
+    u1_pads = [
+        PadGeometry("1", "VCC_3V3", 0.0, 0.0, 5.0, 0.0, 0.5, 0.5),
+        PadGeometry("2", "GND", 0.0, 0.0, -5.0, 0.0, 0.5, 0.5),
+        PadGeometry("3", "SIG_A", 0.0, 0.0, 0.0, 5.0, 0.5, 0.5),
+        PadGeometry("4", "SIG_B", 0.0, 0.0, 0.0, -5.0, 0.5, 0.5),
+    ]
+    c1_pads = [
+        PadGeometry("1", "VCC_3V3", 0.0, 0.0, -0.5, 0.0, 0.5, 0.5),
+        PadGeometry("2", "GND", 0.0, 0.0, 0.5, 0.0, 0.5, 0.5),
+    ]
+    snap = BoardGeometrySnapshot(
+        extracted_at="2026-12-24T00:00:00Z",
+        components_count=2,
+        pads_count=6,
+        nets_count=2,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 30.0},
+        components={
+            "U1": ComponentGeometry("U1", "MCU", "QFN", 20.0, 15.0, 0.0, 1, False, pads=u1_pads),
+            "C1": ComponentGeometry("C1", "100nF", "0402", 27.0, 15.0, 0.0, 1, False, pads=c1_pads),
+        },
+        nets={
+            "VCC_3V3": [("U1", "1"), ("C1", "1")],
+            "GND": [("U1", "2"), ("C1", "2")],
+        },
+    )
+    constraints = BoardConstraints.model_validate(
+        {"project": "SimpleDec", "board": {"width_mm": 40.0, "height_mm": 30.0, "layers": 2}, "plane_nets": ["GND"]}
+    )
+    targets = _extract_emc_targets(snap, constraints)
+    assert targets.rf_chains == []
+    assert targets.decoupling_pads[("C1", "U1")] == (("1",), ("1",))
+
+    # C1 placed at (27, 15) puts its VCC pad at 26.5mm (1.5mm from U1's VCC pad at 25mm).
+    # C1 placed at (28, 15) puts its VCC pad at 27.5mm (2.5mm from U1's VCC pad at 25mm).
+    # Both are within `max_trace_to_cap_mm = 3.0`, and the inner pull prefers the closer pad.
+    c_close, _, _, _ = _evaluate({"U1": (20.0, 15.0, 0.0), "C1": (27.0, 15.0, 0.0)}, snap, constraints, None, emc_targets=targets)
+    c_far, _, _, _ = _evaluate({"U1": (20.0, 15.0, 0.0), "C1": (28.0, 15.0, 0.0)}, snap, constraints, None, emc_targets=targets)
+    assert c_far > c_close

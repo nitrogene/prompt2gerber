@@ -1,0 +1,67 @@
+name: Component request
+description: Request a new component definition, symbol, footprint, or 3D model in data/components/
+title: "[Component]: "
+labels: ["component"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to request adding a part to the central `data/components/` catalog. Please include the exact manufacturer part number (MPN) and a link to the official datasheet.
+
+  - type: input
+    id: mpn
+    attributes:
+      label: Manufacturer Part Number (MPN)
+      placeholder: "e.g. TPS54331DR, SX1262IMLTRT"
+    validations:
+      required: true
+
+  - type: input
+    id: manufacturer
+    attributes:
+      label: Manufacturer
+      placeholder: "e.g. Texas Instruments, Semtech"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: family
+    attributes:
+      label: Component family
+      options:
+        - mcu
+        - power
+        - sensor
+        - rf
+        - interface
+        - analog
+        - passive
+        - connector
+        - protection
+        - other
+    validations:
+      required: true
+
+  - type: input
+    id: package
+    attributes:
+      label: Package / footprint
+      placeholder: "e.g. SOIC-8, QFN-24-1EP_4x4mm_P0.5mm"
+    validations:
+      required: true
+
+  - type: input
+    id: datasheet
+    attributes:
+      label: Official datasheet URL
+      placeholder: "https://..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Pinout quirks, exposed thermal pad requirements, KiCad stock library availability, or target board use case.
+    validations:
+      required: false

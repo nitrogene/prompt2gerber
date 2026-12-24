@@ -82,6 +82,57 @@ def _extract_pin_positions(symbol_block: str) -> dict[str, tuple[float, float, f
     return pins
 
 
+def _extract_pin_positions_by_unit(
+    symbol_block: str,
+    sym_name: str,
+) -> dict[int, dict[str, tuple[float, float, float]]]:
+    """Return `{unit_num: {pin_number: (x_mm, y_mm, angle_deg)}}` from a `.kicad_sym` block.
+
+    Sub-symbols follow KiCad's `<sym_name>_<unit>_<style>` convention. Only
+    shared (`style == 0`) and normal body (`style == 1`) sub-symbols are
+    included so De Morgan alternates (`style >= 2`) are ignored. Common unit
+    `0` pins are merged into each concrete unit `>= 1`; if no unit `>= 1`
+    exists, unit `0` pins are returned under unit `1`.
+    """
+    sub_re = re.compile(rf'^{re.escape(sym_name)}_(\d+)_(\d+)$')
+    unit_pins: dict[int, dict[str, tuple[float, float, float]]] = {}
+    needle = f'(symbol "{sym_name}_'
+    pos = 0
+    while True:
+        idx = symbol_block.find(needle, pos)
+        if idx == -1:
+            break
+        sub_blk, end_idx = _find_balanced_block(symbol_block, idx)
+        pos = end_idx
+        m_name = re.match(r'\(symbol\s+"([^"]+)"', sub_blk)
+        if not m_name:
+            continue
+        m_sub = sub_re.match(m_name.group(1))
+        if not m_sub:
+            continue
+        unit_num = int(m_sub.group(1))
+        style_num = int(m_sub.group(2))
+        if style_num not in (0, 1):
+            continue
+        pins = _extract_pin_positions(sub_blk)
+        if pins:
+            unit_pins.setdefault(unit_num, {}).update(pins)
+
+    common_pins = unit_pins.pop(0, {})
+    if not unit_pins:
+        if common_pins:
+            return {1: common_pins}
+        fallback = _extract_pin_positions(symbol_block)
+        return {1: fallback} if fallback else {}
+
+    result: dict[int, dict[str, tuple[float, float, float]]] = {}
+    for u_num in sorted(unit_pins):
+        merged = dict(common_pins)
+        merged.update(unit_pins[u_num])
+        result[u_num] = merged
+    return result
+
+
 def _extract_power_out_pins(symbol_block: str) -> set[str]:
     """Return pin numbers of ``power_out`` pins in a `.kicad_sym` block."""
     pins: set[str] = set()
@@ -227,6 +278,7 @@ def write_hierarchical_schematic(
 
     lib_symbol_blocks: dict[str, str] = {}
     pin_positions_by_lib_id: dict[str, dict[str, tuple[float, float, float]]] = {}
+    pin_positions_by_unit: dict[str, dict[int, dict[str, tuple[float, float, float]]]] = {}
     lib_cache: dict[str, str] = {}
 
     local_symbols_dir = root_file.parent / "libs" / "symbols"
@@ -256,6 +308,9 @@ def write_hierarchical_schematic(
             parent_id = f"{lib_name}:{parent_name}"
             _ensure_lib_symbol(parent_id)
             pin_positions_by_lib_id[lib_id] = dict(pin_positions_by_lib_id.get(parent_id, {}))
+            pin_positions_by_unit[lib_id] = {
+                u: dict(pm) for u, pm in pin_positions_by_unit.get(parent_id, {}).items()
+            }
             parent_block = _extract_symbol_block(lib_text, parent_name) or ""
             sub_blocks: list[str] = []
             s_pos = 0
@@ -275,6 +330,7 @@ def write_hierarchical_schematic(
                 block = block[:last_paren] + "\n" + "\n".join(sub_blocks) + "\n)"
         else:
             pin_positions_by_lib_id[lib_id] = _extract_pin_positions(block)
+            pin_positions_by_unit[lib_id] = _extract_pin_positions_by_unit(block, sym_name)
 
         lib_symbol_blocks[lib_id] = block.replace(f'(symbol "{sym_name}"', f'(symbol "{lib_id}"', 1)
 
@@ -319,10 +375,21 @@ def write_hierarchical_schematic(
         blk_title = blk_meta.title if blk_meta else blk_id
         blk_desc = blk_meta.description if blk_meta else ""
 
-        stage_lists: dict[int, list[str]] = {0: [], 1: [], 2: []}
+        def _unit_pin_map(ref: str, unit_num: int) -> dict[str, tuple[float, float, float]]:
+            sym = netlist.components[ref].symbol
+            u_map = pin_positions_by_unit.get(sym)
+            if u_map and unit_num in u_map:
+                return u_map[unit_num]
+            return pin_positions_by_lib_id.get(sym, {})
+
+        stage_lists: dict[int, list[tuple[str, int]]] = {0: [], 1: [], 2: []}
         for ref in sorted(refs):
             comp = netlist.components[ref]
-            stage_lists[_component_stage(ref, comp.role, comp.symbol)].append(ref)
+            stg = _component_stage(ref, comp.role, comp.symbol)
+            u_map = pin_positions_by_unit.get(comp.symbol)
+            units = sorted(u_map) if u_map else [1]
+            for unit_num in units:
+                stage_lists[stg].append((ref, unit_num))
         active_stages = [s for s in (0, 1, 2) if stage_lists[s]]
 
         used_power_rails = sorted(
@@ -337,22 +404,22 @@ def write_hierarchical_schematic(
 
         # Wrap tall stages into sub-columns (max 5 rows per column) so dense blocks fit A3
         max_per_col = 5
-        columns: list[list[str]] = []
+        columns: list[list[tuple[str, int]]] = []
         for stg in active_stages:
-            s_refs = stage_lists[stg]
-            for start in range(0, len(s_refs), max_per_col):
-                columns.append(s_refs[start : start + max_per_col])
+            s_items = stage_lists[stg]
+            for start in range(0, len(s_items), max_per_col):
+                columns.append(s_items[start : start + max_per_col])
 
         # Compute per-column half-widths and per-row Y coordinates so no symbol overlaps buses or neighbors
         col_left_ext: list[float] = []
         col_right_ext: list[float] = []
         col_lanes: list[dict[tuple[str, str], int]] = []
-        for col_refs in columns:
+        for col_items in columns:
             l_ext, r_ext = 12.7, 12.7
             lanes: dict[tuple[str, str], int] = {}
             next_lane = {"L": 0, "R": 0}
-            for ref in col_refs:
-                pmap = pin_positions_by_lib_id.get(netlist.components[ref].symbol, {})
+            for ref, unit_num in col_items:
+                pmap = _unit_pin_map(ref, unit_num)
                 if pmap:
                     l_ext = max(l_ext, max(-p[0] for p in pmap.values()) + 7.62)
                     r_ext = max(r_ext, max(p[0] for p in pmap.values()) + 7.62)
@@ -380,10 +447,10 @@ def write_hierarchical_schematic(
         row_bot_ext: list[float] = []
         for r_idx in range(max_rows):
             t_ext, b_ext = 10.16, 10.16
-            for col_refs in columns:
-                if r_idx < len(col_refs):
-                    ref = col_refs[r_idx]
-                    pmap = pin_positions_by_lib_id.get(netlist.components[ref].symbol, {})
+            for col_items in columns:
+                if r_idx < len(col_items):
+                    ref, unit_num = col_items[r_idx]
+                    pmap = _unit_pin_map(ref, unit_num)
                     if pmap:
                         n_top = sum(1 for p in pmap.values() if round(p[2]) % 360 == 270)
                         n_bot = sum(1 for p in pmap.values() if round(p[2]) % 360 == 90)
@@ -421,29 +488,29 @@ def write_hierarchical_schematic(
         v_drops: dict[tuple[float, float], list[float]] = {}
 
         # Place components left-to-right by column
-        for col_idx, col_refs in enumerate(columns):
+        for col_idx, col_items in enumerate(columns):
             cx = col_x[col_idx]
             lanes = col_lanes[col_idx]
             # Column-wide pin span so drop lanes sit strictly outside every signal stub in this column
             col_min_px = cx
             col_max_px = cx
-            for ref in col_refs:
-                pmap = pin_positions_by_lib_id.get(netlist.components[ref].symbol, {})
+            for ref, unit_num in col_items:
+                pmap = _unit_pin_map(ref, unit_num)
                 if pmap:
                     col_min_px = min(col_min_px, min(cx + p[0] for p in pmap.values()))
                     col_max_px = max(col_max_px, max(cx + p[0] for p in pmap.values()))
 
-            for row_idx, ref in enumerate(col_refs):
+            for row_idx, (ref, unit_num) in enumerate(col_items):
                 cy = row_y[row_idx]
                 comp = netlist.components[ref]
                 val = (comp.value or comp.mpn or ref).replace('"', "'")
                 fp = comp.footprint.replace('"', "'")
-                pin_map = pin_positions_by_lib_id.get(comp.symbol, {})
+                pin_map = _unit_pin_map(ref, unit_num)
                 sym_pins_txt = "\n".join(
                     f'    (pin "{p_num}" (uuid "{uuid.uuid4()}"))' for p_num in sorted(pin_map)
                 )
                 placed_symbols.append(
-                    f'  (symbol (lib_id "{comp.symbol}") (at {cx:.2f} {cy:.2f} 0) (unit 1)\n'
+                    f'  (symbol (lib_id "{comp.symbol}") (at {cx:.2f} {cy:.2f} 0) (unit {unit_num})\n'
                     f'    {sym_v10_flags}(exclude_from_sim no) (in_bom yes) (on_board yes){sym_v10_pos} (dnp no) (uuid "{uuid.uuid4()}")\n'
                     f'    (property "Reference" "{ref}" (at {cx:.2f} {cy - 7.62:.2f} 0)\n'
                     f"      (effects (font (size 1.27 1.27)))\n"
@@ -468,7 +535,7 @@ def write_hierarchical_schematic(
                     f'      (project "{project_name}"\n'
                     f'        (path "/{root_uuid}/{sheet_uuid}"\n'
                     f'          (reference "{ref}")\n'
-                    f"          (unit 1)\n"
+                    f"          (unit {unit_num})\n"
                     f"        )\n"
                     f"      )\n"
                     f"    )\n"

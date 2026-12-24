@@ -54,6 +54,7 @@ All rules in `data/knowledge/` are curated from the following primary repositori
 | `if-004` | <https://github.com/szymontex/codeyourpcb/blob/main/docs/pcb-knowledge/signal-integrity.md> | HDMI TMDS & `prompt2gerber` Calibration (`cal-003`) |
 | `if-005` | <https://github.com/Averyy/pcbparts-mcp/blob/main/data/design-rules/rules/interfaces/i2c.md> | NXP UM10204 I2C-Bus Spec |
 | `if-006` | <https://github.com/Averyy/pcbparts-mcp/blob/main/data/design-rules/rules/guides/emc.md> | RF Module Antenna Keepout Guidelines |
+| `if-007` | <https://www.semtech.com/products/wireless-rf/lora-connect/sx1262> | Semtech SX1262 / AN1200.40 Discrete RF Layout Guidelines |
 | `cal-001` | `docs/prompt-examples.md` (`ClimaStick`) | `prompt2gerber` Verified Build |
 | `cal-002` | `docs/prompt-examples.md` (`OpenHVAC`) | `prompt2gerber` Verified Build |
 | `cal-003` | `docs/prompt-examples.md` (`Retro6502-HDMI`) | `prompt2gerber` Calibration Run |

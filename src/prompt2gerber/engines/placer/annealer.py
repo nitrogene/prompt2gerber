@@ -1,6 +1,6 @@
 """Collision-free simulated annealing PCB placer (inspired by OBD2 pcb-placer).
 
-KB references: `dfm-001` (edge clearance), `dfm-002` (courtyard margin), `dfm-004` (mounting holes/keepouts), `dfm-005` (single- vs. double-sided reflow), `if-006` (RF keepouts).
+KB references: `dfm-001` (edge clearance), `dfm-002` (courtyard margin), `dfm-004` (mounting holes/keepouts), `dfm-005` (single- vs. double-sided reflow), `power-001` (per-IC decoupling), `if-002` (in-line ESD), `if-006` (RF keepouts), `if-007` (discrete RF inline chain).
 """
 
 from __future__ import annotations
@@ -35,7 +35,17 @@ _DFM_002 = get_rule_thresholds(
     {"default_courtyard_margin_mm": 0.25, "min_courtyard_gap_mm": 0.15},
 )
 _DFM_005 = get_rule_thresholds("dfm-005", {"bottom_passive_penalty": 5.0})
-_POWER_001 = get_rule_thresholds("power-001", {"max_trace_to_cap_mm": 3.0})
+_POWER_001 = get_rule_thresholds(
+    "power-001",
+    {"max_trace_to_cap_mm": 3.0, "inner_pull_weight": 2.0},
+)
+_IF_007 = get_rule_thresholds(
+    "if-007",
+    {"detour_weight": 12.0, "order_violation_weight": 30.0, "max_segment_mm": 6.0},
+)
+
+_RF_CONN_TOKENS = ("SMA", "UFL", "U.FL", "COAX", "ANT", "RF")
+_RF_NET_TOKENS = ("RF", "ANT", "RFO", "RFI", "TX_RF", "RX_RF", "MATCH", "BALUN", "PI_")
 
 
 @dataclass(frozen=True)
@@ -49,6 +59,8 @@ class _EmcTargets:
     domain_pairs: list[tuple[tuple[str, ...], tuple[str, ...]]] = ()  # type: ignore[assignment]
     bus_crossings: list[tuple[tuple[str, str], tuple[str, str]]] = ()  # type: ignore[assignment]
     esd_inline: list[tuple[str, str, str]] = ()  # type: ignore[assignment]
+    rf_chains: list[tuple[str, ...]] = ()  # type: ignore[assignment]
+    decoupling_pads: dict[tuple[str, str], tuple[tuple[str, ...], tuple[str, ...]]] = None  # type: ignore[assignment]
 
 
 def _segments_properly_intersect(
@@ -159,6 +171,88 @@ def _eval_esd_inline_cost(
     return 10.0 * detour + 25.0 * violation
 
 
+def _eval_rf_chain_cost(
+    chain: tuple[str, ...],
+    state: dict[str, tuple[float, float, float]],
+    override_ref: str | None = None,
+    override_pose: tuple[float, float, float] | None = None,
+) -> float:
+    """Penalize detours, out-of-order stages, and long hops in an RF chain (KB: `if-007`)."""
+    if len(chain) < 3:
+        return 0.0
+    pts: list[tuple[float, float]] = []
+    for ref in chain:
+        if ref not in state:
+            return 0.0
+        rx, ry, _ = (
+            override_pose if (override_ref == ref and override_pose is not None) else state[ref]
+        )
+        pts.append((rx, ry))
+
+    detour_w = float(_IF_007.get("detour_weight", 12.0))
+    order_w = float(_IF_007.get("order_violation_weight", 30.0))
+    max_seg = float(_IF_007.get("max_segment_mm", 6.0))
+    total = 0.0
+    for i in range(len(pts) - 2):
+        _ordered, detour, violation = in_line_path_metrics(pts[i], pts[i + 1], pts[i + 2])
+        total += detour_w * detour + order_w * violation
+    for i in range(len(pts) - 1):
+        d = math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])
+        if d > max_seg:
+            total += 10.0 * (d - max_seg)
+    return total
+
+
+def _decoupling_pad_distance_mm(
+    c_ref: str,
+    u_ref: str,
+    state: dict[str, tuple[float, float, float]],
+    pad_offsets: dict[tuple[str, str, int], tuple[float, float]],
+    decoupling_pads: dict[tuple[str, str], tuple[tuple[str, ...], tuple[str, ...]]] | None,
+    override_ref: str | None = None,
+    override_pose: tuple[float, float, float] | None = None,
+) -> float:
+    """Return min pad-to-pad distance (mm) on the shared rail, or origin distance fallback."""
+    cx, cy, crot = (
+        override_pose if (override_ref == c_ref and override_pose is not None) else state[c_ref]
+    )
+    ux, uy, urot = (
+        override_pose if (override_ref == u_ref and override_pose is not None) else state[u_ref]
+    )
+    pair_pads = decoupling_pads.get((c_ref, u_ref)) if decoupling_pads else None
+    if not pair_pads or not pair_pads[0] or not pair_pads[1]:
+        return math.hypot(cx - ux, cy - uy)
+    c_pins, u_pins = pair_pads
+    c_rot_key = round(crot) % 360
+    u_rot_key = round(urot) % 360
+    best_d = float("inf")
+    for cp in c_pins:
+        cdx, cdy = pad_offsets.get((c_ref, cp, c_rot_key), (0.0, 0.0))
+        px, py = cx + cdx, cy + cdy
+        for up in u_pins:
+            udx, udy = pad_offsets.get((u_ref, up, u_rot_key), (0.0, 0.0))
+            d = math.hypot(px - (ux + udx), py - (uy + udy))
+            best_d = min(best_d, d)
+    return best_d if best_d < float("inf") else math.hypot(cx - ux, cy - uy)
+
+
+def _eval_decoupling_cost_val(
+    best_d: float,
+    max_cap_dist: float,
+    inner_pull_w: float,
+) -> float:
+    """Decoupling penalty combining outer inductance wall and gentle inner pull (KB: `power-001`)."""
+    if best_d >= float("inf"):
+        return 0.0
+    if best_d > max_cap_dist:
+        return (
+            inner_pull_w * max_cap_dist
+            + 12.0 * decoupling_effective_inductance_nh(best_d)
+            + 25.0 * (best_d - max_cap_dist)
+        )
+    return inner_pull_w * best_d
+
+
 def _eval_bus_crossing_cost(
     pair_a: tuple[str, str],
     pair_b: tuple[str, str],
@@ -215,6 +309,7 @@ def _extract_emc_targets(
         if len(comp.pads) >= 4 and not ref.upper().startswith(("J", "SW", "K", "TP"))
     ]
     decoupling_groups: list[tuple[str, list[str]]] = []
+    decoupling_pads: dict[tuple[str, str], tuple[tuple[str, ...], tuple[str, ...]]] = {}
     for ref, comp in snapshot.components.items():
         if not ref.upper().startswith("C") or len(comp.pads) != 2:
             continue
@@ -233,6 +328,13 @@ def _extract_emc_targets(
         ]
         if target_ics:
             decoupling_groups.append((ref, target_ics))
+            c_pins = tuple(str(p.number) for p in comp.pads if p.net == rail)
+            for ic in target_ics:
+                u_pins = tuple(
+                    str(p.number) for p in snapshot.components[ic].pads if p.net == rail
+                )
+                if c_pins and u_pins:
+                    decoupling_pads[(ref, ic)] = (c_pins, u_pins)
 
     inductors = sorted(ref for ref in snapshot.components if ref.upper().startswith("L"))
     inductor_pairs = [
@@ -340,6 +442,67 @@ def _extract_emc_targets(
                 seen_esd.add(triple)
                 esd_inline.append(triple)
 
+    # Discrete RF ordered chains: transceiver IC -> RF switch/balun/pi-network -> RF connector (`if-007`).
+    rf_chains: list[tuple[str, ...]] = []
+    rf_conns = [
+        ref
+        for ref in sorted(conn_refs)
+        if any(tok in f"{ref} {snapshot.components[ref].footprint}".upper() for tok in _RF_CONN_TOKENS)
+        or any(
+            any(tok in n.upper() for tok in _RF_NET_TOKENS)
+            for n in comp_nets.get(ref, set())
+            if n.upper() not in plane_set and n.upper() != "GND"
+        )
+    ]
+    if rf_conns:
+        rf_nets = {
+            n
+            for n in snapshot.nets
+            if n.upper() not in plane_set
+            and n.upper() != "GND"
+            and any(tok in n.upper() for tok in _RF_NET_TOKENS)
+        }
+        if rf_nets:
+            rf_adj: dict[str, set[str]] = {}
+            for net_name in rf_nets:
+                net_members = [r for r, _ in snapshot.nets[net_name] if r in snapshot.components]
+                for a in net_members:
+                    for b in net_members:
+                        if a != b:
+                            rf_adj.setdefault(a, set()).add(b)
+            seen_chains: set[tuple[str, ...]] = set()
+            ic_set = set(ic_refs)
+            for j_ref in rf_conns:
+                if j_ref not in rf_adj:
+                    continue
+                queue: list[tuple[str, ...]] = [(j_ref,)]
+                found_path: tuple[str, ...] | None = None
+                while queue and found_path is None:
+                    path = queue.pop(0)
+                    cur = path[-1]
+                    if len(path) >= 6:
+                        continue
+                    for nxt in sorted(rf_adj.get(cur, ())):
+                        if nxt in path or nxt in conn_refs:
+                            continue
+                        n_comp = snapshot.components[nxt]
+                        n_tag = f"{nxt} {n_comp.footprint}".upper()
+                        is_trx = nxt in ic_set and (
+                            len(n_comp.pads) >= 16
+                            or any(tok in n_tag for tok in ("SX126", "LORA", "NRF", "CC11", "ESP"))
+                        )
+                        if is_trx:
+                            if len(path) + 1 >= 3:
+                                found_path = tuple(reversed((*path, nxt)))
+                                break
+                            continue
+                        # Allow traversal through 2-pin series passives or small RF switch/balun ICs.
+                        if len(n_comp.pads) <= 16:
+                            queue.append((*path, nxt))
+                if found_path is not None and found_path not in seen_chains:
+                    seen_chains.add(found_path)
+                    rf_chains.append(found_path)
+
     return _EmcTargets(
         decoupling_groups=decoupling_groups,
         inductor_pairs=inductor_pairs,
@@ -350,6 +513,8 @@ def _extract_emc_targets(
         domain_pairs=domain_pairs,
         bus_crossings=bus_crossings,
         esd_inline=esd_inline,
+        rf_chains=rf_chains,
+        decoupling_pads=decoupling_pads,
     )
 
 
@@ -967,18 +1132,23 @@ def _evaluate(
     emc_penalty = 0.0
     if emc_targets is not None:
         max_cap_dist = float(_POWER_001.get("max_trace_to_cap_mm", 3.0))
+        inner_pull_w = float(_POWER_001.get("inner_pull_weight", 2.0))
         for c_ref, target_ics in emc_targets.decoupling_groups:
             if c_ref not in state:
                 continue
             dists = [
-                math.hypot(state[c_ref][0] - state[u_ref][0], state[c_ref][1] - state[u_ref][1])
+                _decoupling_pad_distance_mm(
+                    c_ref,
+                    u_ref,
+                    state,
+                    emc_targets.pad_offsets,
+                    emc_targets.decoupling_pads,
+                )
                 for u_ref in target_ics
                 if u_ref in state
             ]
             if dists:
-                d = min(dists)
-                if d > max_cap_dist:
-                    emc_penalty += 12.0 * decoupling_effective_inductance_nh(d) + 25.0 * (d - max_cap_dist)
+                emc_penalty += _eval_decoupling_cost_val(min(dists), max_cap_dist, inner_pull_w)
         for l1, l2 in emc_targets.inductor_pairs:
             if l1 in state and l2 in state:
                 d = math.hypot(state[l1][0] - state[l2][0], state[l1][1] - state[l2][1])
@@ -998,6 +1168,8 @@ def _evaluate(
             emc_penalty += _eval_bus_crossing_cost(pair_a, pair_b, state)
         for esd_ref, conn_ref, ic_ref in emc_targets.esd_inline:
             emc_penalty += _eval_esd_inline_cost(esd_ref, conn_ref, ic_ref, state)
+        for chain in emc_targets.rf_chains:
+            emc_penalty += _eval_rf_chain_cost(chain, state)
 
     cost = (
         weighted_hpwl
@@ -1042,6 +1214,7 @@ class _IncrementalEvaluator:
         self.obstacle_rects = _collect_obstacle_rects(snapshot, constraints)
         self.bottom_weight = float(_DFM_005.get("bottom_passive_penalty", 5.0))
         self.max_cap_dist = float(_POWER_001.get("max_trace_to_cap_mm", 3.0))
+        self.inner_pull_w = float(_POWER_001.get("inner_pull_weight", 2.0))
 
         self.refs = list(state.keys())
         self.ref_idx = {ref: idx for idx, ref in enumerate(self.refs)}
@@ -1224,6 +1397,15 @@ class _IncrementalEvaluator:
                 if m in self.comp_to_esd:
                     self.comp_to_esd[m].append(idx)
 
+        self.rf_chain_costs: list[float] = []
+        self.comp_to_rf_chain: dict[str, list[int]] = {ref: [] for ref in self.refs}
+        for idx, chain in enumerate(emc_targets.rf_chains):
+            cost_val = _eval_rf_chain_cost(chain, self.state)
+            self.rf_chain_costs.append(cost_val)
+            for m in chain:
+                if m in self.comp_to_rf_chain:
+                    self.comp_to_rf_chain[m].append(idx)
+
         self.total_emc_penalty = (
             sum(self.decoupling_costs)
             + sum(self.inductor_costs)
@@ -1232,6 +1414,7 @@ class _IncrementalEvaluator:
             + sum(self.domain_costs)
             + sum(self.bus_costs)
             + sum(self.esd_costs)
+            + sum(self.rf_chain_costs)
         )
         self.cur_cost = self._compute_total_cost()
 
@@ -1283,25 +1466,23 @@ class _IncrementalEvaluator:
     ) -> float:
         if c_ref not in self.state:
             return 0.0
-        cx, cy, _ = (
-            override_pose
-            if (override_ref == c_ref and override_pose is not None)
-            else self.state[c_ref]
-        )
         best_d = float("inf")
+        pad_offsets = self.emc_targets.pad_offsets
+        dec_pads = self.emc_targets.decoupling_pads
         for u_ref in target_ics:
             if u_ref not in self.state:
                 continue
-            ux, uy, _ = (
-                override_pose
-                if (override_ref == u_ref and override_pose is not None)
-                else self.state[u_ref]
+            d = _decoupling_pad_distance_mm(
+                c_ref,
+                u_ref,
+                self.state,
+                pad_offsets,
+                dec_pads,
+                override_ref=override_ref,
+                override_pose=override_pose,
             )
-            d = math.hypot(cx - ux, cy - uy)
             best_d = min(best_d, d)
-        if best_d < float("inf") and best_d > self.max_cap_dist:
-            return 12.0 * decoupling_effective_inductance_nh(best_d) + 25.0 * (best_d - self.max_cap_dist)
-        return 0.0
+        return _eval_decoupling_cost_val(best_d, self.max_cap_dist, self.inner_pull_w)
 
     def _eval_inductor(
         self,
@@ -1511,6 +1692,15 @@ class _IncrementalEvaluator:
                 delta_emc += nv - ov
                 esd_updates.append((idx, nv))
 
+        rf_chain_updates: list[tuple[int, float]] = []
+        for idx in self.comp_to_rf_chain[ref]:
+            chain = self.emc_targets.rf_chains[idx]
+            nv = _eval_rf_chain_cost(chain, self.state, override_ref=ref, override_pose=pose)
+            ov = self.rf_chain_costs[idx]
+            if nv != ov:
+                delta_emc += nv - ov
+                rf_chain_updates.append((idx, nv))
+
         new_cost = (
             (self.total_weighted_hpwl + delta_wh)
             + 2000.0 * (self.total_overlap_area + delta_ov_area)
@@ -1546,6 +1736,7 @@ class _IncrementalEvaluator:
             domain_updates,
             bus_updates,
             esd_updates,
+            rf_chain_updates,
             new_cost,
         )
         return new_cost, token
@@ -1578,6 +1769,7 @@ class _IncrementalEvaluator:
             domain_updates,
             bus_updates,
             esd_updates,
+            rf_chain_updates,
             new_cost,
         ) = token
 
@@ -1623,6 +1815,8 @@ class _IncrementalEvaluator:
             self.bus_costs[idx] = nv
         for idx, nv in esd_updates:
             self.esd_costs[idx] = nv
+        for idx, nv in rf_chain_updates:
+            self.rf_chain_costs[idx] = nv
         self.cur_cost = new_cost
 
 

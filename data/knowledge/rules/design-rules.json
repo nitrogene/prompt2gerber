@@ -245,7 +245,8 @@
       "doc_path": "power/README.md",
       "standard": "AVX ESL Tables / PDN App Notes",
       "thresholds": {
-        "max_trace_to_cap_mm": 3.0
+        "max_trace_to_cap_mm": 3.0,
+        "inner_pull_weight": 2.0
       }
     },
     "power-002": {
@@ -474,6 +475,17 @@
       "doc_path": "interfaces-esd/README.md",
       "standard": "RF Module Antenna Keepout Guidelines",
       "thresholds": {}
+    },
+    "if-007": {
+      "topic": "interfaces-esd",
+      "title": "Discrete RF 50 Ω Signal-Chain Inline Layout",
+      "doc_path": "interfaces-esd/README.md",
+      "standard": "Semtech SX1262 / AN1200.40 Discrete RF Layout Guidelines",
+      "thresholds": {
+        "detour_weight": 12.0,
+        "order_violation_weight": 30.0,
+        "max_segment_mm": 6.0
+      }
     },
     "cal-001": {
       "topic": "calibration",
