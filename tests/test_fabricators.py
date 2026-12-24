@@ -138,7 +138,14 @@ def test_sync_kicad_pro_design_rules(tmp_path: Path) -> None:
     assert rules["min_via_diameter"] == pytest.approx(0.45)
     assert rules["min_via_annular_width"] == pytest.approx(0.075)
     assert rules["min_through_hole_diameter"] == pytest.approx(0.3)
-    assert rules["min_copper_edge_clearance"] == pytest.approx(0.5)
+    assert rules["min_hole_clearance"] == pytest.approx(0.2)
+    assert rules["min_copper_edge_clearance"] == pytest.approx(0.2)
+    dru_path = tmp_path / "Demo.kicad_dru"
+    assert dru_path.is_file()
+    dru_text = dru_path.read_text(encoding="utf-8")
+    assert "# BEGIN prompt2gerber_edge_clearance" in dru_text
+    assert "(constraint edge_clearance (min 0.500mm))" in dru_text
+    assert "# END prompt2gerber_edge_clearance" in dru_text
 
 
 def test_resolve_layer_heights_mm() -> None:
