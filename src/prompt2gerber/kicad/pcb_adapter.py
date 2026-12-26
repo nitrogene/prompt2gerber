@@ -400,10 +400,10 @@ for ref, comp in components.items():
 
     board.Add(fp)
     fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(x_mm), pcbnew.FromMM(y_mm)))
-    fp.SetOrientationDegrees(rot_deg)
-    _ensure_fallback_3d_model(fp, ref, comp["footprint"])
     if side == "bottom" and fp.GetLayer() != pcbnew.B_Cu:
         fp.Flip(fp.GetPosition(), False)
+    fp.SetOrientationDegrees(rot_deg)
+    _ensure_fallback_3d_model(fp, ref, comp["footprint"])
 
 # Assign nets to pads
 fp_by_ref = {fp.GetReference(): fp for fp in board.GetFootprints()}

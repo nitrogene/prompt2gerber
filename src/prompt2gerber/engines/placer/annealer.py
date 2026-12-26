@@ -65,6 +65,8 @@ class PlacementResult:
     overlaps: int
     out_of_bounds: int
     cost: float = 0.0
+    oob_free: int = 0
+    oob_anchored: int = 0
 
 
 def _component_half_extents(
@@ -205,6 +207,56 @@ def _component_layer(comp: ComponentGeometry, constraints: BoardConstraints) -> 
 
 def _is_through_hole(comp: ComponentGeometry) -> bool:
     return any(p.drill_mm > 0.0 for p in comp.pads)
+
+
+def _tht_pad_world_boxes(
+    comp: ComponentGeometry,
+    x: float,
+    y: float,
+    rot_deg: float,
+    layer: int,
+    margin_mm: float = 0.25,
+) -> list[tuple[float, float, float, float]]:
+    """Return world-space bounding boxes for through-hole pads of `comp`."""
+    swap = round(rot_deg) % 180 == 90
+    boxes: list[tuple[float, float, float, float]] = []
+    for pad in comp.pads:
+        if pad.drill_mm <= 0.0:
+            continue
+        dy0 = -pad.dy_0_mm if layer == 2 else pad.dy_0_mm
+        dx, dy = rotate_vector(pad.dx_0_mm, dy0, rot_deg)
+        px = x + dx
+        py = y + dy
+        hw = ((pad.height_mm if swap else pad.width_mm) / 2.0) + margin_mm
+        hh = ((pad.width_mm if swap else pad.height_mm) / 2.0) + margin_mm
+        boxes.append((px - hw, py - hh, px + hw, py + hh))
+    return boxes
+
+
+def _pair_overlap_area(
+    box_a: tuple[float, float, float, float],
+    box_b: tuple[float, float, float, float],
+    same_side: bool,
+    tht_a: list[tuple[float, float, float, float]],
+    tht_b: list[tuple[float, float, float, float]],
+) -> float:
+    """Return overlap area between two components, using THT pad boxes for cross-side pairs."""
+    if same_side:
+        dx = min(box_a[2], box_b[2]) - max(box_a[0], box_b[0])
+        dy = min(box_a[3], box_b[3]) - max(box_a[1], box_b[1])
+        return dx * dy if (dx > 0.0 and dy > 0.0) else 0.0
+    if not tht_a and not tht_b:
+        return 0.0
+    rects_a = tht_a if tht_a else [box_a]
+    rects_b = tht_b if tht_b else [box_b]
+    area = 0.0
+    for ax0, ay0, ax1, ay1 in rects_a:
+        for bx0, by0, bx1, by1 in rects_b:
+            dx = min(ax1, bx1) - max(ax0, bx0)
+            dy = min(ay1, by1) - max(ay0, by0)
+            if dx > 0.0 and dy > 0.0:
+                area += dx * dy
+    return area
 
 
 def _polygon_area(polygon: list[list[float]]) -> float:
@@ -494,9 +546,11 @@ def find_fixed_constraint_conflicts(
                     h_mm - (py + ph / 2.0),
                 )
             if edge_dist < min_pad_edge:
+                inset_needed = min_pad_edge - edge_dist
                 conflicts.append(
                     f"anchor '{ref}' pad {pad.number} [{pad.net or 'NC'}] edge clearance is "
-                    f"{edge_dist:.2f}mm (< {min_pad_edge:.2f}mm); inset anchor from Edge.Cuts"
+                    f"{edge_dist:.2f}mm (< {min_pad_edge:.2f}mm); inset anchor from Edge.Cuts "
+                    f"by >= {inset_needed:.2f}mm"
                 )
                 break
 
@@ -666,19 +720,35 @@ def _evaluate(
         else {ref: _component_layer(snapshot.components[ref], constraints) for ref in refs}
     )
     tht = {ref: _is_through_hole(snapshot.components[ref]) for ref in refs}
+    tht_boxes: dict[str, list[tuple[float, float, float, float]]] = {
+        ref: (
+            _tht_pad_world_boxes(
+                snapshot.components[ref],
+                state[ref][0],
+                state[ref][1],
+                state[ref][2],
+                layers[ref],
+            )
+            if tht[ref]
+            else []
+        )
+        for ref in refs
+    }
     for i in range(len(refs)):
         ri = refs[i]
-        ax0, ay0, ax1, ay1 = boxes[ri]
+        ba = boxes[ri]
         for j in range(i + 1, len(refs)):
             rj = refs[j]
-            if layers[ri] != layers[rj] and not (tht[ri] or tht[rj]):
-                continue
-            bx0, by0, bx1, by1 = boxes[rj]
-            dx = min(ax1, bx1) - max(ax0, bx0)
-            dy = min(ay1, by1) - max(ay0, by0)
-            if dx > 0.0 and dy > 0.0:
+            area = _pair_overlap_area(
+                ba,
+                boxes[rj],
+                same_side=(layers[ri] == layers[rj]),
+                tht_a=tht_boxes[ri],
+                tht_b=tht_boxes[rj],
+            )
+            if area > 0.0:
                 overlaps += 1
-                overlap_area += dx * dy
+                overlap_area += area
 
     obstacle_rects = _collect_obstacle_rects(snapshot, constraints)
     if obstacle_rects:
@@ -864,18 +934,35 @@ class _IncrementalEvaluator:
         self.total_overlaps = 0
         self.total_overlap_area = 0.0
 
+        self.tht_boxes: list[list[tuple[float, float, float, float]]] = [
+            (
+                _tht_pad_world_boxes(
+                    snapshot.components[ref],
+                    state[ref][0],
+                    state[ref][1],
+                    state[ref][2],
+                    layers[ref],
+                )
+                if self.tht[idx]
+                else []
+            )
+            for idx, ref in enumerate(self.refs)
+        ]
+
         for i in range(n):
-            ax0, ay0, ax1, ay1 = self.boxes[i]
+            ba = self.boxes[i]
+            ax0, ay0, ax1, ay1 = ba
             li = layers[self.refs[i]]
-            ti = self.tht[i]
+            tht_i = self.tht_boxes[i]
             for j in range(i + 1, n):
-                if li != layers[self.refs[j]] and not (ti or self.tht[j]):
-                    continue
-                bx0, by0, bx1, by1 = self.boxes[j]
-                dx = min(ax1, bx1) - max(ax0, bx0)
-                dy = min(ay1, by1) - max(ay0, by0)
-                if dx > 0.0 and dy > 0.0:
-                    area = dx * dy
+                area = _pair_overlap_area(
+                    ba,
+                    self.boxes[j],
+                    same_side=(li == layers[self.refs[j]]),
+                    tht_a=tht_i,
+                    tht_b=self.tht_boxes[j],
+                )
+                if area > 0.0:
                     self.pair_ov_cnt[i][j] = self.pair_ov_cnt[j][i] = 1
                     self.pair_ov_area[i][j] = self.pair_ov_area[j][i] = area
                     self.total_overlaps += 1
@@ -1167,7 +1254,17 @@ class _IncrementalEvaluator:
         delta_oob = new_oob - self.oob_penalties[i]
 
         ax0, ay0, ax1, ay1 = new_box
-        ti = self.tht[i]
+        new_tht_i = (
+            _tht_pad_world_boxes(
+                self.snapshot.components[self.refs[i]],
+                pose[0],
+                pose[1],
+                pose[2],
+                new_layer,
+            )
+            if self.tht[i]
+            else []
+        )
         new_pair_updates: list[tuple[int, int, float]] = []
         delta_ov_cnt = 0
         delta_ov_area = 0.0
@@ -1177,16 +1274,14 @@ class _IncrementalEvaluator:
         for j in range(len(self.refs)):
             if j == i:
                 continue
-            if new_layer != self.layers[self.refs[j]] and not (ti or self.tht[j]):
-                nc, na = 0, 0.0
-            else:
-                bx0, by0, bx1, by1 = self.boxes[j]
-                dx = min(ax1, bx1) - max(ax0, bx0)
-                dy = min(ay1, by1) - max(ay0, by0)
-                if dx > 0.0 and dy > 0.0:
-                    nc, na = 1, dx * dy
-                else:
-                    nc, na = 0, 0.0
+            na = _pair_overlap_area(
+                new_box,
+                self.boxes[j],
+                same_side=(new_layer == self.layers[self.refs[j]]),
+                tht_a=new_tht_i,
+                tht_b=self.tht_boxes[j],
+            )
+            nc = 1 if na > 0.0 else 0
             oc = row_cnt[j]
             oa = row_area[j]
             if nc != oc or na != oa:
@@ -1390,6 +1485,14 @@ class _IncrementalEvaluator:
         self.state[ref] = pose
         self.layers[ref] = new_layer
         self.boxes[i] = new_box
+        if self.tht[i]:
+            self.tht_boxes[i] = _tht_pad_world_boxes(
+                self.snapshot.components[ref],
+                pose[0],
+                pose[1],
+                pose[2],
+                new_layer,
+            )
         self.oob_penalties[i] = new_oob
         self.total_oob_penalty += delta_oob
 
@@ -1648,11 +1751,16 @@ def place_board(
             layers_override=layers_state,
             emc_targets=emc_targets,
         )
+        oob_free, oob_anchored = _count_oob_split(
+            state, snapshot, constraints, manifest, routing_margin_mm, extents_cache
+        )
         return PlacementResult(
             placements=_format_placements(state, snapshot, constraints, layers_override=layers_state),
             hpwl_mm=round(hpwl, 3),
             overlaps=overlaps,
             out_of_bounds=oob,
+            oob_free=oob_free,
+            oob_anchored=oob_anchored,
         )
 
     effective_iterations = (
@@ -1791,6 +1899,9 @@ def place_board(
         layers_override=best_layers,
         emc_targets=emc_targets,
     )
+    oob_free, oob_anchored = _count_oob_split(
+        best_state, snapshot, constraints, manifest, routing_margin_mm, extents_cache
+    )
     return PlacementResult(
         placements=_format_placements(
             best_state, snapshot, constraints, layers_override=best_layers
@@ -1799,7 +1910,50 @@ def place_board(
         overlaps=overlaps,
         out_of_bounds=oob,
         cost=round(final_cost, 3),
+        oob_free=oob_free,
+        oob_anchored=oob_anchored,
     )
+
+
+def _count_oob_split(
+    state: dict[str, tuple[float, float, float]],
+    snapshot: BoardGeometrySnapshot,
+    constraints: BoardConstraints,
+    manifest: PcbManifest | None,
+    routing_margin_mm: float,
+    extents_cache: dict[tuple[str, int], tuple[float, float, float, float]] | None,
+) -> tuple[int, int]:
+    """Split out-of-bounds components into `(oob_free, oob_anchored)` using `comp.locked`."""
+    w_mm = constraints.board.width_mm
+    h_mm = constraints.board.height_mm
+    clearance = constraints.board.edge_clearance_mm or 0.5
+    outline_poly = constraints.board.outline_polygon_mm
+    use_poly = bool(outline_poly and len(outline_poly) >= 3)
+    oob_free = 0
+    oob_anchored = 0
+    for ref, (x, y, rot) in state.items():
+        comp = snapshot.components[ref]
+        _, is_oob, _ = _compute_box_and_oob(
+            ref,
+            x,
+            y,
+            rot,
+            comp,
+            manifest,
+            routing_margin_mm,
+            extents_cache,
+            w_mm,
+            h_mm,
+            clearance,
+            outline_poly,
+            use_poly,
+        )
+        if is_oob:
+            if comp.locked:
+                oob_anchored += 1
+            else:
+                oob_free += 1
+    return oob_free, oob_anchored
 
 
 def _snap_decoupling_caps(
@@ -1880,4 +2034,4 @@ def place_board_portfolio(
     workers = min(n, os.cpu_count() or 4)
     with ThreadPoolExecutor(max_workers=workers) as pool:
         candidates = list(pool.map(_run_seed, [seed + i for i in range(n)]))
-    return min(candidates, key=lambda r: (r.overlaps, r.out_of_bounds, r.cost, r.hpwl_mm))
+    return min(candidates, key=lambda r: (r.overlaps, r.oob_free, r.cost, r.hpwl_mm))

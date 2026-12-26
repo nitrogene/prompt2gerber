@@ -234,7 +234,7 @@ def run_pipeline2(
     attempts = max(1, layout_retries)
     best_placement: PlacementResult | None = None
     best_metrics: dict[str, Any] = {}
-    best_rank: tuple[int, int, int, float] = (999999, 999999, 999999, 999999.0)
+    best_rank: tuple[int, int, int, int, float] = (999999, 999999, 999999, 999999, 999999.0)
     best_ses_bytes: bytes | None = None
     best_attempt = -1
     last_applied_attempt: int | None = None
@@ -258,7 +258,12 @@ def run_pipeline2(
         fanout_enabled=fanout_enabled,
     )
     effective_route_passes = max(route_passes, 24) if is_complex_board else route_passes
-    adaptive_max_time = compute_adaptive_max_time_sec(len(snapshot.nets), fanout_enabled)
+    adaptive_max_time = compute_adaptive_max_time_sec(
+        len(snapshot.nets),
+        fanout_enabled,
+        layers=constraints.board.layers,
+        pads_count=snapshot.pads_count,
+    )
 
     routing_margin = 0.0
     extra_margins_mm: dict[str, float] = {}
@@ -312,7 +317,8 @@ def run_pipeline2(
         place_sec = round(time.monotonic() - t_place, 3)
         _emit(
             f"      Placement : HPWL={placement.hpwl_mm}mm, "
-            f"overlaps={placement.overlaps}, oob={placement.out_of_bounds} ({place_sec:.1f}s)"
+            f"overlaps={placement.overlaps}, oob={placement.out_of_bounds} "
+            f"(free={placement.oob_free}, anchored={placement.oob_anchored}) ({place_sec:.1f}s)"
         )
         if placement.overlaps > 0:
             attempt_timings.append(
@@ -327,15 +333,26 @@ def run_pipeline2(
                 "skipping routing."
             )
             if best_placement is None or (
-                placement.overlaps + placement.out_of_bounds,
+                placement.overlaps,
                 999999,
                 999999,
+                placement.oob_free,
                 999999.0,
             ) < best_rank:
                 best_placement = placement
-                best_rank = (placement.overlaps + placement.out_of_bounds, 999999, 999999, 999999.0)
+                best_rank = (placement.overlaps, 999999, 999999, placement.oob_free, 999999.0)
                 best_attempt = attempt
-            routing_margin = round(routing_margin + 0.2, 3)
+            # Increasing margins when components already overlap makes boxes even larger
+            # and causes cascading skipped attempts on dense boards (e.g. LogicAnalyzer16).
+            prev_margin = routing_margin
+            routing_margin = max(0.0, round(routing_margin - 0.2, 3))
+            if extra_margins_mm:
+                for ref in list(extra_margins_mm):
+                    extra_margins_mm[ref] = max(0.0, round(extra_margins_mm[ref] * 0.5, 3))
+            _emit(
+                f"      [Backoff] Reducing routing_margin {prev_margin:.2f}mm -> "
+                f"{routing_margin:.2f}mm (and halving extra margins) to resolve overlaps."
+            )
             continue
 
         t_fanout = time.monotonic()
@@ -475,9 +492,10 @@ def run_pipeline2(
                     max_span = float(grp.get("max_span_mm") or max(6.0, 2.5 * len(pts)))
                     emc_tiebreak += span + (10.0 * (span - max_span) if span > max_span else 0.0)
         rank = (
-            placement.overlaps + placement.out_of_bounds,
+            placement.overlaps,
             int(unrouted) if unrouted is not None else 999999,
             int(viols) if viols is not None else 999999,
+            placement.oob_free,
             round(emc_tiebreak, 2),
         )
         if best_placement is None or rank < best_rank:
@@ -722,6 +740,7 @@ def run_pipeline2(
                     fanout_enabled=fanout_enabled,
                     optimizer_mode="parallel",
                     layer_heights_mm=layer_heights_mm,
+                    neck_width_um=neck_width_um,
                     ignore_net_classes=ignored_classes,
                     initial_session=seed_ses,
                 )

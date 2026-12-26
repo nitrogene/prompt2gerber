@@ -163,7 +163,9 @@ def test_compute_adaptive_max_time_sec() -> None:
     assert compute_adaptive_max_time_sec(8, fanout_enabled=False) == 300
     assert compute_adaptive_max_time_sec(28, fanout_enabled=True) == 352
     assert compute_adaptive_max_time_sec(150, fanout_enabled=True) == 840
-    assert compute_adaptive_max_time_sec(500, fanout_enabled=True) == 900
+    assert compute_adaptive_max_time_sec(500, fanout_enabled=True) == 1800
+    assert compute_adaptive_max_time_sec(58, fanout_enabled=True, layers=6, pads_count=500) == 1012
+    assert compute_adaptive_max_time_sec(148, fanout_enabled=True, layers=6, pads_count=680) == 1552
 
 
 def test_resolve_ignored_gnd_dsn_classes_and_runner_flags(tmp_path: Path) -> None:

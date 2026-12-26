@@ -174,6 +174,8 @@ def pcb_build(
                 "hpwl_mm": res.placement.hpwl_mm,
                 "overlaps": res.placement.overlaps,
                 "out_of_bounds": res.placement.out_of_bounds,
+                "oob_free": res.placement.oob_free,
+                "oob_anchored": res.placement.oob_anchored,
             },
             "emc": emc_summary,
             "routing": res.routing_metrics,
@@ -201,7 +203,8 @@ def pcb_build(
     typer.echo(f"PCB       : {res.pcb_file}")
     typer.echo(
         f"Placement : HPWL={res.placement.hpwl_mm}mm, "
-        f"overlaps={res.placement.overlaps}, oob={res.placement.out_of_bounds}"
+        f"overlaps={res.placement.overlaps}, oob={res.placement.out_of_bounds} "
+        f"(free={res.placement.oob_free}, anchored={res.placement.oob_anchored})"
     )
     typer.echo(f"Routing   : {res.routing_metrics.get('summary')}")
     if res.ses_metrology is not None:
@@ -383,3 +386,55 @@ def pcb_inspect(
         raise typer.Exit(code=1) from exc
 
     typer.echo(json.dumps(report, indent=2))
+
+
+@pcb_app.command("check")
+def pcb_check(
+    workspace: Annotated[
+        Path,
+        typer.Argument(help="Target PCB workspace directory."),
+    ] = Path("."),
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit findings as JSON."),
+    ] = False,
+    strict: Annotated[
+        bool,
+        typer.Option("--strict", help="Exit non-zero if any pre-flight warning is found."),
+    ] = False,
+) -> None:
+    """Run fast pure-Python pre-flight checks on `constraints.json` / `netlist.json`."""
+    import json
+
+    from prompt2gerber.kicad.anchor_check import check_constraints_preflight
+    from prompt2gerber.schemas import Netlist
+
+    try:
+        ws = require_initialized_workspace(workspace)
+        netlist_path = ws / "netlist.json"
+        if not netlist_path.is_file():
+            raise FileNotFoundError(f"Missing netlist.json in {ws}")
+        netlist = Netlist.model_validate(json.loads(netlist_path.read_text(encoding="utf-8")))
+        issues = check_constraints_preflight(ws, netlist)
+    except (FileNotFoundError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(
+            json.dumps(
+                [
+                    {"severity": i.severity, "rule": i.rule, "message": i.message}
+                    for i in issues
+                ],
+                indent=2,
+            )
+        )
+    elif not issues:
+        typer.echo("Pre-flight OK: no issues found in constraints.json / netlist.json.")
+    else:
+        for i in issues:
+            typer.echo(f"[{i.severity.upper()}] ({i.rule}) {i.message}")
+
+    if strict and issues:
+        raise typer.Exit(code=1)

@@ -578,6 +578,35 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
                 )
             )
 
+    # 11. Info check: discrete RF feed nets missing a dedicated `no_neckdown_classes` entry (`if-007`)
+    nl_nets = netlist_data.get("nets", {})
+    net_names = nl_nets.keys() if isinstance(nl_nets, dict) else ()
+    rf_tokens = ("RF_RFO", "RF_IN", "RF_OUT", "RF_MATCH", "ANT_FEED")
+    rf_nets = sorted(
+        str(name)
+        for name in net_names
+        if any(tok in str(name).upper() for tok in rf_tokens)
+    )
+    if rf_nets:
+        no_neckdown = {
+            str(c).upper() for c in (constraints_data.get("no_neckdown_classes") or [])
+        }
+        has_rf_class = any("RF" in cls or "ANT" in cls for cls in no_neckdown)
+        if not has_rf_class:
+            sample = ", ".join(rf_nets[:4])
+            items.append(
+                MigrationAuditItem(
+                    severity="info",
+                    code="rf_nets_missing_no_neckdown",
+                    rule_id="if-007",
+                    message=(
+                        f"Discrete RF net(s) detected ({sample}) without an RF class in "
+                        "`no_neckdown_classes`; add a dedicated RF `net_class` and keep "
+                        "matching passives close with `near` or `rigid_groups`."
+                    ),
+                )
+            )
+
     return items
 
 

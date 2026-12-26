@@ -282,6 +282,28 @@ def _tool_kb_show(args: dict[str, Any]) -> dict[str, Any]:
     return entry
 
 
+def _tool_pcb_check(args: dict[str, Any]) -> dict[str, Any]:
+    import json
+
+    from prompt2gerber.kicad.anchor_check import check_constraints_preflight
+    from prompt2gerber.schemas import Netlist
+
+    workspace = Path(args.get("workspace", "."))
+    netlist_path = workspace / "netlist.json"
+    if not netlist_path.is_file():
+        raise FileNotFoundError(f"Missing netlist.json in {workspace}")
+    netlist = Netlist.model_validate(json.loads(netlist_path.read_text(encoding="utf-8")))
+    issues = check_constraints_preflight(workspace, netlist)
+    return {
+        "ok": len(issues) == 0,
+        "issue_count": len(issues),
+        "issues": [
+            {"severity": i.severity, "rule": i.rule, "message": i.message}
+            for i in issues
+        ],
+    }
+
+
 def _tool_pcb_inspect(args: dict[str, Any]) -> dict[str, Any]:
     from prompt2gerber.pcb_inspect import inspect_pcb_workspace
 
@@ -385,6 +407,16 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "pcb_check",
+        "description": "Run fast pure-Python pre-flight checks on `constraints.json` / `netlist.json` (anchor edge clearances, overlaps, keepouts, edge_flush, density, net_classes).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workspace": {"type": "string"},
+            },
+        },
+    },
+    {
         "name": "pcb_inspect",
         "description": "Inspect local pads, vias, tracks, and DRC findings in a `.kicad_pcb` region (replaces ad-hoc pcbnew scripts).",
         "inputSchema": {
@@ -409,6 +441,7 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "build": _tool_build,
     "kb_search": _tool_kb_search,
     "kb_show": _tool_kb_show,
+    "pcb_check": _tool_pcb_check,
     "pcb_inspect": _tool_pcb_inspect,
 }
 

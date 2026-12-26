@@ -45,10 +45,18 @@ def resolve_fastroute_limits(constraints: BoardConstraints) -> tuple[int, int]:
 def compute_adaptive_max_time_sec(
     nets_count: int,
     fanout_enabled: bool = False,
+    *,
+    layers: int = 2,
+    pads_count: int = 0,
 ) -> int:
-    """Compute a deterministic FastRoute wall-clock cap (300..900 s) from board complexity."""
+    """Compute a deterministic FastRoute wall-clock cap (300..1800 s) from board complexity."""
     base = 180 + max(0, nets_count) * 4 + (60 if fanout_enabled else 0)
-    return max(300, min(900, base))
+    if layers >= 6:
+        base += 240
+    if pads_count >= 250:
+        base += min(480, pads_count - 200)
+    cap = 1800 if (layers >= 6 or nets_count >= 100 or pads_count >= 400) else 900
+    return max(300, min(cap, base))
 
 
 def resolve_ignored_gnd_dsn_classes(

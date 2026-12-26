@@ -74,6 +74,8 @@ def write_build_reports(
             "hpwl_mm": p2.placement.hpwl_mm,
             "overlaps": p2.placement.overlaps,
             "out_of_bounds": p2.placement.out_of_bounds,
+            "oob_free": p2.placement.oob_free,
+            "oob_anchored": p2.placement.oob_anchored,
         },
         "routing": p2.routing_metrics,
         "stitching_vias_added": p2.stitching_vias_added,
