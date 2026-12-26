@@ -50,11 +50,11 @@ def strip_md(text: str) -> str:
     return re.sub(r"[*_`]", "", text).strip()
 
 
-def load_latest_history(project_dir: Path) -> dict[str, Any] | None:
+def load_latest_history(project_dir: Path, command: str = "pcb build") -> dict[str, Any] | None:
     history_path = project_dir / "fab" / "reports" / "build_history.jsonl"
     if not history_path.is_file():
         return None
-    latest_pcb: dict[str, Any] | None = None
+    latest: dict[str, Any] | None = None
     for line in history_path.read_text(encoding="utf-8", errors="replace").splitlines():
         line = line.strip()
         if not line:
@@ -63,9 +63,9 @@ def load_latest_history(project_dir: Path) -> dict[str, Any] | None:
             rec = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if rec.get("command") == "pcb build":
-            latest_pcb = rec
-    return latest_pcb
+        if rec.get("command") == command:
+            latest = rec
+    return latest
 
 
 def load_net_count(project_dir: Path) -> int | None:
@@ -248,8 +248,19 @@ def main(argv: list[str] | None = None) -> int:
                         f"Table nets={doc_nets} vs netlist.json nets={actual_nets}.",
                     )
 
+        # Latest build_history.jsonl SCH build ERC check
+        sch_hist = load_latest_history(project_dir, command="sch build")
+        if sch_hist is not None:
+            erc = (sch_hist.get("details") or {}).get("erc") or {}
+            if row["status"].lower() == "verified" and erc.get("errors", 0) != 0:
+                add_issue(
+                    "erc_status_mismatch",
+                    name,
+                    f"Table marks Verified but latest ERC has errors={erc.get('errors')}.",
+                )
+
         # Latest build_history.jsonl PCB build metrics
-        hist = load_latest_history(project_dir)
+        hist = load_latest_history(project_dir, command="pcb build")
         if hist is None:
             add_issue("missing_history", name, "No 'pcb build' entry in fab/reports/build_history.jsonl.")
             continue
@@ -287,7 +298,17 @@ def main(argv: list[str] | None = None) -> int:
                 )
 
         actual_oob = placement.get("out_of_bounds")
-        if isinstance(actual_oob, int) and row["oob_raw"].isdigit() and int(row["oob_raw"]) != actual_oob:
+        actual_oob_free = placement.get("oob_free")
+        actual_oob_anc = placement.get("oob_anchored")
+        m_oob_pair = DRC_PAIR_RE.match(row["oob_raw"])
+        if m_oob_pair and isinstance(actual_oob_free, int) and isinstance(actual_oob_anc, int):
+            if int(m_oob_pair.group(1)) != actual_oob_free or int(m_oob_pair.group(2)) != actual_oob_anc:
+                add_issue(
+                    "oob_mismatch",
+                    name,
+                    f"Table OOB='{row['oob_raw']}' vs build_history.jsonl={actual_oob_free}/{actual_oob_anc}.",
+                )
+        elif isinstance(actual_oob, int) and row["oob_raw"].isdigit() and int(row["oob_raw"]) != actual_oob:
             add_issue(
                 "oob_mismatch",
                 name,
