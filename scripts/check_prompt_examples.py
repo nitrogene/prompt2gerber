@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+"""Check docs/prompt-examples.md against sandbox-agent/ benchmark outputs and docs/assets/.
+
+Usage:
+    python scripts/check_prompt_examples.py
+    python scripts/check_prompt_examples.py --strict
+    python scripts/check_prompt_examples.py --json
+    python scripts/check_prompt_examples.py --copy-assets
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DOC_PATH = REPO_ROOT / "docs" / "prompt-examples.md"
+SANDBOX_DIR = REPO_ROOT / "sandbox-agent"
+ASSETS_DIR = REPO_ROOT / "docs" / "assets"
+
+TABLE_ROW_RE = re.compile(
+    r"^\|\s*(\d+)\s*\|\s*\[([^\]]+)\]\(#([^)]+)\)\s*\|\s*([^|]+?)\s*\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*(.+?)\s*\|$"
+)
+HEADING_RE = re.compile(r"^(#{2,3})\s+(.+?)\s*$")
+SECONDS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*s")
+NETS_RE = re.compile(r"~?(\d+)\s+nets?")
+STATUS_WORD_RE = re.compile(r"\b(verified|observed|proposed)\b", re.IGNORECASE)
+
+
+def github_slug(heading: str) -> str:
+    """Approximate GitHub-flavored Markdown heading anchor slug."""
+    text = heading.strip().lower()
+    # Remove markdown emphasis markers and inline code backticks.
+    text = re.sub(r"[*_`]", "", text)
+    # Keep word chars, spaces, and hyphens (GitHub strips punctuation like parentheses, slashes, colons, em-dashes).
+    text = re.sub(r"[^\w\s-]", "", text, flags=re.UNICODE)
+    # Collapse spaces to single hyphens without collapsing double hyphens generated from removed punctuation.
+    text = text.replace(" ", "-")
+    return text.strip("-")
+
+
+def strip_md(text: str) -> str:
+    return re.sub(r"[*_`]", "", text).strip()
+
+
+def load_latest_history(project_dir: Path) -> dict[str, Any] | None:
+    history_path = project_dir / "fab" / "reports" / "build_history.jsonl"
+    if not history_path.is_file():
+        return None
+    latest_pcb: dict[str, Any] | None = None
+    for line in history_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if rec.get("command") == "pcb build":
+            latest_pcb = rec
+    return latest_pcb
+
+
+def load_net_count(project_dir: Path) -> int | None:
+    netlist_path = project_dir / "netlist.json"
+    if not netlist_path.is_file():
+        return None
+    try:
+        data = json.loads(netlist_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+    nets = data.get("nets")
+    if isinstance(nets, dict):
+        return len(nets)
+    if isinstance(nets, list):
+        return len(nets)
+    return None
+
+
+def load_layer_count(project_dir: Path) -> int | None:
+    constraints_path = project_dir / "constraints.json"
+    if not constraints_path.is_file():
+        return None
+    try:
+        data = json.loads(constraints_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+    board = data.get("board")
+    if isinstance(board, dict) and isinstance(board.get("layers"), int):
+        return board["layers"]
+    return None
+
+
+def parse_doc(doc_path: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """Return (table_rows, headings_by_slug)."""
+    lines = doc_path.read_text(encoding="utf-8").splitlines()
+    table_rows: list[dict[str, Any]] = []
+    headings: dict[str, str] = {}
+
+    for line_no, line in enumerate(lines, start=1):
+        m_row = TABLE_ROW_RE.match(line)
+        if m_row:
+            rank, name, anchor, status, layers, nets, runtime, focus = m_row.groups()
+            table_rows.append(
+                {
+                    "line": line_no,
+                    "rank": int(rank),
+                    "name": name.strip(),
+                    "anchor": anchor.strip(),
+                    "status": strip_md(status),
+                    "layers": int(layers),
+                    "nets_raw": nets.strip(),
+                    "runtime_raw": runtime.strip(),
+                    "focus": focus.strip(),
+                }
+            )
+            continue
+
+        m_head = HEADING_RE.match(line)
+        if m_head:
+            heading_text = m_head.group(2).strip()
+            slug = github_slug(heading_text)
+            if slug and slug not in headings:
+                headings[slug] = heading_text
+
+    return table_rows, headings
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Verify docs/prompt-examples.md against sandbox-agent/ reports and docs/assets/."
+    )
+    parser.add_argument("--doc", type=Path, default=DOC_PATH, help="Path to prompt-examples.md")
+    parser.add_argument("--sandbox", type=Path, default=SANDBOX_DIR, help="Path to sandbox-agent directory")
+    parser.add_argument("--assets", type=Path, default=ASSETS_DIR, help="Path to docs/assets directory")
+    parser.add_argument("--strict", action="store_true", help="Exit non-zero if any discrepancy is found")
+    parser.add_argument("--json", action="store_true", help="Emit report as JSON")
+    parser.add_argument(
+        "--copy-assets",
+        action="store_true",
+        help="Copy missing render_top.png / render_bottom.png from sandbox-agent/ to docs/assets/",
+    )
+    args = parser.parse_args(argv)
+
+    if not args.doc.is_file():
+        print(f"ERROR: Documentation file not found: {args.doc}", file=sys.stderr)
+        return 2
+
+    table_rows, headings = parse_doc(args.doc)
+    issues: list[dict[str, Any]] = []
+    copied: list[str] = []
+
+    def add_issue(kind: str, example: str, message: str) -> None:
+        issues.append({"kind": kind, "example": example, "message": message})
+
+    for row in table_rows:
+        name = row["name"]
+        anchor = row["anchor"]
+        project_dir = args.sandbox / name
+
+        # 1. Check anchor exists and status matches heading text.
+        heading = headings.get(anchor)
+        if heading is None:
+            add_issue("broken_anchor", name, f"Table anchor #{anchor} not found in document headings.")
+        else:
+            m_hs = STATUS_WORD_RE.search(heading)
+            if m_hs and m_hs.group(1).lower() != row["status"].lower():
+                add_issue(
+                    "status_mismatch",
+                    name,
+                    f"Table status is '{row['status']}' but heading says '{m_hs.group(1)}' ({heading}).",
+                )
+
+        # 2. Check assets exist (and optionally copy missing renders).
+        asset_slug = name.lower()
+        top_dst = args.assets / f"{asset_slug}-3d.png"
+        bot_dst = args.assets / f"{asset_slug}-3d-bottom.png"
+        top_src = project_dir / "fab" / "reports" / "render_top.png"
+        bot_src = project_dir / "fab" / "reports" / "render_bottom.png"
+
+        for label, src, dst in (("top", top_src, top_dst), ("bottom", bot_src, bot_dst)):
+            if not dst.is_file():
+                if args.copy_assets and src.is_file():
+                    args.assets.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src, dst)
+                    copied.append(str(dst.relative_to(REPO_ROOT)))
+                else:
+                    add_issue(
+                        "missing_asset",
+                        name,
+                        f"Missing {label} 3D render: {dst.name}"
+                        + (" (available in sandbox-agent)" if src.is_file() else " (not found in sandbox-agent)"),
+                    )
+
+        # 3. Compare table row against sandbox-agent data if present.
+        if not project_dir.is_dir():
+            add_issue("missing_sandbox", name, f"No directory found at {project_dir}.")
+            continue
+
+        # Layers
+        actual_layers = load_layer_count(project_dir)
+        if actual_layers is not None and actual_layers != row["layers"]:
+            add_issue(
+                "layers_mismatch",
+                name,
+                f"Table layers={row['layers']} vs constraints.json layers={actual_layers}.",
+            )
+
+        # Nets
+        actual_nets = load_net_count(project_dir)
+        if actual_nets is not None:
+            is_approx = "~" in row["nets_raw"]
+            m_nets = NETS_RE.search(row["nets_raw"])
+            if m_nets:
+                doc_nets = int(m_nets.group(1))
+                if is_approx:
+                    add_issue(
+                        "approx_nets",
+                        name,
+                        f"Table uses approximate nets '{row['nets_raw']}' (netlist.json has {actual_nets} nets).",
+                    )
+                elif doc_nets != actual_nets:
+                    add_issue(
+                        "nets_mismatch",
+                        name,
+                        f"Table nets={doc_nets} vs netlist.json nets={actual_nets}.",
+                    )
+
+        # Latest build_history.jsonl PCB build metrics
+        hist = load_latest_history(project_dir)
+        if hist is None:
+            add_issue("missing_history", name, "No 'pcb build' entry in fab/reports/build_history.jsonl.")
+            continue
+
+        details = hist.get("details") or {}
+        drc = details.get("drc") or {}
+        actual_dur = hist.get("duration_sec")
+        m_sec = SECONDS_RE.search(row["runtime_raw"])
+        if m_sec and isinstance(actual_dur, (int, float)):
+            doc_dur = float(m_sec.group(1))
+            if abs(doc_dur - actual_dur) > 0.5:
+                add_issue(
+                    "runtime_mismatch",
+                    name,
+                    f"Table runtime={doc_dur:.1f}s vs build_history.jsonl={actual_dur:.1f}s "
+                    f"(version {hist.get('version', '?')}).",
+                )
+
+        if drc:
+            v = drc.get("violations", 0)
+            u = drc.get("unconnected", 0)
+            if row["status"].lower() == "verified" and (v != 0 or u != 0):
+                add_issue(
+                    "drc_status_mismatch",
+                    name,
+                    f"Table marks Verified but latest DRC has violations={v}, unconnected={u}.",
+                )
+
+    result = {
+        "doc": str(args.doc),
+        "examples_checked": len(table_rows),
+        "issue_count": len(issues),
+        "copied_assets": copied,
+        "issues": issues,
+    }
+
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        print(f"Checked {len(table_rows)} examples in {args.doc.name}: {len(issues)} issue(s).")
+        if copied:
+            print(f"Copied {len(copied)} asset(s):")
+            for path in copied:
+                print(f"  + {path}")
+        if issues:
+            by_kind: dict[str, list[dict[str, Any]]] = {}
+            for item in issues:
+                by_kind.setdefault(item["kind"], []).append(item)
+            for kind, items in sorted(by_kind.items()):
+                print(f"\n[{kind}] ({len(items)})")
+                for item in items:
+                    print(f"  - {item['example']}: {item['message']}")
+
+    return 1 if (args.strict and issues) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
