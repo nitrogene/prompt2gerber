@@ -24,11 +24,13 @@ SANDBOX_DIR = REPO_ROOT / "sandbox-agent"
 ASSETS_DIR = REPO_ROOT / "docs" / "assets"
 
 TABLE_ROW_RE = re.compile(
-    r"^\|\s*(\d+)\s*\|\s*\[([^\]]+)\]\(#([^)]+)\)\s*\|\s*([^|]+?)\s*\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*(.+?)\s*\|$"
+    r"^\|\s*(\d+)\s*\|\s*\[([^\]]+)\]\(#([^)]+)\)\s*\|\s*([^|]+?)\s*\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*(.+?)\s*\|$"
 )
 HEADING_RE = re.compile(r"^(#{2,3})\s+(.+?)\s*$")
-SECONDS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*s")
-NETS_RE = re.compile(r"~?(\d+)\s+nets?")
+SECONDS_RE = re.compile(r"(\d+(?:\.\d+)?)")
+NETS_RE = re.compile(r"~?(\d+)")
+BOARD_RE = re.compile(r"(\d+(?:\.\d+)?)\s*[x×/]\s*(\d+(?:\.\d+)?)")
+DRC_PAIR_RE = re.compile(r"^(\d+)\s*/\s*(\d+)$")
 STATUS_WORD_RE = re.compile(r"\b(verified|observed|proposed)\b", re.IGNORECASE)
 
 
@@ -82,18 +84,21 @@ def load_net_count(project_dir: Path) -> int | None:
     return None
 
 
-def load_layer_count(project_dir: Path) -> int | None:
+def load_board_info(project_dir: Path) -> tuple[int | None, float | None, float | None]:
     constraints_path = project_dir / "constraints.json"
     if not constraints_path.is_file():
-        return None
+        return None, None, None
     try:
         data = json.loads(constraints_path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
-        return None
+        return None, None, None
     board = data.get("board")
-    if isinstance(board, dict) and isinstance(board.get("layers"), int):
-        return board["layers"]
-    return None
+    if not isinstance(board, dict):
+        return None, None, None
+    layers = board.get("layers") if isinstance(board.get("layers"), int) else None
+    width = float(board["width_mm"]) if isinstance(board.get("width_mm"), (int, float)) else None
+    height = float(board["height_mm"]) if isinstance(board.get("height_mm"), (int, float)) else None
+    return layers, width, height
 
 
 def parse_doc(doc_path: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
@@ -105,7 +110,7 @@ def parse_doc(doc_path: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
     for line_no, line in enumerate(lines, start=1):
         m_row = TABLE_ROW_RE.match(line)
         if m_row:
-            rank, name, anchor, status, layers, nets, runtime, focus = m_row.groups()
+            rank, name, anchor, status, layers, nets, board, runtime, drc, oob, focus = m_row.groups()
             table_rows.append(
                 {
                     "line": line_no,
@@ -115,7 +120,10 @@ def parse_doc(doc_path: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
                     "status": strip_md(status),
                     "layers": int(layers),
                     "nets_raw": nets.strip(),
+                    "board_raw": board.strip(),
                     "runtime_raw": runtime.strip(),
+                    "drc_raw": strip_md(drc),
+                    "oob_raw": oob.strip(),
                     "focus": focus.strip(),
                 }
             )
@@ -202,14 +210,23 @@ def main(argv: list[str] | None = None) -> int:
             add_issue("missing_sandbox", name, f"No directory found at {project_dir}.")
             continue
 
-        # Layers
-        actual_layers = load_layer_count(project_dir)
+        # Layers & Board dimensions
+        actual_layers, actual_w, actual_h = load_board_info(project_dir)
         if actual_layers is not None and actual_layers != row["layers"]:
             add_issue(
                 "layers_mismatch",
                 name,
                 f"Table layers={row['layers']} vs constraints.json layers={actual_layers}.",
             )
+        m_board = BOARD_RE.search(row["board_raw"])
+        if m_board and actual_w is not None and actual_h is not None:
+            dw, dh = float(m_board.group(1)), float(m_board.group(2))
+            if abs(dw - actual_w) > 0.15 or abs(dh - actual_h) > 0.15:
+                add_issue(
+                    "board_mismatch",
+                    name,
+                    f"Table board={dw:g}x{dh:g}mm vs constraints.json={actual_w:g}x{actual_h:g}mm.",
+                )
 
         # Nets
         actual_nets = load_net_count(project_dir)
@@ -239,6 +256,7 @@ def main(argv: list[str] | None = None) -> int:
 
         details = hist.get("details") or {}
         drc = details.get("drc") or {}
+        placement = details.get("placement") or {}
         actual_dur = hist.get("duration_sec")
         m_sec = SECONDS_RE.search(row["runtime_raw"])
         if m_sec and isinstance(actual_dur, (int, float)):
@@ -260,6 +278,21 @@ def main(argv: list[str] | None = None) -> int:
                     name,
                     f"Table marks Verified but latest DRC has violations={v}, unconnected={u}.",
                 )
+            m_drc = DRC_PAIR_RE.match(row["drc_raw"])
+            if m_drc and (int(m_drc.group(1)) != v or int(m_drc.group(2)) != u):
+                add_issue(
+                    "drc_mismatch",
+                    name,
+                    f"Table DRC='{row['drc_raw']}' vs build_history.jsonl={v}/{u}.",
+                )
+
+        actual_oob = placement.get("out_of_bounds")
+        if isinstance(actual_oob, int) and row["oob_raw"].isdigit() and int(row["oob_raw"]) != actual_oob:
+            add_issue(
+                "oob_mismatch",
+                name,
+                f"Table OOB={row['oob_raw']} vs build_history.jsonl={actual_oob}.",
+            )
 
     result = {
         "doc": str(args.doc),
