@@ -580,12 +580,18 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
 
     # 11. Info check: discrete RF feed nets missing a dedicated `no_neckdown_classes` entry (`if-007`)
     nl_nets = netlist_data.get("nets", {})
-    net_names = nl_nets.keys() if isinstance(nl_nets, dict) else ()
+    rf_net_names: list[str] = []
+    if isinstance(nl_nets, dict):
+        rf_net_names = [str(name) for name in nl_nets]
+    elif isinstance(nl_nets, list):
+        rf_net_names = [
+            str(entry["name"])
+            for entry in nl_nets
+            if isinstance(entry, dict) and entry.get("name")
+        ]
     rf_tokens = ("RF_RFO", "RF_IN", "RF_OUT", "RF_MATCH", "ANT_FEED")
     rf_nets = sorted(
-        str(name)
-        for name in net_names
-        if any(tok in str(name).upper() for tok in rf_tokens)
+        name for name in rf_net_names if any(tok in name.upper() for tok in rf_tokens)
     )
     if rf_nets:
         no_neckdown = {

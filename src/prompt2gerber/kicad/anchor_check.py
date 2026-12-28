@@ -469,11 +469,15 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
             continue
         hx = hole.get("x_mm")
         hy = hole.get("y_mm")
-        drill = hole.get("drill_mm", hole.get("diameter_mm", 3.2))
-        pad_d = hole.get("pad_diameter_mm", float(drill) + 2.0)
+        raw_drill = hole.get("drill_mm")
+        if raw_drill is None:
+            raw_drill = hole.get("diameter_mm")
+        drill = float(raw_drill) if isinstance(raw_drill, (int, float)) else 3.2
+        raw_pad_d = hole.get("pad_diameter_mm")
+        pad_d = float(raw_pad_d) if isinstance(raw_pad_d, (int, float)) else (drill + 2.0)
         if not isinstance(hx, (int, float)) or not isinstance(hy, (int, float)):
             continue
-        hr = max(float(drill), float(pad_d)) / 2.0
+        hr = max(drill, pad_d) / 2.0
         h_name = str(hole.get("ref") or f"MH{idx}")
         for ref, (bbox, _, _) in anchor_boxes.items():
             if _hole_overlaps_rect(float(hx), float(hy), hr, bbox):
