@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -1291,14 +1291,19 @@ wheels = [
 
 [[package]]
 name = "schematizer"
-version = "0.2.0"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
+    { name = "numpy" },
     { name = "simp-sexp" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/19/18/8820538c3236df87039f97823a3add80cbae1a43f1b8c5372d6a2af31d9b/schematizer-0.2.0.tar.gz", hash = "sha256:d82d3b70d88ffa10dacdb35b1142781145a500caff909eaad3827fd1d3028424", size = 158027, upload-time = "2026-10-13T00:51:38.721Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3c/3a/05000e08621fc1f9ad70c3302c934c3b26398321b66b43fc2201b59421f4/schematizer-0.3.0.tar.gz", hash = "sha256:515f61c922b1fe7d692f529a304052dfb028ccee9182ea3577d298e8de971848", size = 354233, upload-time = "2026-12-05T18:31:54.337Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/79/61/5efe9637e063887d09d3baaf01f37437fd49271063c5528d4eca33a31656/schematizer-0.2.0-py3-none-any.whl", hash = "sha256:0d435486a5cfb4ac85788a2d6d988efcd5ca9e8c600a6c8c03e8f919f3b94614", size = 160473, upload-time = "2026-10-13T00:51:37.305Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/51/df56f4f5837666262c1330cf687c46378d8163a60e49ac5d5da893ac5526/schematizer-0.3.0-cp38-abi3-macosx_10_12_x86_64.whl", hash = "sha256:08f16a8867896633de1d6e8c26f68d0d5247196085e65576caf607840462726b", size = 1288106, upload-time = "2026-12-05T18:31:47.584Z" },
+    { url = "https://files.pythonhosted.org/packages/75/e7/4f717cd48f9a8369c27f9dac5fd2132a0dd2d44eb3a322ccb53c72a61ec4/schematizer-0.3.0-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:77e0e3c14011afabf0a46158def2660af80acc11103cbb534465570c4adb9cb7", size = 1203661, upload-time = "2026-12-05T18:31:48.774Z" },
+    { url = "https://files.pythonhosted.org/packages/f6/75/3209131342ccef80d51a1b199cd28b704695d6e5e3e82f3c95dad662b329/schematizer-0.3.0-cp38-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:dbab39760f0fba8d83a01553ff8f94b1d8f35280d248e69047bc2c3070992fb7", size = 1234394, upload-time = "2026-12-05T18:31:50.28Z" },
+    { url = "https://files.pythonhosted.org/packages/af/1e/8c4e7b72c55c9134a089c1a51a95488d7b9bd9a419165a5541361e414bd3/schematizer-0.3.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:564f92cc9ea68f6317f4e495e4e98348ac195fba1b7bf38c0dc574b0586ce070", size = 1340215, upload-time = "2026-12-05T18:31:51.507Z" },
+    { url = "https://files.pythonhosted.org/packages/9c/5f/6d540ff418b355042932a7d8a4bec5e9b5c8812cfc36c4e49fd08c26f96e/schematizer-0.3.0-cp38-abi3-win_amd64.whl", hash = "sha256:941b9066151d6a895d65f7d66147071187ad984284d331c76a944e8e7b7b1fbd", size = 1292917, upload-time = "2026-12-05T18:31:52.924Z" },
 ]
 
 [[package]]
@@ -1312,16 +1317,16 @@ wheels = [
 
 [[package]]
 name = "simp-sexp"
-version = "0.3.2"
+version = "0.3.3"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/41/bf/a883ff79bc2f656c1d27cda30b5fd059113c76a6ebec117439267b163be9/simp_sexp-0.3.2.tar.gz", hash = "sha256:5e8ee29e5b2ae2c77279cf0e76014ffae21a54b57b1315a07009e7d4f8e4120b", size = 18154, upload-time = "2026-11-02T16:20:19.568Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/da/c6/a9c2c4306edbb49f6e56024cf41b5c4c0a9a7d44684f2a429933d31edadd/simp_sexp-0.3.3.tar.gz", hash = "sha256:2dc990581d9b78b0bac021085d47acf9bd30549edb14de3f22e039eca8d22ac1", size = 20758, upload-time = "2026-12-20T19:15:09.531Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3e/20/92db24faec55104a03cbfdf7d3aea09ca722cd6ddf773127b87f5f5e3069/simp_sexp-0.3.2-py3-none-any.whl", hash = "sha256:9529607a9bb876a825a84be5550f8af12adc43abe20eb52469d3ce6b50d54b82", size = 12437, upload-time = "2026-11-02T16:20:18.378Z" },
+    { url = "https://files.pythonhosted.org/packages/41/0b/3245b8daaaa6ea08bf711647c4d7d2d5552a566bad614733208837859a90/simp_sexp-0.3.3-py3-none-any.whl", hash = "sha256:99d0b70f5bd8b38333ac211f9d44be63a42e66a15206d6aa51c996b44ddb5040", size = 14321, upload-time = "2026-12-20T19:15:08.206Z" },
 ]
 
 [[package]]
 name = "skidl"
-version = "3.0.0"
+version = "3.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "deprecation" },
@@ -1333,7 +1338,7 @@ dependencies = [
     { name = "schematizer" },
     { name = "simp-sexp" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5a/ba/08a77ab7c4a68feaedb4e2b9da6c1fff5190d449a127efe22e0684bc18b0/skidl-3.0.0.tar.gz", hash = "sha256:265f2b188a87c4e7190a46e08ac76e8e010b00232aef5093f5d801e062885b0e", size = 3985768, upload-time = "2026-10-16T15:43:03.174Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/c5/2ef0bdcd5c794bd0ef7ea64b23f0e2b79b459a7465ce193b07d93faf746e/skidl-3.1.0.tar.gz", hash = "sha256:c1db37b035e6d62128385f65444d824a44f80cc7eab601c674e660c8996509a4", size = 3990957, upload-time = "2026-12-20T19:46:08.169Z" }
 
 [[package]]
 name = "typer"
