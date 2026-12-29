@@ -175,17 +175,45 @@ def _component_stage(ref: str, role: str, symbol: str) -> int:
     return 2
 
 
-def _wire_expr(x1: float, y1: float, x2: float, y2: float) -> str:
+_SCH_UUID_NAMESPACE = uuid.UUID("6f8d3b20-5e1c-4c3a-9d6f-2e8a7c1b4d90")
+
+
+class _SchUuidGen:
+    """Deterministic UUIDv5 generator with collision-safe per-key disambiguation."""
+
+    def __init__(self, project_name: str) -> None:
+        self._project = project_name
+        self._counts: dict[str, int] = {}
+
+    def make(self, scope: str, key: str) -> str:
+        full_key = f"{self._project}|{scope}|{key}"
+        idx = self._counts.get(full_key, 0)
+        self._counts[full_key] = idx + 1
+        effective = full_key if idx == 0 else f"{full_key}#{idx}"
+        return str(uuid.uuid5(_SCH_UUID_NAMESPACE, effective))
+
+
+def _wire_expr(
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+    *,
+    ugen: _SchUuidGen,
+    scope: str,
+) -> str:
+    w_uuid = ugen.make(f"{scope}:wire", f"{x1:.2f},{y1:.2f}->{x2:.2f},{y2:.2f}")
     return (
         f"  (wire (pts (xy {x1:.2f} {y1:.2f}) (xy {x2:.2f} {y2:.2f}))\n"
         f"    (stroke (width 0) (type default))\n"
-        f'    (uuid "{uuid.uuid4()}")\n'
+        f'    (uuid "{w_uuid}")\n'
         f"  )"
     )
 
 
-def _junction_expr(x: float, y: float) -> str:
-    return f'  (junction (at {x:.2f} {y:.2f}) (diameter 0) (color 0 0 0 0) (uuid "{uuid.uuid4()}"))'
+def _junction_expr(x: float, y: float, *, ugen: _SchUuidGen, scope: str) -> str:
+    j_uuid = ugen.make(f"{scope}:junction", f"{x:.2f},{y:.2f}")
+    return f'  (junction (at {x:.2f} {y:.2f}) (diameter 0) (color 0 0 0 0) (uuid "{j_uuid}"))'
 
 
 def _add_unique_junction(
@@ -193,11 +221,14 @@ def _add_unique_junction(
     junctions: list[str],
     jx: float,
     jy: float,
+    *,
+    ugen: _SchUuidGen,
+    scope: str,
 ) -> None:
     j_key = (round(jx, 2), round(jy, 2))
     if j_key not in seen:
         seen.add(j_key)
-        junctions.append(_junction_expr(jx, jy))
+        junctions.append(_junction_expr(jx, jy, ugen=ugen, scope=scope))
 
 
 def _title_block_expr(title: str, rev: str, description: str) -> str:
@@ -224,12 +255,16 @@ def _global_label_expr(
     ang: int,
     font_size: float = 1.0,
     justify: str | None = None,
+    *,
+    ugen: _SchUuidGen,
+    scope: str,
 ) -> str:
     just_txt = f" (justify {justify})" if justify else ""
+    gl_uuid = ugen.make(f"{scope}:glabel", f"{name}@{x:.2f},{y:.2f},{ang}")
     return (
         f'  (global_label "{name}" (shape {shape}) (at {x:.2f} {y:.2f} {ang})\n'
         f"    (effects (font (size {font_size:.2f} {font_size:.2f})){just_txt})\n"
-        f'    (uuid "{uuid.uuid4()}")\n'
+        f'    (uuid "{gl_uuid}")\n'
         f'    (property "Intersheetrefs" "${{INTERSHEET_REFS}}" (at {x:.2f} {y:.2f} 0)\n'
         f"      (hide yes)\n"
         f"      (effects (font (size 1.27 1.27)))\n"
@@ -265,9 +300,10 @@ def write_hierarchical_schematic(
     sym_v10_flags = "(body_style 1) " if is_v10 else ""
     sym_v10_pos = " (in_pos_files yes)" if is_v10 else ""
     project_name = root_file.stem
+    ugen = _SchUuidGen(project_name)
     pro_file = root_file.with_suffix(".kicad_pro")
     pro_data: dict[str, object] | None = None
-    root_uuid = str(uuid.uuid4())
+    root_uuid = ugen.make("root", project_name)
     if pro_file.is_file():
         try:
             loaded_pro = json.loads(pro_file.read_text(encoding="utf-8"))
@@ -382,7 +418,8 @@ def write_hierarchical_schematic(
     cols_root = max(1, min(3, len(block_groups)))
     col_next_y: list[float] = [45.72] * cols_root
     for blk_idx, (blk_id, refs) in enumerate(block_groups.items()):
-        sheet_uuid = str(uuid.uuid4())
+        sheet_uuid = ugen.make("sheet", blk_id)
+        sub_scope = f"sheet:{blk_id}"
         safe_blk = re.sub(r"[^a-zA-Z0-9_-]+", "_", blk_id).strip("_") or f"block_{blk_idx + 1}"
         sub_filename = f"{project_stem}_{safe_blk}.kicad_sch"
         sub_path = root_file.parent / sub_filename
@@ -522,11 +559,13 @@ def write_hierarchical_schematic(
                 fp = comp.footprint.replace('"', "'")
                 pin_map = _unit_pin_map(ref, unit_num)
                 sym_pins_txt = "\n".join(
-                    f'    (pin "{p_num}" (uuid "{uuid.uuid4()}"))' for p_num in sorted(pin_map)
+                    f'    (pin "{p_num}" (uuid "{ugen.make(f"{sub_scope}:pin", f"{ref}:u{unit_num}:{p_num}")}"))'
+                    for p_num in sorted(pin_map)
                 )
+                sym_uuid = ugen.make(f"{sub_scope}:sym", f"{ref}:u{unit_num}")
                 placed_symbols.append(
                     f'  (symbol (lib_id "{comp.symbol}") (at {cx:.2f} {cy:.2f} 0) (unit {unit_num})\n'
-                    f'    {sym_v10_flags}(exclude_from_sim no) (in_bom yes) (on_board yes){sym_v10_pos} (dnp no) (uuid "{uuid.uuid4()}")\n'
+                    f'    {sym_v10_flags}(exclude_from_sim no) (in_bom yes) (on_board yes){sym_v10_pos} (dnp no) (uuid "{sym_uuid}")\n'
                     f'    (property "Reference" "{ref}" (at {cx:.2f} {cy - 7.62:.2f} 0)\n'
                     f"      (effects (font (size 1.27 1.27)))\n"
                     f"    )\n"
@@ -563,18 +602,19 @@ def write_hierarchical_schematic(
                     py = round(cy - py_off, 2)
                     net_name = pin_to_net.get((ref, p_num))
                     if not net_name:
-                        no_connects.append(f'  (no_connect (at {px:.2f} {py:.2f}) (uuid "{uuid.uuid4()}"))')
+                        nc_uuid = ugen.make(f"{sub_scope}:nc", f"{ref}:u{unit_num}:{p_num}@{px:.2f},{py:.2f}")
+                        no_connects.append(f'  (no_connect (at {px:.2f} {py:.2f}) (uuid "{nc_uuid}"))')
                         continue
 
                     if round(_ang) % 360 == 270:
                         top_v_idx += 1
                         py_exit = round(py - 2.54 * top_v_idx, 2)
-                        sub_wires.append(_wire_expr(px, py, px, py_exit))
+                        sub_wires.append(_wire_expr(px, py, px, py_exit, ugen=ugen, scope=sub_scope))
                         py = py_exit
                     elif round(_ang) % 360 == 90:
                         bot_v_idx += 1
                         py_exit = round(py + 2.54 * bot_v_idx, 2)
-                        sub_wires.append(_wire_expr(px, py, px, py_exit))
+                        sub_wires.append(_wire_expr(px, py, px, py_exit, ugen=ugen, scope=sub_scope))
                         py = py_exit
 
                     side = "L" if px_off < 0 else "R"
@@ -585,7 +625,7 @@ def write_hierarchical_schematic(
                         base_x = _snap(col_min_px) if side == "L" else _snap(col_max_px)
                         drop_x = _snap(base_x + stub_dir * (10.16 + lane_k * 2.54))
                         if round(px, 2) != round(drop_x, 2):
-                            sub_wires.append(_wire_expr(px, py, drop_x, py))
+                            sub_wires.append(_wire_expr(px, py, drop_x, py, ugen=ugen, scope=sub_scope))
                         v_drops.setdefault((round(drop_x, 2), round(y_gnd, 2)), []).append(round(py, 2))
                         bus_max_x["GND"].append(drop_x)
                     elif net_name in rail_y_map:
@@ -594,59 +634,73 @@ def write_hierarchical_schematic(
                         base_x = _snap(col_min_px) if side == "L" else _snap(col_max_px)
                         drop_x = _snap(base_x + stub_dir * (10.16 + lane_k * 2.54))
                         if round(px, 2) != round(drop_x, 2):
-                            sub_wires.append(_wire_expr(px, py, drop_x, py))
+                            sub_wires.append(_wire_expr(px, py, drop_x, py, ugen=ugen, scope=sub_scope))
                         v_drops.setdefault((round(drop_x, 2), round(ry, 2)), []).append(round(py, 2))
                         bus_max_x[net_name].append(drop_x)
                     elif net_name in power_net_names:
                         if round(_ang) % 180 == 90:
                             lbl_ang = 90 if round(_ang) % 360 == 270 else 270
-                            sub_labels.append(_global_label_expr(net_name, "passive", px, py, lbl_ang, 1.0, "left"))
+                            sub_labels.append(
+                                _global_label_expr(
+                                    net_name, "passive", px, py, lbl_ang, 1.0, "left",
+                                    ugen=ugen, scope=sub_scope,
+                                )
+                            )
                         else:
                             stub_x = round(px + stub_dir * 2.54, 2)
-                            sub_wires.append(_wire_expr(px, py, stub_x, py))
+                            sub_wires.append(_wire_expr(px, py, stub_x, py, ugen=ugen, scope=sub_scope))
                             lbl_ang = 180 if stub_dir < 0 else 0
                             just = "right" if stub_dir < 0 else "left"
-                            sub_labels.append(_global_label_expr(net_name, "passive", stub_x, py, lbl_ang, 1.0, just))
+                            sub_labels.append(
+                                _global_label_expr(
+                                    net_name, "passive", stub_x, py, lbl_ang, 1.0, just,
+                                    ugen=ugen, scope=sub_scope,
+                                )
+                            )
                     elif net_name in inter_block_signals:
                         if round(_ang) % 180 == 90:
                             lbl_ang = 90 if round(_ang) % 360 == 270 else 270
+                            hl_uuid = ugen.make(f"{sub_scope}:hlabel", f"{net_name}@{px:.2f},{py:.2f},{lbl_ang}")
                             sub_labels.append(
                                 f'  (hierarchical_label "{net_name}" (shape bidirectional) '
                                 f"(at {px:.2f} {py:.2f} {lbl_ang})\n"
                                 f"    (effects (font (size 1.0 1.0)) (justify left))\n"
-                                f'    (uuid "{uuid.uuid4()}")\n'
+                                f'    (uuid "{hl_uuid}")\n'
                                 f"  )"
                             )
                         else:
                             stub_x = round(px + stub_dir * 2.54, 2)
-                            sub_wires.append(_wire_expr(px, py, stub_x, py))
+                            sub_wires.append(_wire_expr(px, py, stub_x, py, ugen=ugen, scope=sub_scope))
                             lbl_ang = 180 if stub_dir < 0 else 0
                             just = "right" if stub_dir < 0 else "left"
+                            hl_uuid = ugen.make(f"{sub_scope}:hlabel", f"{net_name}@{stub_x:.2f},{py:.2f},{lbl_ang}")
                             sub_labels.append(
                                 f'  (hierarchical_label "{net_name}" (shape bidirectional) '
                                 f"(at {stub_x:.2f} {py:.2f} {lbl_ang})\n"
                                 f"    (effects (font (size 1.0 1.0)) (justify {just}))\n"
-                                f'    (uuid "{uuid.uuid4()}")\n'
+                                f'    (uuid "{hl_uuid}")\n'
                                 f"  )"
                             )
                     else:
                         if round(_ang) % 180 == 90:
                             lbl_ang = 90 if round(_ang) % 360 == 270 else 270
+                            lbl_uuid = ugen.make(f"{sub_scope}:label", f"{net_name}@{px:.2f},{py:.2f},{lbl_ang}")
                             sub_labels.append(
                                 f'  (label "{net_name}" (at {px:.2f} {py:.2f} {lbl_ang})\n'
                                 f"    (effects (font (size 1.0 1.0)) (justify left))\n"
-                                f'    (uuid "{uuid.uuid4()}")\n'
+                                f'    (uuid "{lbl_uuid}")\n'
                                 f"  )"
                             )
                         else:
                             stub_x = round(px + stub_dir * 2.54, 2)
-                            sub_wires.append(_wire_expr(px, py, stub_x, py))
+                            sub_wires.append(_wire_expr(px, py, stub_x, py, ugen=ugen, scope=sub_scope))
                             lbl_ang = 180 if stub_dir < 0 else 0
                             just = "right" if stub_dir < 0 else "left"
+                            lbl_uuid = ugen.make(f"{sub_scope}:label", f"{net_name}@{stub_x:.2f},{py:.2f},{lbl_ang}")
                             sub_labels.append(
                                 f'  (label "{net_name}" (at {stub_x:.2f} {py:.2f} {lbl_ang})\n'
                                 f"    (effects (font (size 1.0 1.0)) (justify {just}))\n"
-                                f'    (uuid "{uuid.uuid4()}")\n'
+                                f'    (uuid "{lbl_uuid}")\n'
                                 f"  )"
                             )
 
@@ -656,40 +710,63 @@ def write_hierarchical_schematic(
             if round(bus_y, 2) == round(y_gnd, 2):
                 y_far = uniq_pys[0]
                 if y_far != bus_y:
-                    sub_wires.append(_wire_expr(drop_x, y_far, drop_x, bus_y))
+                    sub_wires.append(_wire_expr(drop_x, y_far, drop_x, bus_y, ugen=ugen, scope=sub_scope))
                 for py_mid in uniq_pys[1:]:
                     if py_mid != bus_y:
-                        _add_unique_junction(seen_junctions, sub_junctions, drop_x, py_mid)
+                        _add_unique_junction(
+                            seen_junctions, sub_junctions, drop_x, py_mid,
+                            ugen=ugen, scope=sub_scope,
+                        )
             else:
                 y_far = uniq_pys[-1]
                 if y_far != bus_y:
-                    sub_wires.append(_wire_expr(drop_x, y_far, drop_x, bus_y))
+                    sub_wires.append(_wire_expr(drop_x, y_far, drop_x, bus_y, ugen=ugen, scope=sub_scope))
                 for py_mid in uniq_pys[:-1]:
                     if py_mid != bus_y:
-                        _add_unique_junction(seen_junctions, sub_junctions, drop_x, py_mid)
+                        _add_unique_junction(
+                            seen_junctions, sub_junctions, drop_x, py_mid,
+                            ugen=ugen, scope=sub_scope,
+                        )
 
         # Draw top power rail buses & bottom GND bus trimmed to the rightmost drop_x
         for r_name in used_power_rails:
             ry = rail_y_map[r_name]
             x_end = _snap(max(bus_max_x[r_name])) if bus_max_x[r_name] else _snap(x_bus_start + 25.4)
-            sub_wires.append(_wire_expr(x_bus_start, ry, x_end, ry))
+            sub_wires.append(_wire_expr(x_bus_start, ry, x_end, ry, ugen=ugen, scope=sub_scope))
             for dx in sorted({round(x, 2) for x in bus_max_x[r_name]}):
                 if dx < round(x_end, 2):
-                    _add_unique_junction(seen_junctions, sub_junctions, dx, ry)
-            sub_labels.append(_global_label_expr(r_name, "passive", x_bus_start, ry, 180, 1.27, "right"))
+                    _add_unique_junction(
+                        seen_junctions, sub_junctions, dx, ry,
+                        ugen=ugen, scope=sub_scope,
+                    )
+            sub_labels.append(
+                _global_label_expr(
+                    r_name, "passive", x_bus_start, ry, 180, 1.27, "right",
+                    ugen=ugen, scope=sub_scope,
+                )
+            )
 
         gnd_end = _snap(max(bus_max_x["GND"])) if bus_max_x["GND"] else _snap(x_bus_start + 25.4)
-        sub_wires.append(_wire_expr(x_bus_start, y_gnd, gnd_end, y_gnd))
+        sub_wires.append(_wire_expr(x_bus_start, y_gnd, gnd_end, y_gnd, ugen=ugen, scope=sub_scope))
         for dx in sorted({round(x, 2) for x in bus_max_x["GND"]}):
             if dx < round(gnd_end, 2):
-                _add_unique_junction(seen_junctions, sub_junctions, dx, y_gnd)
-        sub_labels.append(_global_label_expr("GND", "passive", x_bus_start, y_gnd, 180, 1.27, "right"))
+                _add_unique_junction(
+                    seen_junctions, sub_junctions, dx, y_gnd,
+                    ugen=ugen, scope=sub_scope,
+                )
+        sub_labels.append(
+            _global_label_expr(
+                "GND", "passive", x_bus_start, y_gnd, 180, 1.27, "right",
+                ugen=ugen, scope=sub_scope,
+            )
+        )
 
         sub_paper = "A2" if (cur_x > 395.0 or y_gnd > 260.0) else "A3"
         sub_title_block = _title_block_expr(blk_title, netlist.version, blk_desc)
+        sub_file_uuid = ugen.make("sub_file", blk_id)
         sub_content = (
             f'(kicad_sch (version {sch_version}) (generator "prompt2gerber") (generator_version "{gen_version}")\n'
-            f'  (uuid "{uuid.uuid4()}")\n'
+            f'  (uuid "{sub_file_uuid}")\n'
             f'  (paper "{sub_paper}")\n'
             f"{sub_title_block}\n"
             f"  (lib_symbols\n{sub_lib_txt}\n  )\n"
@@ -717,18 +794,20 @@ def write_hierarchical_schematic(
         for s_idx, sig_name in enumerate(block_inter_sigs):
             py_pin = _snap(sy + 7.62 + s_idx * 5.08)
             px_pin = _snap(sx + sw)
+            spin_uuid = ugen.make(f"root:sheet_pin:{blk_id}", sig_name)
             pin_lines.append(
                 f'    (pin "{sig_name}" bidirectional (at {px_pin:.2f} {py_pin:.2f} 0)\n'
                 f"      (effects (font (size 1.0 1.0)) (justify right))\n"
-                f'      (uuid "{uuid.uuid4()}")\n'
+                f'      (uuid "{spin_uuid}")\n'
                 f"    )"
             )
             stub_end = _snap(px_pin + 10.16)
-            root_wires.append(_wire_expr(px_pin, py_pin, stub_end, py_pin))
+            root_wires.append(_wire_expr(px_pin, py_pin, stub_end, py_pin, ugen=ugen, scope="root"))
+            rlbl_uuid = ugen.make(f"root:label:{blk_id}", f"{sig_name}@{stub_end:.2f},{py_pin:.2f}")
             root_labels.append(
                 f'  (label "{sig_name}" (at {stub_end:.2f} {py_pin:.2f} 0)\n'
                 f"    (effects (font (size 1.0 1.0)) (justify left))\n"
-                f'    (uuid "{uuid.uuid4()}")\n'
+                f'    (uuid "{rlbl_uuid}")\n'
                 f"  )"
             )
 
@@ -778,9 +857,11 @@ def write_hierarchical_schematic(
         px_c = _snap(30.48 + p_idx * 40.64)
         py_c = _snap(22.86)
         flg_ref = f"#FLG{p_idx + 1:02d}"
+        flg_sym_uuid = ugen.make("root:pwr_flag", p_name)
+        flg_pin_uuid = ugen.make("root:pwr_flag_pin", p_name)
         root_flags.append(
             f'  (symbol (lib_id "power:PWR_FLAG") (at {px_c:.2f} {py_c:.2f} 0) (unit 1)\n'
-            f'    {sym_v10_flags}(exclude_from_sim no) (in_bom no) (on_board no){sym_v10_pos} (dnp no) (uuid "{uuid.uuid4()}")\n'
+            f'    {sym_v10_flags}(exclude_from_sim no) (in_bom no) (on_board no){sym_v10_pos} (dnp no) (uuid "{flg_sym_uuid}")\n'
             f'    (property "Reference" "{flg_ref}" (at {px_c:.2f} {py_c - 5.08:.2f} 0)\n'
             f"      (hide yes)\n"
             f"      (effects (font (size 1.0 1.0)))\n"
@@ -801,7 +882,7 @@ def write_hierarchical_schematic(
             f"      (hide yes)\n"
             f"      (effects (font (size 1.27 1.27)))\n"
             f"    )\n"
-            f'    (pin "1" (uuid "{uuid.uuid4()}"))\n'
+            f'    (pin "1" (uuid "{flg_pin_uuid}"))\n'
             f"    (instances\n"
             f'      (project "{project_name}"\n'
             f'        (path "/{root_uuid}"\n'
@@ -815,7 +896,7 @@ def write_hierarchical_schematic(
         pin_x = round(px_c + pf_off_x, 2)
         pin_y = round(py_c - pf_off_y, 2)
         lbl_x = _snap(pin_x + 5.08)
-        root_wires.append(_wire_expr(pin_x, pin_y, lbl_x, pin_y))
+        root_wires.append(_wire_expr(pin_x, pin_y, lbl_x, pin_y, ugen=ugen, scope="root"))
         root_labels.append(
             _global_label_expr(
                 p_name,
@@ -825,6 +906,8 @@ def write_hierarchical_schematic(
                 0,
                 1.0,
                 "left",
+                ugen=ugen,
+                scope="root",
             )
         )
 

@@ -41,7 +41,7 @@ Every review **must begin** with this metadata block to guarantee full audit tra
 - Cross-check documentation claims against actual implementation and authoritative references before raising an alert.
 
 ### 2.1 Project Context & Known Constraints
-- **Target Environment & Scope:** `prompt2gerber` is a `uv tool`-installable Python 3.11+ CLI package (Windows, macOS, and Linux; KiCad 9/10 `kicad-cli` + `pcbnew` + cached portable native Rust FastRoute CLI). It scaffolds standalone PCB workspaces (`--init <Project> --agent <Agent>`) and compiles `netlist.json` + `constraints.json` into ERC-checked `.kicad_sch` (Pipeline 1) and placed/routed/DRC-checked `.kicad_pcb` + Gerber/Excellon/SVG/PCBA/STEP outputs (Pipeline 2), alongside `kb.py`, `pcb_ui.py`, and `mcp_server.py`.
+- **Target Environment & Scope:** `prompt2gerber` is a `uv tool`-installable Python 3.13+ CLI package (Windows, macOS, and Linux; KiCad 9/10 `kicad-cli` + `pcbnew` + cached portable native Rust FastRoute CLI). It scaffolds standalone PCB workspaces (`--init <Project> --agent <Agent>`) and compiles `netlist.json` + `constraints.json` into ERC-checked `.kicad_sch` (Pipeline 1) and placed/routed/DRC-checked `.kicad_pcb` + Gerber/Excellon/SVG/PCBA/STEP outputs (Pipeline 2), alongside `kb.py`, `pcb_ui.py`, and `mcp_server.py`.
 - **Core Stack & Architecture:**
   - `src/prompt2gerber/schemas/`: Strict Pydantic v2 contracts (`Netlist`, `BoardConstraints`, `PcbManifest`, `ComponentDefinition`).
   - `src/prompt2gerber/engines/`: Pure EDA-agnostic algorithms (simulated annealing placer, EMC physics, DSN patcher/metrics, FastRoute runner, GND stitcher, group rules, analog buck sizing). Must remain free of KiCad/project-specific hardcoding.

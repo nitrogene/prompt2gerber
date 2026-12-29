@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from collections.abc import Callable
@@ -26,6 +27,25 @@ from prompt2gerber.schemas import load_component_db
 from prompt2gerber.schemas.component_db import get_cached_components_dir, load_component_catalog
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
+MCP_ROOT_ENV_VAR = "PROMPT2GERBER_MCP_ROOT"
+
+
+def _resolve_mcp_workspace(raw_workspace: Any) -> Path:
+    """Resolve `workspace` and enforce `PROMPT2GERBER_MCP_ROOT` confinement when configured."""
+    ws = Path(str(raw_workspace if raw_workspace is not None else ".")).expanduser().resolve()
+    raw_roots = os.environ.get(MCP_ROOT_ENV_VAR, "").strip()
+    if not raw_roots:
+        return ws
+    allowed_roots = [
+        Path(entry.strip()).expanduser().resolve()
+        for entry in raw_roots.split(os.pathsep)
+        if entry.strip()
+    ]
+    if allowed_roots and not any(ws.is_relative_to(root) for root in allowed_roots):
+        raise PermissionError(
+            f"Workspace '{ws}' is outside allowed {MCP_ROOT_ENV_VAR} ({raw_roots})"
+        )
+    return ws
 
 
 def _tool_search(args: dict[str, Any]) -> dict[str, Any]:
@@ -95,7 +115,7 @@ def _tool_pins(args: dict[str, Any]) -> dict[str, Any]:
 
 
 def _tool_sch_build(args: dict[str, Any]) -> dict[str, Any]:
-    workspace = Path(str(args.get("workspace", ".")))
+    workspace = _resolve_mcp_workspace(args.get("workspace", "."))
     t0 = time.monotonic()
     try:
         res = run_pipeline1(workspace)
@@ -131,7 +151,7 @@ def _tool_sch_build(args: dict[str, Any]) -> dict[str, Any]:
 
 
 def _tool_pcb_build(args: dict[str, Any]) -> dict[str, Any]:
-    workspace = Path(str(args.get("workspace", ".")))
+    workspace = _resolve_mcp_workspace(args.get("workspace", "."))
     fab = args.get("fab")
     iters, passes, retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
         resolve_build_preset(
@@ -203,7 +223,7 @@ def _tool_pcb_build(args: dict[str, Any]) -> dict[str, Any]:
 
 
 def _tool_build(args: dict[str, Any]) -> dict[str, Any]:
-    workspace = Path(str(args.get("workspace", ".")))
+    workspace = _resolve_mcp_workspace(args.get("workspace", "."))
     fab = args.get("fab")
     iters, passes, retries, export_svg, multi_start, max_time_sec, max_bend_angle = (
         resolve_build_preset(
@@ -288,7 +308,7 @@ def _tool_pcb_check(args: dict[str, Any]) -> dict[str, Any]:
     from prompt2gerber.kicad.anchor_check import check_constraints_preflight
     from prompt2gerber.schemas import Netlist
 
-    workspace = Path(args.get("workspace", "."))
+    workspace = _resolve_mcp_workspace(args.get("workspace", "."))
     netlist_path = workspace / "netlist.json"
     if not netlist_path.is_file():
         raise FileNotFoundError(f"Missing netlist.json in {workspace}")
@@ -307,7 +327,7 @@ def _tool_pcb_check(args: dict[str, Any]) -> dict[str, Any]:
 def _tool_pcb_inspect(args: dict[str, Any]) -> dict[str, Any]:
     from prompt2gerber.pcb_inspect import inspect_pcb_workspace
 
-    workspace = Path(args.get("workspace", "."))
+    workspace = _resolve_mcp_workspace(args.get("workspace", "."))
     return inspect_pcb_workspace(
         workspace,
         ref=str(args["ref"]).strip() if args.get("ref") else None,

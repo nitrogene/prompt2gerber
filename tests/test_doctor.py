@@ -223,10 +223,10 @@ def test_fastroute_sha256_and_zip_traversal_guards(tmp_path: Path) -> None:
 
     class _FakeResp:
         def __init__(self, payload: bytes) -> None:
-            self._payload = payload
+            self._buf = io.BytesIO(payload)
 
-        def read(self) -> bytes:
-            return self._payload
+        def read(self, size: int = -1) -> bytes:
+            return self._buf.read(size)
 
         def __enter__(self):
             return self

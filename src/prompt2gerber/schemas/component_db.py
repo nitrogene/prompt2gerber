@@ -73,6 +73,11 @@ def get_builtin_footprints_dir() -> Path | None:
     return _get_builtin_data_subdir("footprints")
 
 
+def get_builtin_symbols_dir() -> Path | None:
+    """Locate `data/symbols/` from repo root or packaged wheel resources."""
+    return _get_builtin_data_subdir("symbols")
+
+
 def get_cached_components_dir() -> Path:
     """Return the user cache directory for GitHub-synced component definitions."""
     return Path(user_cache_dir("prompt2gerber")) / "components"

@@ -15,7 +15,11 @@ from typing import Any
 from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries
 from prompt2gerber.kicad.sch_layout import is_ground_net_name, write_hierarchical_schematic
 from prompt2gerber.schemas import Netlist
-from prompt2gerber.schemas.component_db import ComponentDefinition, load_component_db
+from prompt2gerber.schemas.component_db import (
+    ComponentDefinition,
+    get_builtin_symbols_dir,
+    load_component_db,
+)
 
 logger = logging.getLogger("prompt2gerber.kicad.sch_compiler")
 
@@ -208,9 +212,11 @@ def _ensure_missing_symbols_from_db(
             and f'(symbol "{sym_name}"' in stock_lib.read_text(encoding="utf-8", errors="replace")
         ):
             continue
-        shared_lib = Path(__file__).resolve().parents[3] / "data" / "symbols" / f"{lib_name}.kicad_sym"
+        builtin_sym_dir = get_builtin_symbols_dir()
+        shared_lib = (builtin_sym_dir / f"{lib_name}.kicad_sym") if builtin_sym_dir else None
         if (
-            shared_lib.is_file()
+            shared_lib is not None
+            and shared_lib.is_file()
             and f'(symbol "{sym_name}"' in shared_lib.read_text(encoding="utf-8", errors="replace")
         ):
             local_sym_dir.mkdir(parents=True, exist_ok=True)

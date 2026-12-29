@@ -2,18 +2,30 @@
 
 from __future__ import annotations
 
+import html
 import json
+import logging
 import math
 import re
 import threading
 import webbrowser
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from prompt2gerber.bringup import build_bringup_plan
 from prompt2gerber.schemas import BoardConstraints, Netlist
+from prompt2gerber.ui_security import (
+    TOKEN_HEADER,
+    LocalUiServer,
+    new_session_token,
+    safe_json_for_script,
+    validate_local_post,
+)
+
+logger = logging.getLogger("prompt2gerber.bringup_ui")
 
 _FP_LAYER_RE = re.compile(r'\(layer\s+"([^"]+)"\)')
 _FP_AT_RE = re.compile(r"\(at\s+([-+]?\d+(?:\.\d+)?)\s+([-+]?\d+(?:\.\d+)?)(?:\s+([-+]?\d+(?:\.\d+)?))?\)")
@@ -22,30 +34,68 @@ _FP_PAD_HEAD_RE = re.compile(r'\(pad\s+"?([^"\s)]+)"?\s+(?:smd|thru_hole|np_thru
 _SIZE_RE = re.compile(r"\(size\s+([-+]?\d+(?:\.\d+)?)\s+([-+]?\d+(?:\.\d+)?)\)")
 
 
+def _extract_sexp_block(text: str, start: int) -> tuple[str, int]:
+    """Return `(block, end_index)` for the balanced S-expression starting at `start`."""
+    depth = 0
+    in_str = False
+    escaped = False
+    n = len(text)
+    for i in range(start, n):
+        ch = text[i]
+        if in_str:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return text[start : i + 1], i + 1
+    return text[start:], n
+
+
 def _split_top_level_footprints(pcb_text: str) -> list[str]:
-    """Extract top-level `(footprint ...)` S-expression blocks in strict linear time."""
+    """Extract top-level `(footprint ...)` S-expression blocks independent of indentation."""
     blocks: list[str] = []
-    pos = 0
-    marker = "\n\t(footprint "
-    while True:
-        idx = pcb_text.find(marker, pos)
-        if idx < 0:
-            break
-        start = idx + 2
-        depth = 0
-        end = start
-        for i in range(start, len(pcb_text)):
-            ch = pcb_text[i]
-            if ch == "(":
-                depth += 1
-            elif ch == ")":
-                depth -= 1
-                if depth == 0:
-                    end = i + 1
-                    break
-        if end > start:
-            blocks.append(pcb_text[start:end])
-        pos = end if end > start else start + 10
+    depth = 0
+    in_str = False
+    escaped = False
+    i = 0
+    n = len(pcb_text)
+    while i < n:
+        ch = pcb_text[i]
+        if in_str:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_str = False
+            i += 1
+            continue
+        if ch == '"':
+            in_str = True
+            i += 1
+            continue
+        if ch == "(":
+            if depth == 1 and pcb_text.startswith("(footprint", i):
+                nxt = i + 10
+                if nxt < n and pcb_text[nxt] in (" ", "\t", "\n", "\r"):
+                    block, end = _extract_sexp_block(pcb_text, i)
+                    blocks.append(block)
+                    i = end
+                    continue
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+        i += 1
     return blocks
 
 
@@ -55,7 +105,11 @@ def _parse_pcb_geometry(pcb_path: Path) -> tuple[list[dict[str, Any]], dict[str,
     components: list[dict[str, Any]] = []
     pad_lookup: dict[str, dict[str, Any]] = {}
 
-    for block in _split_top_level_footprints(text):
+    fp_blocks = _split_top_level_footprints(text)
+    if not fp_blocks and len(text.strip()) > 100:
+        logger.warning("Parsed 0 footprints from non-empty PCB file: %s", pcb_path)
+
+    for block in fp_blocks:
         m_ref = _FP_REF_RE.search(block)
         m_layer = _FP_LAYER_RE.search(block[:400])
         m_at = _FP_AT_RE.search(block[:400])
@@ -75,13 +129,19 @@ def _parse_pcb_geometry(pcb_path: Path) -> tuple[list[dict[str, Any]], dict[str,
         pads_out: list[dict[str, Any]] = []
         for pm in _FP_PAD_HEAD_RE.finditer(block):
             pnum = pm.group(1)
-            chunk = block[pm.start() : pm.start() + 300]
-            pa = _FP_AT_RE.search(chunk)
-            ps = _SIZE_RE.search(chunk)
+            pad_block, _ = _extract_sexp_block(block, pm.start())
+            pa = _FP_AT_RE.search(pad_block)
+            ps = _SIZE_RE.search(pad_block)
             if not pa or not ps:
                 continue
             rx, ry = float(pa.group(1)), float(pa.group(2))
-            pw, ph = float(ps.group(1)), float(ps.group(2))
+            raw_pw, raw_ph = float(ps.group(1)), float(ps.group(2))
+            # KiCad `.kicad_pcb` stores absolute pad angle in `(at x y rot)` when present.
+            pad_rot = float(pa.group(3)) if pa.group(3) is not None else frot
+            prad = math.radians(pad_rot)
+            pcos, psin = abs(math.cos(prad)), abs(math.sin(prad))
+            pw = raw_pw * pcos + raw_ph * psin
+            ph = raw_pw * psin + raw_ph * pcos
             # KiCad footprint rotation transforms local +Y upward/CCW.
             wx = fx + (rx * cos_a + ry * sin_a)
             wy = fy + (-rx * sin_a + ry * cos_a)
@@ -229,10 +289,11 @@ def save_bringup_results(workspace_dir: Path, results: dict[str, Any]) -> Path:
     return out
 
 
-def render_bringup_html(state: dict[str, Any]) -> str:
+def render_bringup_html(state: dict[str, Any], *, session_token: str = "") -> str:
     """Render self-contained HTML + interactive SVG bring-up workbench UI."""
-    payload = json.dumps(state).replace("</", "<\\/")
-    title = str(state.get("project", "PCB"))
+    payload = safe_json_for_script(state)
+    token_json = safe_json_for_script(session_token)
+    title = html.escape(str(state.get("project", "PCB")))
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -328,6 +389,7 @@ def render_bringup_html(state: dict[str, Any]) -> str:
 </div>
 <script>
 const STATE = {payload};
+const SESSION_TOKEN = {token_json};
 let activeSide = 'top';
 let selectedId = STATE.steps.length ? STATE.steps[0].id : null;
 let view = {{ x: -4, y: -4, w: STATE.board.width_mm + 8, h: STATE.board.height_mm + 8 }};
@@ -416,19 +478,19 @@ function renderSvg() {{
 }}
 
 function powerOffSafe() {{
-  const checks = STATE.steps.filter(s => s.phase === 'continuity' || s.phase === 'isolation');
+  const checks = STATE.steps.filter(s => ['continuity', 'isolation', 'diff_pair'].includes(s.phase));
   if (!checks.length) return {{ ok: true, msg: '' }};
   const failed = checks.filter(s => (STATE.results[s.id] || {{}}).status === 'fail');
-  if (failed.length) return {{ ok: false, msg: `STOP: ${{failed.length}} continuity/isolation check(s) FAILED — do not apply power!` }};
+  if (failed.length) return {{ ok: false, msg: `STOP: ${{failed.length}} power-off check(s) FAILED — do not apply power!` }};
   const pending = checks.filter(s => !(STATE.results[s.id] || {{}}).status);
-  if (pending.length) return {{ ok: false, msg: `Warning: ${{pending.length}} Power-Off continuity/isolation check(s) not completed yet.` }};
+  if (pending.length) return {{ ok: false, msg: `Warning: ${{pending.length}} Power-Off continuity/isolation/diff-pair check(s) not completed yet.` }};
   return {{ ok: true, msg: '' }};
 }}
 
 function saveResults() {{
   fetch('/api/results', {{
     method: 'POST',
-    headers: {{ 'Content-Type': 'application/json' }},
+    headers: {{ 'Content-Type': 'application/json', '{TOKEN_HEADER}': SESSION_TOKEN }},
     body: JSON.stringify(STATE.results),
   }}).catch(() => {{}});
 }}
@@ -476,17 +538,16 @@ function renderSteps() {{
       const probes = [];
       if (st.probe_pos) probes.push(`<span class="probe-pos">+ ${{esc(st.probe_pos.label)}}</span>`);
       if (st.probe_neg) probes.push(`<span class="probe-neg">− ${{esc(st.probe_neg.label)}}</span>`);
+      const unitPh = st.unit ? ` (${{esc(st.unit)}})` : '';
       parts.push(`<div class="${{cls}}" data-id="${{esc(st.id)}}">
         <div class="step-title">${{esc(st.title)}}</div>
         <div class="step-meta">${{probes.join(' · ')}}<span>Expected: ${{esc(st.expected)}}</span></div>
-        <div class="controls" onclick="event.stopPropagation()">
-          <button class="${{r.status==='pass'?'p-on':''}}" onclick="setStatus('${{esc(st.id)}}','pass')">PASS</button>
-          <button class="${{r.status==='fail'?'f-on':''}}" onclick="setStatus('${{esc(st.id)}}','fail')">FAIL</button>
-          <button class="${{r.status==='skip'?'s-on':''}}" onclick="setStatus('${{esc(st.id)}}','skip')">SKIP</button>
-          <input type="text" placeholder="Value${{st.unit ? ' ('+st.unit+')' : ''}}" value="${{esc(r.measured || '')}}"
-            onchange="STATE.results['${{esc(st.id)}}']=Object.assign(STATE.results['${{esc(st.id)}}']||{{}},{{measured:this.value}});saveResults();"/>
-          <input type="text" class="note" placeholder="Note" value="${{esc(r.note || '')}}"
-            onchange="STATE.results['${{esc(st.id)}}']=Object.assign(STATE.results['${{esc(st.id)}}']||{{}},{{note:this.value}});saveResults();"/>
+        <div class="controls">
+          <button type="button" class="status-btn ${{r.status==='pass'?'p-on':''}}" data-id="${{esc(st.id)}}" data-status="pass">PASS</button>
+          <button type="button" class="status-btn ${{r.status==='fail'?'f-on':''}}" data-id="${{esc(st.id)}}" data-status="fail">FAIL</button>
+          <button type="button" class="status-btn ${{r.status==='skip'?'s-on':''}}" data-id="${{esc(st.id)}}" data-status="skip">SKIP</button>
+          <input type="text" class="result-input" data-id="${{esc(st.id)}}" data-field="measured" placeholder="Value${{unitPh}}" value="${{esc(r.measured || '')}}" />
+          <input type="text" class="result-input note" data-id="${{esc(st.id)}}" data-field="note" placeholder="Note" value="${{esc(r.note || '')}}" />
         </div>
       </div>`);
     }}
@@ -494,6 +555,20 @@ function renderSteps() {{
   container.innerHTML = parts.join('');
   container.querySelectorAll('.step').forEach(el => {{
     el.addEventListener('click', () => selectStep(el.dataset.id));
+  }});
+  container.querySelectorAll('.controls').forEach(el => {{
+    el.addEventListener('click', e => e.stopPropagation());
+  }});
+  container.querySelectorAll('.status-btn').forEach(btn => {{
+    btn.addEventListener('click', () => setStatus(btn.dataset.id, btn.dataset.status));
+  }});
+  container.querySelectorAll('.result-input').forEach(inp => {{
+    inp.addEventListener('change', () => {{
+      const id = inp.dataset.id;
+      const field = inp.dataset.field;
+      STATE.results[id] = Object.assign(STATE.results[id] || {{}}, {{ [field]: inp.value }});
+      saveResults();
+    }});
   }});
 }}
 
@@ -525,7 +600,9 @@ window.addEventListener('mousemove', e => {{
   renderSvg();
 }});
 window.addEventListener('mouseup', () => {{ drag = null; }});
-window.addEventListener('beforeunload', () => {{ navigator.sendBeacon('/api/shutdown'); }});
+window.addEventListener('beforeunload', () => {{
+  navigator.sendBeacon('/api/shutdown?token=' + encodeURIComponent(SESSION_TOKEN));
+}});
 
 updateStats();
 renderSteps();
@@ -545,14 +622,16 @@ def serve_bringup_ui(
     """Start local HTTP server serving the interactive SVG bring-up workbench."""
     ws = Path(workspace_dir).resolve()
     state = load_bringup_state(ws)
-    html_bytes = render_bringup_html(state).encode("utf-8")
+    session_token = new_session_token()
+    html_bytes = render_bringup_html(state, session_token=session_token).encode("utf-8")
 
     class _Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
             return
 
         def do_GET(self) -> None:
-            if self.path in ("/", "/index.html"):
+            path = urlparse(self.path).path
+            if path in ("/", "/index.html"):
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(html_bytes)))
@@ -562,11 +641,20 @@ def serve_bringup_ui(
             self.send_error(HTTPStatus.NOT_FOUND)
 
         def do_POST(self) -> None:
-            if self.path == "/api/results":
-                length = int(self.headers.get("Content-Length", "0"))
-                raw = self.rfile.read(length) if length > 0 else b"{}"
+            path = urlparse(self.path).path
+            if path == "/api/results":
+                ok, status, err_msg, raw = validate_local_post(
+                    self,
+                    bound_host=host,
+                    bound_port=server.server_port,
+                    session_token=session_token,
+                    require_json=True,
+                )
+                if not ok:
+                    self.send_error(status, err_msg)
+                    return
                 try:
-                    data = json.loads(raw.decode("utf-8"))
+                    data = json.loads((raw or b"{}").decode("utf-8"))
                     if not isinstance(data, dict):
                         raise TypeError("Expected JSON object")
                     save_bringup_results(ws, data)
@@ -578,14 +666,25 @@ def serve_bringup_ui(
                 self.end_headers()
                 self.wfile.write(b'{"ok":true}')
                 return
-            if self.path == "/api/shutdown":
+            if path == "/api/shutdown":
+                ok, status, err_msg, _ = validate_local_post(
+                    self,
+                    bound_host=host,
+                    bound_port=server.server_port,
+                    session_token=session_token,
+                    require_json=False,
+                )
+                if not ok:
+                    self.send_error(status, err_msg)
+                    return
                 self.send_response(HTTPStatus.OK)
                 self.end_headers()
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return
             self.send_error(HTTPStatus.NOT_FOUND)
 
-    server = ThreadingHTTPServer((host, port), _Handler)
+    server = LocalUiServer((host, port), _Handler)
+    server.session_token = session_token
     actual_port = server.server_address[1]
     url = f"http://{host}:{actual_port}/"
     print(f"Bring-Up UI running at {url} (close browser tab or Ctrl+C to stop)")

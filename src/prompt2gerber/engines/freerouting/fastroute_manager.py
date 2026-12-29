@@ -8,6 +8,8 @@ import platform
 import shutil
 import stat
 import tarfile
+import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -19,6 +21,8 @@ logger = logging.getLogger("prompt2gerber.freerouting.fastroute_manager")
 FASTROUTE_VERSION = "0.2.0"
 _BASE_URL = f"https://github.com/parisxmas/fastroute/releases/download/v{FASTROUTE_VERSION}"
 _DOWNLOAD_TIMEOUT_SEC = 60
+_DOWNLOAD_RETRIES = 3
+_DOWNLOAD_BACKOFF_SEC = 1.5
 
 FASTROUTE_SHA256: dict[str, str] = {
     "fastroute-0.2.0-linux-arm64.tar.gz": "22cd2f7eca612b7070dad75b79fe5a289002facc333c5cb18d688089099b912a",
@@ -100,6 +104,34 @@ def _safe_extract_zip(archive_path: Path, install_dir: Path) -> None:
         zf.extractall(dest_root)
 
 
+def _download_file_with_retries(url: str, dest_path: Path) -> None:
+    """Download `url` to `dest_path` in streaming chunks with bounded retries."""
+    last_exc: Exception | None = None
+    for attempt in range(1, _DOWNLOAD_RETRIES + 1):
+        try:
+            with (
+                urllib.request.urlopen(url, timeout=_DOWNLOAD_TIMEOUT_SEC) as resp,
+                dest_path.open("wb") as out_f,
+            ):
+                shutil.copyfileobj(resp, out_f, length=65536)
+            return
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_exc = exc
+            dest_path.unlink(missing_ok=True)
+            if attempt < _DOWNLOAD_RETRIES:
+                delay = _DOWNLOAD_BACKOFF_SEC * attempt
+                logger.warning(
+                    "FastRoute download attempt %d/%d failed (%s); retrying in %.1fs...",
+                    attempt,
+                    _DOWNLOAD_RETRIES,
+                    exc,
+                    delay,
+                )
+                time.sleep(delay)
+    assert last_exc is not None
+    raise last_exc
+
+
 def ensure_fastroute_binary(runtime_dir: Path | None = None) -> Path:
     """Ensure `fastroute` binary is available locally, downloading on demand if missing."""
     existing = inspect_fastroute_runtime(runtime_dir=runtime_dir)
@@ -119,8 +151,7 @@ def ensure_fastroute_binary(runtime_dir: Path | None = None) -> Path:
 
     logger.info("Downloading FastRoute v%s from %s...", FASTROUTE_VERSION, url)
     try:
-        with urllib.request.urlopen(url, timeout=_DOWNLOAD_TIMEOUT_SEC) as resp:
-            archive_path.write_bytes(resp.read())
+        _download_file_with_retries(url, archive_path)
         _verify_sha256(archive_path, expected_sha256)
 
         if asset_name.endswith(".zip"):

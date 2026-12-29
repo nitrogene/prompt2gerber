@@ -6,7 +6,7 @@ and `enclosure_top.stl` with a Compact / Exploded view toggle and shell opacity.
 
 from __future__ import annotations
 
-import json
+import html
 import threading
 import time
 import webbrowser
@@ -19,6 +19,12 @@ from urllib.parse import urlparse
 from prompt2gerber.engines.enclosure import build_enclosure
 from prompt2gerber.kicad.pcb_adapter import export_pcb_glb, extract_board_geometry
 from prompt2gerber.schemas import BoardConstraints, Netlist
+from prompt2gerber.ui_security import (
+    TOKEN_HEADER,
+    new_session_token,
+    safe_json_for_script,
+    validate_local_post,
+)
 
 _HTML_TEMPLATE = """<!doctype html>
 <html lang="en">
@@ -221,9 +227,18 @@ function animate() {
 animate();
 
 // Keep server alive while tab is open; notify on close so CLI exits cleanly.
-setInterval(() => { fetch('/api/ping', { method: 'POST', keepalive: true }).catch(() => {}); }, 2000);
+const SESSION_TOKEN = __TOKEN_JSON__;
+setInterval(() => {
+  fetch('/api/ping', {
+    method: 'POST',
+    headers: { '__TOKEN_HEADER__': SESSION_TOKEN },
+    keepalive: true,
+  }).catch(() => {});
+}, 2000);
 window.addEventListener('pagehide', () => {
-  if (navigator.sendBeacon) navigator.sendBeacon('/api/close');
+  if (navigator.sendBeacon) {
+    navigator.sendBeacon('/api/close?token=' + encodeURIComponent(SESSION_TOKEN));
+  }
 });
 </script>
 </body>
@@ -266,11 +281,13 @@ def build_enclosure_viewer_payload(workspace_dir: Path) -> tuple[dict[str, Any],
     return meta, enc_res.enclosure_dir
 
 
-def render_enclosure_ui_html(meta: dict[str, Any]) -> str:
+def render_enclosure_ui_html(meta: dict[str, Any], *, session_token: str = "") -> str:
     """Render the self-contained Three.js HTML page for `enclosure ui`."""
     return (
-        _HTML_TEMPLATE.replace("__PROJECT__", str(meta.get("project", "PCB")))
-        .replace("__META_JSON__", json.dumps(meta))
+        _HTML_TEMPLATE.replace("__PROJECT__", html.escape(str(meta.get("project", "PCB"))))
+        .replace("__META_JSON__", safe_json_for_script(meta))
+        .replace("__TOKEN_JSON__", safe_json_for_script(session_token))
+        .replace("__TOKEN_HEADER__", TOKEN_HEADER)
     )
 
 
@@ -283,7 +300,8 @@ def serve_enclosure_ui(
 ) -> None:
     """Start a local HTTP server hosting the interactive 3D enclosure fit viewer."""
     meta, enc_dir = build_enclosure_viewer_payload(workspace_dir)
-    html_bytes = render_enclosure_ui_html(meta).encode("utf-8")
+    session_token = new_session_token()
+    html_bytes = render_enclosure_ui_html(meta, session_token=session_token).encode("utf-8")
     state = {"last_seen": time.monotonic(), "connected": False, "closed": False}
 
     class _Handler(BaseHTTPRequestHandler):
@@ -291,6 +309,16 @@ def serve_enclosure_ui(
             return
 
         def do_POST(self) -> None:
+            ok, status, err_msg, _ = validate_local_post(
+                self,
+                bound_host=host,
+                bound_port=server.server_port,
+                session_token=session_token,
+                require_json=False,
+            )
+            if not ok:
+                self.send_error(status, err_msg)
+                return
             path = urlparse(self.path).path
             if path == "/api/ping":
                 state["last_seen"] = time.monotonic()

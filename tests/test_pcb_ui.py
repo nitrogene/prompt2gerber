@@ -52,6 +52,7 @@ def test_macro_ui_load_render_save_and_http_roundtrip(tmp_path: Path) -> None:
 
     # Start HTTP server non-blocking on auto-selected port
     url, server = launch_macro_ui(ws, port=0, open_browser=False, block=False)
+    token = server.session_token
     try:
         with urllib.request.urlopen(f"{url}api/state", timeout=5) as resp:
             fetched = json.loads(resp.read().decode("utf-8"))
@@ -70,10 +71,42 @@ def test_macro_ui_load_render_save_and_http_roundtrip(tmp_path: Path) -> None:
                 },
             }
         ).encode("utf-8")
-        req = urllib.request.Request(
+
+        # Missing session token must be rejected (403)
+        req_unauth = urllib.request.Request(
             f"{url}api/save",
             data=payload,
             headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            urllib.request.urlopen(req_unauth, timeout=5)
+            raise AssertionError("Expected HTTP 403 for missing session token")
+        except urllib.error.HTTPError as exc:
+            assert exc.code == 403
+
+        # Cross-origin request must be rejected (403)
+        req_csrf = urllib.request.Request(
+            f"{url}api/save",
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "X-P2G-Token": token,
+                "Origin": "https://evil.example",
+            },
+            method="POST",
+        )
+        try:
+            urllib.request.urlopen(req_csrf, timeout=5)
+            raise AssertionError("Expected HTTP 403 for cross-origin POST")
+        except urllib.error.HTTPError as exc:
+            assert exc.code == 403
+
+        # Authorized POST with session token succeeds
+        req = urllib.request.Request(
+            f"{url}api/save",
+            data=payload,
+            headers={"Content-Type": "application/json", "X-P2G-Token": token},
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=5) as resp:

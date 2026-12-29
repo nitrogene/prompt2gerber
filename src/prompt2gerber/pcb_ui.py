@@ -8,11 +8,19 @@ import re
 import threading
 import webbrowser
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from prompt2gerber.schemas import BoardConstraints
+from prompt2gerber.ui_security import (
+    TOKEN_HEADER,
+    LocalUiServer,
+    new_session_token,
+    safe_json_for_script,
+    validate_local_post,
+)
 
 
 def _estimate_footprint_size_mm(footprint: str, ref: str) -> tuple[float, float]:
@@ -211,9 +219,10 @@ def save_macro_layout_state(workspace_dir: Path, payload: dict[str, Any]) -> Pat
     return constraints_path
 
 
-def render_macro_ui_html(state: dict[str, Any]) -> str:
+def render_macro_ui_html(state: dict[str, Any], *, session_token: str = "") -> str:
     """Render a self-contained HTML5 + interactive SVG macro PCB layout editor."""
-    state_json = json.dumps(state).replace("<", "\\u003c")
+    state_json = safe_json_for_script(state)
+    token_json = safe_json_for_script(session_token)
     safe_project = html.escape(str(state["project"]))
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -344,11 +353,16 @@ def render_macro_ui_html(state: dict[str, Any]) -> str:
   </aside>
   <script>
     const state = {state_json};
+    const SESSION_TOKEN = {token_json};
     const svg = document.getElementById('board-svg');
     let selected = null;
     let dragTarget = null;
     let dragOffset = {{ x: 0, y: 0 }};
     let viewBoxOrigin = {{ x: -12, y: -12, w: 124, h: 99 }};
+
+    function esc(s) {{
+      return String(s ?? '').replace(/[&<>"']/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[c]));
+    }}
 
     function effSize(a) {{
       const rot = ((Math.round(a.rot_deg) % 360) + 360) % 360;
@@ -421,10 +435,10 @@ def render_macro_ui_html(state: dict[str, Any]) -> str:
           const ay2 = a.y_mm + uy * (halfSpan + 3.2);
           arrow = `<line x1="${{ax1}}" y1="${{ay1}}" x2="${{ax2}}" y2="${{ay2}}" stroke="#38bdf8" stroke-width="0.6" marker-end="url(#arrow)" />`;
         }}
-        html += `<g data-ref="${{a.ref}}" style="cursor:grab;">
+        html += `<g data-ref="${{esc(a.ref)}}" style="cursor:grab;">
           <rect x="${{x0}}" y="${{y0}}" width="${{sz.w}}" height="${{sz.h}}" rx="0.5" fill="${{fill}}" stroke="${{stroke}}" stroke-width="${{isSel ? 0.6 : 0.3}}" opacity="0.92" />
           ${{arrow}}
-          <text x="${{a.x_mm}}" y="${{a.y_mm + 0.8}}" font-size="2.4" fill="#f8fafc" text-anchor="middle" font-weight="600">${{a.ref}}</text>
+          <text x="${{a.x_mm}}" y="${{a.y_mm + 0.8}}" font-size="2.4" fill="#f8fafc" text-anchor="middle" font-weight="600">${{esc(a.ref)}}</text>
         </g>`;
       }});
 
@@ -439,7 +453,7 @@ def render_macro_ui_html(state: dict[str, Any]) -> str:
       Object.values(state.anchors).sort((a, b) => a.ref.localeCompare(b.ref)).forEach(a => {{
         const div = document.createElement('div');
         div.className = 'bom-item' + (selected === a.ref ? ' active' : '');
-        div.innerHTML = `<span><strong>${{a.ref}}</strong> · ${{a.label}}</span><span style="color:var(--muted);">${{a.width_mm}}×${{a.height_mm}}</span>`;
+        div.innerHTML = `<span><strong>${{esc(a.ref)}}</strong> · ${{esc(a.label)}}</span><span style="color:var(--muted);">${{a.width_mm}}×${{a.height_mm}}</span>`;
         div.onclick = () => {{ selected = a.ref; render(); }};
         list.appendChild(div);
       }});
@@ -603,7 +617,7 @@ def render_macro_ui_html(state: dict[str, Any]) -> str:
       const endpoint = closeAfter ? '/api/done' : '/api/save';
       const resp = await fetch(endpoint, {{
         method: 'POST',
-        headers: {{ 'Content-Type': 'application/json' }},
+        headers: {{ 'Content-Type': 'application/json', '{TOKEN_HEADER}': SESSION_TOKEN }},
         body: JSON.stringify({{ board: state.board, anchors: state.anchors }}),
       }});
       const res = await resp.json();
@@ -625,10 +639,12 @@ def launch_macro_ui(
     port: int = 0,
     open_browser: bool = True,
     block: bool = True,
-) -> tuple[str, ThreadingHTTPServer]:
+) -> tuple[str, LocalUiServer]:
     """Start the local interactive macro PCB layout web UI."""
     ws = Path(workspace_dir).resolve()
     done_event = threading.Event()
+    session_token = new_session_token()
+    bound_host = "127.0.0.1"
 
     class _Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:
@@ -643,18 +659,21 @@ def launch_macro_ui(
             self.wfile.write(body)
 
         def do_GET(self) -> None:
-            if self.path == "/favicon.ico":
+            path = urlparse(self.path).path
+            if path == "/favicon.ico":
                 self.send_response(HTTPStatus.NO_CONTENT)
                 self.end_headers()
                 return
-            if self.path == "/api/state":
+            if path == "/api/state":
                 try:
                     self._send_json(HTTPStatus.OK, load_macro_layout_state(ws))
                 except Exception as exc:  # noqa: BLE001
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
                 return
             try:
-                page_bytes = render_macro_ui_html(load_macro_layout_state(ws)).encode("utf-8")
+                page_bytes = render_macro_ui_html(
+                    load_macro_layout_state(ws), session_token=session_token
+                ).encode("utf-8")
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(page_bytes)))
@@ -669,21 +688,31 @@ def launch_macro_ui(
                 self.wfile.write(err_html)
 
         def do_POST(self) -> None:
-            if self.path not in ("/api/save", "/api/done"):
+            path = urlparse(self.path).path
+            if path not in ("/api/save", "/api/done"):
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
                 return
-            length = int(self.headers.get("Content-Length", "0"))
-            raw = self.rfile.read(length).decode("utf-8")
+            ok, status, err_msg, raw_bytes = validate_local_post(
+                self,
+                bound_host=bound_host,
+                bound_port=server.server_port,
+                session_token=session_token,
+                require_json=True,
+            )
+            if not ok:
+                self._send_json(status, {"ok": False, "error": err_msg})
+                return
             try:
-                payload = json.loads(raw)
+                payload = json.loads(raw_bytes.decode("utf-8"))
                 save_macro_layout_state(ws, payload)
                 self._send_json(HTTPStatus.OK, {"ok": True})
-                if self.path == "/api/done":
+                if path == "/api/done":
                     done_event.set()
             except (OSError, ValueError, json.JSONDecodeError) as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), _Handler)
+    server = LocalUiServer((bound_host, port), _Handler)
+    server.session_token = session_token
     actual_port = server.server_address[1]
     url = f"http://127.0.0.1:{actual_port}/"
 

@@ -62,20 +62,47 @@ def _find_kicad_mod(fp_id: str, fp_dirs: list[Path]) -> Path | None:
     return None
 
 
+def _extract_balanced_sexp(text: str, start: int) -> str:
+    """Return balanced S-expression block starting at `start`."""
+    depth = 0
+    in_str = False
+    escaped = False
+    for i in range(start, len(text)):
+        ch = text[i]
+        if in_str:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return text[start : i + 1]
+    return text[start:]
+
+
 def _parse_kicad_mod_pads(
     mod_path: Path,
-) -> list[tuple[str, str, float, float, float, float]]:
-    """Return `(pad_num, pad_type, rel_x, rel_y, w_mm, h_mm)` from `.kicad_mod`."""
+) -> list[tuple[str, str, float, float, float, float, float]]:
+    """Return `(pad_num, pad_type, rel_x, rel_y, w_mm, h_mm, pad_rot_deg)` from `.kicad_mod`."""
     text = mod_path.read_text(encoding="utf-8", errors="replace")
-    pads: list[tuple[str, str, float, float, float, float]] = []
+    pads: list[tuple[str, str, float, float, float, float, float]] = []
     for m in _PAD_HEAD_RE.finditer(text):
         pad_num = m.group(1)
         pad_type = m.group(2)
-        chunk = text[m.start() : m.start() + 300]
-        m_at = _AT_RE.search(chunk)
-        m_sz = _SIZE_RE.search(chunk)
+        pad_block = _extract_balanced_sexp(text, m.start())
+        m_at = _AT_RE.search(pad_block)
+        m_sz = _SIZE_RE.search(pad_block)
         if not m_at or not m_sz:
             continue
+        pad_rot = float(m_at.group(3)) if m_at.group(3) is not None else 0.0
         pads.append(
             (
                 pad_num,
@@ -84,6 +111,7 @@ def _parse_kicad_mod_pads(
                 float(m_at.group(2)),
                 float(m_sz.group(1)),
                 float(m_sz.group(2)),
+                pad_rot,
             )
         )
     return pads
@@ -137,21 +165,24 @@ def _transform_pad(
     ay: float,
     rot_deg: float,
     mirror_y: bool = False,
+    pad_rot_deg: float = 0.0,
 ) -> tuple[float, float, float, float]:
     if mirror_y:
         rel_y = -rel_y
     rad = math.radians(rot_deg)
     cos_a, sin_a = math.cos(rad), math.sin(rad)
-    swap = round(rot_deg) % 180 == 90
     px = ax + (rel_x * cos_a + rel_y * sin_a)
     py = ay + (-rel_x * sin_a + rel_y * cos_a)
-    pw = raw_h if swap else raw_w
-    ph = raw_w if swap else raw_h
+    total_rot = (rot_deg - pad_rot_deg) if mirror_y else (rot_deg + pad_rot_deg)
+    prad = math.radians(total_rot)
+    pcos, psin = abs(math.cos(prad)), abs(math.sin(prad))
+    pw = raw_w * pcos + raw_h * psin
+    ph = raw_w * psin + raw_h * pcos
     return px, py, pw, ph
 
 
 def _pads_bbox(
-    pads: list[tuple[str, str, float, float, float, float]],
+    pads: list[tuple[str, str, float, float, float, float, float]],
     ax: float,
     ay: float,
     rot_deg: float,
@@ -160,9 +191,17 @@ def _pads_bbox(
     if not pads:
         return None
     xs0, ys0, xs1, ys1 = [], [], [], []
-    for _, _, rel_x, rel_y, raw_w, raw_h in pads:
+    for _, _, rel_x, rel_y, raw_w, raw_h, pad_rot in pads:
         px, py, pw, ph = _transform_pad(
-            rel_x, rel_y, raw_w, raw_h, ax, ay, rot_deg, mirror_y=mirror_y
+            rel_x,
+            rel_y,
+            raw_w,
+            raw_h,
+            ax,
+            ay,
+            rot_deg,
+            mirror_y=mirror_y,
+            pad_rot_deg=pad_rot,
         )
         xs0.append(px - pw / 2.0)
         ys0.append(py - ph / 2.0)
@@ -344,8 +383,15 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
         constraints = BoardConstraints.model_validate_json(
             constraints_path.read_text(encoding="utf-8")
         )
-    except Exception:  # noqa: BLE001
-        return []
+    except Exception as exc:  # noqa: BLE001
+        summary = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+        return [
+            GroupIssue(
+                severity="error",
+                rule="rules-001",
+                message=f"constraints.json failed validation: {summary}",
+            )
+        ]
 
     issues: list[GroupIssue] = []
 
@@ -363,10 +409,10 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
     use_poly = bool(outline_poly and len(outline_poly) >= 3)
 
     fp_dirs = _iter_footprint_dirs(ws)
-    pad_cache: dict[str, list[tuple[str, str, float, float, float, float]]] = {}
+    pad_cache: dict[str, list[tuple[str, str, float, float, float, float, float]]] = {}
     keepout_cache: dict[str, list[list[list[float]]]] = {}
 
-    def _get_pads(fp_id: str) -> list[tuple[str, str, float, float, float, float]]:
+    def _get_pads(fp_id: str) -> list[tuple[str, str, float, float, float, float, float]]:
         if fp_id not in pad_cache:
             mp = _find_kicad_mod(fp_id, fp_dirs)
             pad_cache[fp_id] = _parse_kicad_mod_pads(mp) if mp is not None else []
@@ -387,7 +433,7 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
 
         # Check #1: anchor copper pads vs Edge.Cuts (`dfm-001`)
         is_bottom = anchor.side == "bottom"
-        for pad_num, pad_type, rel_x, rel_y, raw_w, raw_h in pads:
+        for pad_num, pad_type, rel_x, rel_y, raw_w, raw_h, pad_rot in pads:
             if pad_type == "np_thru_hole":
                 continue
             px, py, pw, ph = _transform_pad(
@@ -399,6 +445,7 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
                 anchor.y_mm,
                 anchor.rot_deg,
                 mirror_y=is_bottom,
+                pad_rot_deg=pad_rot,
             )
             if use_poly and outline_poly is not None:
                 if not point_in_polygon(px, py, outline_poly):

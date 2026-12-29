@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-29
+
+### Added
+- **MCP Workspace Confinement (`mcp_server.py`):** Added `PROMPT2GERBER_MCP_ROOT` allow-list enforcement (single directory or `os.pathsep`-delimited roots) via `_resolve_mcp_workspace()` across `sch_build`, `pcb_build`, `build`, `pcb_check`, and `pcb_inspect` before any file write or subprocess execution.
+- **Shared Local UI Security Module (`ui_security.py`):** Added `LocalUiServer`, per-session CSRF token (`X-P2G-Token` / `?token=`), `Host`/`Origin` validation, `Content-Type: application/json` enforcement, 2 MiB `Content-Length` cap, and `safe_json_for_script()`.
+- **Security Documentation (`SECURITY.md`):** Documented the MCP server threat model (`PROMPT2GERBER_MCP_ROOT`), FastRoute binary supply-chain trust boundary (`parisxmas/fastroute`, pinned SHA-256 checksums, `PATH` precedence), and local web UI hardening.
+
+### Fixed
+- **Deterministic Schematic UUIDs (`sch_layout.py`):** Replaced all `uuid.uuid4()` calls with a collision-safe deterministic `uuid.uuid5` generator (`_SchUuidGen`) while preserving existing `.kicad_pro` `root_uuid`, making `.kicad_sch` output byte-for-byte reproducible across runs.
+- **Packaged Custom Symbol Libraries (`pyproject.toml`, `component_db.py`, `sch_compiler.py`):** Included `data/symbols/` in wheel `force-include` and switched `sch_compiler.py` from `parents[3]` to `get_builtin_symbols_dir()`.
+- **Local Web UI CSRF & XSS Hardening (`bringup_ui.py`, `pcb_ui.py`, `enclosure_ui.py`):** Enforced `validate_local_post()` on all `POST` endpoints, removed inline `onclick`/`onchange` handlers in `bringup_ui.py`, HTML-escaped project titles, escaped `ref`/`label` in `pcb_ui.py` SVG/BOM rendering, and escaped `<` in embedded script JSON.
+- **Bring-Up Safety Gate, Geometry & IDs (`bringup_ui.py`, `bringup.py`):** Included `diff_pair` in `powerOffSafe()`, made `_split_top_level_footprints()` indentation-independent with empty-parse warning, replaced the 300-char pad window with balanced S-expression extraction, added general rotated pad AABBs, disambiguated `fn-led-*` / `fn-btn-*` step IDs with `[A-Za-z0-9_-]` sanitization, and preferred non-passive probe pins when no TP exists.
+- **Pre-Flight Checker (`anchor_check.py`):** Reported invalid `constraints.json` as a `severity="error"` `rules-001` issue instead of silently returning `[]`, replaced the 300-char pad window with balanced S-expression extraction, and applied pad-local rotation with general rotated AABBs in `_transform_pad()`.
+- **FastRoute Download Resilience (`fastroute_manager.py`):** Streamed archive downloads to disk in 64 KiB chunks (`shutil.copyfileobj`) with 3 retry attempts and backoff.
+- **Guidelines (`review/guidelines.md`):** Aligned minimum Python version to `3.13+`.
+
 ## [0.2.4] - 2026-12-29
 
 ### Added
