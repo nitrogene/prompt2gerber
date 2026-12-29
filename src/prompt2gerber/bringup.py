@@ -1,11 +1,13 @@
-"""Deterministic hardware bring-up checklist generator (`docs/bringup.md`).
+"""Deterministic hardware bring-up checklist generator (`docs/bringup.md` + `docs/bringup.json`).
 
 KB reference: `dfm-006` (TestPoint probes on GND and power rails).
 """
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from typing import Any
 
 from prompt2gerber.schemas import BoardConstraints, Netlist
 
@@ -22,17 +24,194 @@ def _is_test_point(ref: str, netlist: Netlist) -> bool:
     )
 
 
-def _probe_label(net_name: str, netlist: Netlist) -> str:
-    """Return preferred probe label (`TP_*` if present, else fallback `<ref>.<pin>`)."""
+def _probe_info(net_name: str, netlist: Netlist) -> dict[str, Any]:
+    """Return structured probe target (`TP_*` if present, else fallback `<ref>.<pin>`)."""
     for net in netlist.nets:
         if net.name != net_name or not net.connections:
             continue
-        tps = [c.ref for c in net.connections if _is_test_point(c.ref, netlist)]
+        tps = [c for c in net.connections if _is_test_point(c.ref, netlist)]
         if tps:
-            return f"`{tps[0]}`"
+            tp = tps[0]
+            return {"ref": tp.ref, "pin": str(tp.pin), "label": tp.ref, "is_tp": True}
         first = net.connections[0]
-        return f"`{first.ref}.{first.pin}` (no TP)"
+        return {
+            "ref": first.ref,
+            "pin": str(first.pin),
+            "label": f"{first.ref}.{first.pin} (no TP)",
+            "is_tp": False,
+        }
+    return {"ref": "", "pin": None, "label": net_name, "is_tp": False}
+
+
+def _probe_label(net_name: str, netlist: Netlist) -> str:
+    """Return preferred probe label (`TP_*` if present, else fallback `<ref>.<pin>`)."""
+    info = _probe_info(net_name, netlist)
+    if info["is_tp"]:
+        return f"`{info['ref']}`"
+    if info["ref"]:
+        return f"`{info['ref']}.{info['pin']}` (no TP)"
     return f"`{net_name}`"
+
+
+def build_bringup_plan(
+    netlist: Netlist,
+    constraints: BoardConstraints | None = None,
+) -> dict[str, Any]:
+    """Build structured JSON bring-up plan shared between `bringup.md`, `bringup.json`, and `bringup ui`."""
+    gnd_probe = _probe_info("GND", netlist)
+    rail_items = list(netlist.power_rails.items())
+    ordered_rails = sorted(
+        rail_items,
+        key=lambda kv: (0 if kv[1].type.lower() == "input" else 1, -kv[1].nominal_v, kv[0]),
+    )
+
+    steps: list[dict[str, Any]] = [
+        {
+            "id": "vis-bridges",
+            "phase": "visual",
+            "power_off": True,
+            "title": "Check fine-pitch ICs and edge connectors for solder bridges or tombstones",
+            "expected": "No bridges, opens, or tombstones",
+            "unit": "",
+            "probe_pos": None,
+            "probe_neg": None,
+        },
+        {
+            "id": "vis-orient",
+            "phase": "visual",
+            "power_off": True,
+            "title": "Verify orientation of all ICs (pin 1 dot), diodes/LEDs, and polarized caps",
+            "expected": "All polarized parts oriented correctly",
+            "unit": "",
+            "probe_pos": None,
+            "probe_neg": None,
+        },
+        {
+            "id": "vis-edges",
+            "phase": "visual",
+            "power_off": True,
+            "title": "Confirm mounting holes and board edges are free of solder or copper debris",
+            "expected": "Clean edges and holes",
+            "unit": "",
+            "probe_pos": None,
+            "probe_neg": None,
+        },
+    ]
+
+    for rail_name, rail_spec in ordered_rails:
+        steps.append(
+            {
+                "id": f"res-{rail_name}",
+                "phase": "continuity",
+                "power_off": True,
+                "title": f"{rail_name} ({rail_spec.nominal_v:g} V) vs GND",
+                "expected": "> 100 Ω (no dead short; bulk caps may charge slowly)",
+                "unit": "Ω",
+                "probe_pos": _probe_info(rail_name, netlist),
+                "probe_neg": gnd_probe,
+            }
+        )
+
+    if len(ordered_rails) >= 2:
+        for idx, (ra, _) in enumerate(ordered_rails):
+            for rb, _ in ordered_rails[idx + 1 :]:
+                steps.append(
+                    {
+                        "id": f"iso-{ra}-{rb}",
+                        "phase": "isolation",
+                        "power_off": True,
+                        "title": f"Isolation {ra} ↔ {rb}",
+                        "expected": "No short between rails",
+                        "unit": "Ω",
+                        "probe_pos": _probe_info(ra, netlist),
+                        "probe_neg": _probe_info(rb, netlist),
+                    }
+                )
+
+    diff_pairs = constraints.differential_pairs if constraints is not None else []
+    for pair in diff_pairs:
+        steps.append(
+            {
+                "id": f"diff-{pair.p}-{pair.n}",
+                "phase": "diff_pair",
+                "power_off": True,
+                "title": f"Diff pair {pair.p} / {pair.n}",
+                "expected": "No short to GND or between P/N (~120 Ω if CAN terminated)",
+                "unit": "Ω",
+                "probe_pos": _probe_info(pair.p, netlist),
+                "probe_neg": _probe_info(pair.n, netlist),
+            }
+        )
+
+    for rail_name, rail_spec in ordered_rails:
+        vmin = rail_spec.nominal_v * 0.95
+        vmax = rail_spec.nominal_v * 1.05
+        steps.append(
+            {
+                "id": f"pwr-{rail_name}",
+                "phase": "power_on",
+                "power_off": False,
+                "title": f"{rail_name} ({rail_spec.type})",
+                "expected": f"{vmin:.2f} V – {vmax:.2f} V (nom. {rail_spec.nominal_v:g} V)",
+                "unit": "V",
+                "min_v": round(vmin, 3),
+                "max_v": round(vmax, 3),
+                "probe_pos": _probe_info(rail_name, netlist),
+                "probe_neg": gnd_probe,
+            }
+        )
+
+    for ref, comp in sorted(netlist.components.items()):
+        if "led" in comp.symbol.lower() or "led" in comp.role.lower():
+            steps.append(
+                {
+                    "id": f"fn-{ref}",
+                    "phase": "functional",
+                    "power_off": False,
+                    "title": f"Verify LED {ref} ({comp.value or comp.role})",
+                    "expected": "Expected illumination/blink behavior",
+                    "unit": "",
+                    "probe_pos": {"ref": ref, "pin": None, "label": ref, "is_tp": False},
+                    "probe_neg": None,
+                }
+            )
+    for ref, comp in sorted(netlist.components.items()):
+        if (
+            "button" in comp.role.lower()
+            or "sw_" in comp.symbol.lower()
+            or ref.upper() in {"BOOT", "RESET", "RST"}
+        ):
+            steps.append(
+                {
+                    "id": f"fn-{ref}",
+                    "phase": "functional",
+                    "power_off": False,
+                    "title": f"Test tactile button {ref} ({comp.value or comp.role})",
+                    "expected": "Clean continuity/logic transition on press",
+                    "unit": "",
+                    "probe_pos": {"ref": ref, "pin": None, "label": ref, "is_tp": False},
+                    "probe_neg": None,
+                }
+            )
+    for blk_id, blk in netlist.functional_blocks.items():
+        steps.append(
+            {
+                "id": f"fn-blk-{blk_id}",
+                "phase": "functional",
+                "power_off": False,
+                "title": f"{blk_id}: {blk.title}",
+                "expected": blk.description,
+                "unit": "",
+                "probe_pos": None,
+                "probe_neg": None,
+            }
+        )
+
+    return {
+        "version": "1.0",
+        "project": netlist.project,
+        "steps": steps,
+    }
 
 
 def write_bringup_guide(
@@ -40,14 +219,17 @@ def write_bringup_guide(
     netlist: Netlist,
     constraints: BoardConstraints | None = None,
 ) -> Path:
-    """Write a deterministic `docs/bringup.md` hardware bring-up checklist."""
+    """Write deterministic `docs/bringup.md` and structured `docs/bringup.json`."""
     docs_dir = Path(workspace_dir) / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
     out_path = docs_dir / "bringup.md"
+    json_path = docs_dir / "bringup.json"
+
+    plan = build_bringup_plan(netlist, constraints)
+    json_path.write_text(json.dumps(plan, indent=2), encoding="utf-8")
 
     gnd_probe = _probe_label("GND", netlist)
     rail_items = list(netlist.power_rails.items())
-    # Order input rails first, then regulators (buck/ldo/etc.)
     ordered_rails = sorted(
         rail_items,
         key=lambda kv: (0 if kv[1].type.lower() == "input" else 1, -kv[1].nominal_v, kv[0]),
@@ -155,7 +337,9 @@ def write_bringup_guide(
     buttons = [
         (ref, comp.value or comp.role)
         for ref, comp in sorted(netlist.components.items())
-        if "button" in comp.role.lower() or "sw_" in comp.symbol.lower() or ref.upper() in {"BOOT", "RESET", "RST"}
+        if "button" in comp.role.lower()
+        or "sw_" in comp.symbol.lower()
+        or ref.upper() in {"BOOT", "RESET", "RST"}
     ]
 
     if leds or buttons or netlist.functional_blocks:

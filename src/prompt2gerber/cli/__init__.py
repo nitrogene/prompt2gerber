@@ -11,6 +11,7 @@ import typer
 
 from prompt2gerber import __version__
 from prompt2gerber.cli.analog import analog_app
+from prompt2gerber.cli.bringup import bringup_app
 from prompt2gerber.cli.cache import cache_app
 from prompt2gerber.cli.common import (
     print_full_build_summary,
@@ -53,6 +54,7 @@ app.add_typer(pcb_app, name="pcb")
 app.add_typer(enclosure_app, name="enclosure")
 app.add_typer(sch_app, name="sch")
 app.add_typer(analog_app, name="analog")
+app.add_typer(bringup_app, name="bringup")
 app.add_typer(kb_app, name="kb")
 register_kicad_commands(app)
 
