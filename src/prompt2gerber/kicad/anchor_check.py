@@ -26,11 +26,7 @@ _PAD_HEAD_RE = re.compile(r'\(pad\s+"?([^"\s)]+)"?\s+(smd|thru_hole|np_thru_hole
 _AT_RE = re.compile(r"\(at\s+([-+]?\d*\.?\d+)\s+([-+]?\d*\.?\d+)(?:\s+([-+]?\d*\.?\d+))?\)")
 _SIZE_RE = re.compile(r"\(size\s+([-+]?\d*\.?\d+)\s+([-+]?\d*\.?\d+)\)")
 _PITCH_RE = re.compile(r"_P(0\.\d+)mm", re.IGNORECASE)
-_KEEPOUT_PTS_RE = re.compile(
-    r"\(keepout\b.*?\(polygon\s*\(\s*pts\s*((?:\(xy\s+[-+]?\d*\.?\d+\s+[-+]?\d*\.?\d+\)\s*)+)\)",
-    re.DOTALL,
-)
-_XY_RE = re.compile(r"\(xy\s+([-+]?\d*\.?\d+)\s+([-+]?\d*\.?\d+)\)")
+_XY_RE = re.compile(r"\(xy\s+([-+]?\d+(?:\.\d+)?)\s+([-+]?\d+(?:\.\d+)?)\)")
 
 
 def _iter_footprint_dirs(workspace: Path) -> list[Path]:
@@ -97,10 +93,38 @@ def _parse_kicad_mod_keepouts(mod_path: Path) -> list[list[list[float]]]:
     """Return list of keepout polygons `[[x, y], ...]` in footprint-local coordinates."""
     text = mod_path.read_text(encoding="utf-8", errors="replace")
     polys: list[list[list[float]]] = []
-    for m in _KEEPOUT_PTS_RE.finditer(text):
-        pts = [[float(xm.group(1)), float(xm.group(2))] for xm in _XY_RE.finditer(m.group(1))]
-        if len(pts) >= 3:
-            polys.append(pts)
+    pos = 0
+    while True:
+        k_idx = text.find("(keepout", pos)
+        if k_idx < 0:
+            break
+        # Limit search to the current zone block to avoid crossing into unrelated zones.
+        next_zone = text.find("(zone\n", k_idx)
+        if next_zone < 0:
+            next_zone = text.find("(zone ", k_idx)
+        limit = next_zone if next_zone > k_idx else len(text)
+        p_idx = text.find("(polygon", k_idx, limit)
+        if p_idx >= 0:
+            pts_idx = text.find("(pts", p_idx, limit)
+            if pts_idx >= 0:
+                depth = 0
+                end_idx = pts_idx
+                for i in range(pts_idx, limit):
+                    ch = text[i]
+                    if ch == "(":
+                        depth += 1
+                    elif ch == ")":
+                        depth -= 1
+                        if depth == 0:
+                            end_idx = i + 1
+                            break
+                pts = [
+                    [float(xm.group(1)), float(xm.group(2))]
+                    for xm in _XY_RE.finditer(text[pts_idx:end_idx])
+                ]
+                if len(pts) >= 3:
+                    polys.append(pts)
+        pos = k_idx + 8
     return polys
 
 
