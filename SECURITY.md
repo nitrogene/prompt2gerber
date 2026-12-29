@@ -8,7 +8,7 @@ Security fixes are applied to the latest released version of `prompt2gerber` (`0
 
 Please **do not** report security vulnerabilities through public GitHub issues.
 
-Instead, report them privately using [GitHub Security Advisories](https://github.com/nitrogene/prompt2gerber/security/advisories/new).
+Instead, report them privately using [GitHub Security Advisories](https://github.com/nitrogene/prompt2gerber/security/advisories/new) or by email to the primary maintainer at `jean.pierre.gervasoni@gmail.com`.
 
 Please include as much of the following information as possible:
 
