@@ -8,7 +8,7 @@ version = "0.2.5"
 description = "CLI-first Python toolchain and AI-agent scaffolder turning prompts into KiCad PCB Gerbers"
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.13"
+requires-python = ">=3.13,<3.14"
 authors = [
     { name = "nitrogene" },
 ]

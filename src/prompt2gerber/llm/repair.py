@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import logging
+import os
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -17,6 +20,8 @@ from prompt2gerber.llm.client import (
 )
 from prompt2gerber.schemas import BoardConstraints, Netlist
 
+logger = logging.getLogger("prompt2gerber.llm.repair")
+
 
 @dataclass(frozen=True)
 class RepairResult:
@@ -27,6 +32,21 @@ class RepairResult:
     netlist: Netlist | None
     erc: ErcReport | None
     errors_history: list[str] = field(default_factory=list)
+    failure_summary: str = ""
+
+
+def _atomic_write_text(path: Path, content: str) -> None:
+    """Write text atomically via a temporary file in the same directory."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(content)
+        os.replace(tmp_path, path)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def _sync_board_hints_to_constraints(netlist: Netlist, workspace_dir: Path) -> None:
@@ -51,11 +71,38 @@ def _sync_board_hints_to_constraints(netlist: Netlist, workspace_dir: Path) -> N
             mh.model_dump(mode="json", exclude_none=True) for mh in hints.mounting_holes
         ]
 
-    constraints_path.write_text(
+    _atomic_write_text(
+        constraints_path,
         json.dumps(constraints.model_dump(mode="json", by_alias=True, exclude_none=True), indent=2)
         + "\n",
-        encoding="utf-8",
     )
+    logger.info(
+        "Synced board_hints to %s (width=%s, height=%s, layers=%s, mounting_holes=%d)",
+        constraints_path,
+        constraints.board.width_mm,
+        constraints.board.height_mm,
+        constraints.board.layers,
+        len(constraints.board.mounting_holes),
+    )
+
+
+def _format_erc_feedback(erc: ErcReport, attempt: int) -> str:
+    """Format structured, actionable ERC error feedback for the LLM repair loop."""
+    lines = [f"Attempt {attempt} KiCad ERC failed ({erc.errors_count} error(s)):"]
+    for viol in erc.violations:
+        if str(viol.get("severity", "")).lower() != "error":
+            continue
+        vtype = str(viol.get("type", "erc"))
+        desc = str(viol.get("description", "")).strip()
+        items = viol.get("items") or []
+        item_descs = [
+            str(it.get("description", "")).strip()
+            for it in items[:2]
+            if isinstance(it, dict) and it.get("description")
+        ]
+        suffix = f" [items: {'; '.join(item_descs)}]" if item_descs else ""
+        lines.append(f"- [{vtype}] {desc}{suffix}")
+    return "\n".join(lines)
 
 
 def generate_and_repair_netlist(
@@ -93,7 +140,7 @@ def generate_and_repair_netlist(
         try:
             raw_payload = client(system_prompt, user_prompt)
             netlist = Netlist.model_validate(raw_payload)
-        except (ValidationError, ValueError, TypeError) as exc:
+        except (ValidationError, ValueError, TypeError, RuntimeError) as exc:
             err_msg = f"Attempt {attempt} schema validation failed: {exc}"
             errors_history.append(err_msg)
             last_feedback = err_msg
@@ -107,13 +154,6 @@ def generate_and_repair_netlist(
             last_feedback = err_msg
             continue
 
-        (ws / "netlist.json").write_text(
-            json.dumps(netlist.model_dump(mode="json", by_alias=True, exclude_none=True), indent=2)
-            + "\n",
-            encoding="utf-8",
-        )
-        _sync_board_hints_to_constraints(netlist, ws)
-
         try:
             _, _, erc = compile_netlist_to_schematic(netlist, ws)
         except (ValueError, RuntimeError, OSError) as exc:
@@ -123,6 +163,14 @@ def generate_and_repair_netlist(
             continue
 
         if erc.ok:
+            _atomic_write_text(
+                ws / "netlist.json",
+                json.dumps(
+                    netlist.model_dump(mode="json", by_alias=True, exclude_none=True), indent=2
+                )
+                + "\n",
+            )
+            _sync_board_hints_to_constraints(netlist, ws)
             return RepairResult(
                 success=True,
                 iterations=attempt,
@@ -131,21 +179,19 @@ def generate_and_repair_netlist(
                 errors_history=errors_history,
             )
 
-        erc_msgs = [
-            f"- [{v.get('type', 'erc')}] {v.get('description', '')}"
-            for v in erc.violations
-            if str(v.get("severity", "")).lower() == "error"
-        ]
-        err_msg = f"Attempt {attempt} KiCad ERC failed ({erc.errors_count} errors):\n" + "\n".join(
-            erc_msgs
-        )
+        err_msg = _format_erc_feedback(erc, attempt)
         errors_history.append(err_msg)
         last_feedback = err_msg
 
+    summary = (
+        f"Failed to produce an ERC-clean netlist after {max_retries} attempt(s). "
+        f"Last error: {errors_history[-1] if errors_history else 'unknown'}"
+    )
     return RepairResult(
         success=False,
         iterations=max_retries,
         netlist=None,
         erc=None,
         errors_history=errors_history,
+        failure_summary=summary,
     )

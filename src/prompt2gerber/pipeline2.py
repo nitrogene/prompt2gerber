@@ -19,7 +19,6 @@ from prompt2gerber.engines.freerouting.dsn_patcher import patch_dsn_file
 from prompt2gerber.engines.freerouting.router import (
     FastRouteRunner,
     compute_adaptive_max_time_sec,
-    parse_fastroute_diagnosis,
     resolve_fastroute_limits,
     resolve_ignored_gnd_dsn_classes,
     write_pairs_file,
@@ -53,6 +52,11 @@ from prompt2gerber.kicad.pcb_adapter import (
     run_drc,
 )
 from prompt2gerber.migration_audit import audit_workspace_migration
+from prompt2gerber.pipeline2_helpers import (
+    backoff_margins_on_overlap,
+    extract_component_near_map,
+    update_margins_from_diagnosis,
+)
 from prompt2gerber.schemas import BoardConstraints, Netlist, PcbManifest
 
 
@@ -292,16 +296,7 @@ def run_pipeline2(
         }
         if component_blocks:
             place_kwargs["component_blocks"] = component_blocks
-        component_near: dict[str, list[str]] = {}
-        for ref, comp in netlist.components.items():
-            extra = comp.model_extra or {}
-            raw_near = extra.get("constraints", {}).get("near") if isinstance(extra.get("constraints"), dict) else extra.get("near")
-            if isinstance(raw_near, str) and raw_near.strip():
-                component_near[ref] = [raw_near.strip()]
-            elif isinstance(raw_near, list):
-                cleaned = [str(x).strip() for x in raw_near if str(x).strip()]
-                if cleaned:
-                    component_near[ref] = cleaned
+        component_near = extract_component_near_map(netlist)
         if component_near:
             place_kwargs["component_near"] = component_near
         place_kwargs["portfolio_seeds"] = 4 if is_complex_board else 2
@@ -342,17 +337,11 @@ def run_pipeline2(
                 best_placement = placement
                 best_rank = (placement.overlaps, 999999, 999999, placement.oob_free, 999999.0)
                 best_attempt = attempt
-            # Increasing margins when components already overlap makes boxes even larger
-            # and causes cascading skipped attempts on dense boards (e.g. LogicAnalyzer16).
-            prev_margin = routing_margin
-            routing_margin = max(0.0, round(routing_margin - 0.2, 3))
-            if extra_margins_mm:
-                for ref in list(extra_margins_mm):
-                    extra_margins_mm[ref] = max(0.0, round(extra_margins_mm[ref] * 0.5, 3))
-            _emit(
-                f"      [Backoff] Reducing routing_margin {prev_margin:.2f}mm -> "
-                f"{routing_margin:.2f}mm (and halving extra margins) to resolve overlaps."
+            routing_margin, backoff_msgs = backoff_margins_on_overlap(
+                routing_margin, extra_margins_mm
             )
+            for msg in backoff_msgs:
+                _emit(msg)
             continue
 
         t_fanout = time.monotonic()
@@ -510,62 +499,20 @@ def run_pipeline2(
             break
 
         if unrouted is not None and unrouted > 0 and attempt + 1 < attempts:
-            diag = parse_fastroute_diagnosis(routing_metrics)
-            if diag.blocked_count > 0 or diag.congestion_count > 0:
-                _emit(
-                    f"      [Diagnose] congestion={diag.congestion_count}, "
-                    f"blocked={diag.blocked_count}, ignored={diag.ignored_count}"
-                )
-            if diag.blocked_count > 0:
-                for reason in diag.blocked_reasons[:5]:
-                    _emit(f"      [Diagnose] Blocked: {reason}")
-                _emit(
-                    "      [Diagnose] Retrying with updated placement "
-                    f"(blocked={diag.blocked_count}, congestion={diag.congestion_count}) "
-                    "without relaxing fabricator rules."
-                )
-            if neck_width_um is None:
-                neck_width_um = min_tw_um
-                _emit(
-                    f"      [Fallback] Enabling bounded neck-down (--router.neck_width_um={neck_width_um}) "
-                    "for next attempt."
-                )
-            if diag.congestion_count > 0:
-                targets = set(diag.congested_components)
-                if not targets and diag.congested_nets:
-                    for net_name in diag.congested_nets:
-                        for ref, _ in snapshot.nets.get(net_name, []):
-                            targets.add(ref)
-                movable_targets = sorted(
-                    ref
-                    for ref in targets
-                    if ref in snapshot.components
-                    and ref not in constraints.anchors
-                    and not snapshot.components[ref].locked
-                )
-                if movable_targets:
-                    for ref in movable_targets:
-                        extra_margins_mm[ref] = round(extra_margins_mm.get(ref, 0.0) + 0.3, 3)
-                    _emit(
-                        "      [Diagnose] Expanding escape margin (+0.3mm) for congested "
-                        f"component(s): {', '.join(movable_targets)}"
-                    )
-                    if is_complex_board and unrouted in (1, 2) and (viols or 0) == 0:
-                        routing_margin = round(routing_margin + 0.5, 3)
-                        _emit(
-                            f"      [Diagnose] Near-complete complex routing ({unrouted} unrouted, 0 viol); "
-                            f"widening global routing margin to {routing_margin:.2f}mm."
-                        )
-                elif unrouted in (1, 2) and (viols or 0) == 0:
-                    routing_margin = round(routing_margin + 0.5, 3)
-                    _emit(
-                        f"      [Diagnose] Near-complete routing ({unrouted} unrouted, 0 viol); "
-                        f"widening global routing margin to {routing_margin:.2f}mm."
-                    )
-                else:
-                    routing_margin = round(routing_margin + 0.2, 3)
-            else:
-                routing_margin = round(routing_margin + 0.2, 3)
+            routing_margin, neck_width_um, diag_msgs = update_margins_from_diagnosis(
+                routing_metrics,
+                snapshot,
+                constraints,
+                routing_margin,
+                extra_margins_mm,
+                unrouted=unrouted,
+                viols=viols,
+                is_complex_board=is_complex_board,
+                neck_width_um=neck_width_um,
+                min_tw_um=min_tw_um,
+            )
+            for msg in diag_msgs:
+                _emit(msg)
 
     retry_seed_ses.unlink(missing_ok=True)
     assert best_placement is not None
@@ -607,20 +554,7 @@ def run_pipeline2(
     # 4. Compute and inject ground-plane stitching vias (after placement & routing)
     t_stitch = time.monotonic()
     post_snapshot = extract_board_geometry(pcb_file)
-    post_component_near: dict[str, list[str]] = {}
-    for ref, comp in netlist.components.items():
-        extra = comp.model_extra or {}
-        raw_near = (
-            extra.get("constraints", {}).get("near")
-            if isinstance(extra.get("constraints"), dict)
-            else extra.get("near")
-        )
-        if isinstance(raw_near, str) and raw_near.strip():
-            post_component_near[ref] = [raw_near.strip()]
-        elif isinstance(raw_near, list):
-            cleaned = [str(x).strip() for x in raw_near if str(x).strip()]
-            if cleaned:
-                post_component_near[ref] = cleaned
+    post_component_near = extract_component_near_map(netlist)
     post_component_values = {
         ref: str(comp.value) for ref, comp in netlist.components.items() if comp.value
     }

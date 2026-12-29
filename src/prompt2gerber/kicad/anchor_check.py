@@ -419,6 +419,47 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
             keepout_cache[fp_id] = _parse_kicad_mod_keepouts(mp) if mp is not None else []
         return pad_cache[fp_id]
 
+    # Check #7: deterministic footprint resolution & net connection pin check (`rules-001`)
+    has_kicad_libs = len(fp_dirs) > 0 and any((d / "Resistor_SMD.pretty").is_dir() for d in fp_dirs)
+    comp_pad_nums: dict[str, set[str]] = {}
+    missing_fps: list[str] = []
+    for ref, nl_comp in sorted(netlist.components.items()):
+        fp_id = nl_comp.footprint or ""
+        if not fp_id:
+            missing_fps.append(f"{ref} (<empty>)")
+            continue
+        pads = _get_pads(fp_id)
+        if not pads:
+            if has_kicad_libs:
+                missing_fps.append(f"{ref} ({fp_id})")
+        else:
+            comp_pad_nums[ref] = {p[0] for p in pads}
+    if missing_fps:
+        sample = ", ".join(missing_fps[:5])
+        issues.append(
+            GroupIssue(
+                severity="warning",
+                rule="rules-001",
+                message=f"footprint(s) not found or unreadable ({len(missing_fps)}): {sample}",
+            )
+        )
+    bad_pins: list[str] = []
+    for net in netlist.nets:
+        for conn in net.connections:
+            if conn.ref not in netlist.components:
+                bad_pins.append(f"{net.name}:{conn.ref}.{conn.pin} (unknown ref)")
+            elif conn.ref in comp_pad_nums and str(conn.pin) not in comp_pad_nums[conn.ref]:
+                bad_pins.append(f"{net.name}:{conn.ref}.{conn.pin}")
+    if bad_pins:
+        sample = ", ".join(bad_pins[:6])
+        issues.append(
+            GroupIssue(
+                severity="warning",
+                rule="rules-001",
+                message=f"net connection(s) referencing missing footprint pad ({len(bad_pins)}): {sample}",
+            )
+        )
+
     # Collect anchor boxes and internal footprint keepout polygons
     anchor_boxes: dict[str, tuple[tuple[float, float, float, float], str, bool]] = {}
     anchor_keepouts: list[tuple[str, list[list[float]]]] = []

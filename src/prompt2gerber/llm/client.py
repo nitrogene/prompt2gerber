@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import time
+import urllib.error
 import urllib.request
+from collections.abc import Iterable
 from typing import Any, Protocol
 
 from prompt2gerber.schemas import Netlist, load_component_db
@@ -16,18 +19,32 @@ class LLMCallable(Protocol):
     def __call__(self, system_prompt: str, user_prompt: str) -> dict[str, Any]: ...
 
 
-def build_netlist_context() -> str:
-    """Build compact catalog and schema context for `netlist.json` generation."""
+def build_netlist_context(selected_mpns: Iterable[str] | None = None) -> str:
+    """Build compact catalog, optional selected pinouts, and schema context for `netlist.json`."""
     db = load_component_db()
     db_lines = [
         f"- {c.mpn} ({c.manufacturer}): symbol={c.symbol or 'N/A'}, footprint={c.footprint}, "
         f"role={c.role}"
         for c in sorted(db.values(), key=lambda x: x.mpn)
     ]
+    pinout_block = ""
+    if selected_mpns:
+        wanted = {m.strip().upper() for m in selected_mpns if m and m.strip()}
+        pin_lines: list[str] = []
+        for comp in sorted(db.values(), key=lambda x: x.mpn):
+            if comp.mpn.upper() not in wanted or not comp.pins:
+                continue
+            pins_desc = ", ".join(f"{p.number}:{p.name}({p.type})" for p in comp.pins)
+            pin_lines.append(f"- {comp.mpn}: {pins_desc}")
+        if pin_lines:
+            pinout_block = "\n\nSelected Component Pinouts (data/components):\n" + "\n".join(
+                pin_lines
+            )
     schema_json = json.dumps(Netlist.model_json_schema(), indent=2)
     return (
         "Available Complex Components (data/components):\n"
         + ("\n".join(db_lines) if db_lines else "(none)")
+        + pinout_block
         + "\n\nCommon KiCad Standard Parts:\n"
         "- Resistor: symbol='Device:R', footprint='Resistor_SMD:R_0603_1608Metric'\n"
         "- Capacitor: symbol='Device:C', footprint='Capacitor_SMD:C_0603_1608Metric'\n"
@@ -46,6 +63,7 @@ class OpenAICompatibleClient:
         base_url: str | None = None,
         model: str | None = None,
         timeout_sec: int = 90,
+        max_http_retries: int = 2,
     ) -> None:
         self.api_key = (
             api_key
@@ -60,6 +78,7 @@ class OpenAICompatibleClient:
         ).rstrip("/")
         self.model = model or os.environ.get("PROMPT2GERBER_LLM_MODEL") or "gpt-4o-mini"
         self.timeout_sec = timeout_sec
+        self.max_http_retries = max(0, max_http_retries)
 
     def __call__(self, system_prompt: str, user_prompt: str) -> dict[str, Any]:
         if (
@@ -93,8 +112,39 @@ class OpenAICompatibleClient:
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        last_exc: Exception | None = None
+        raw_body = ""
+        for attempt in range(self.max_http_retries + 1):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+                    raw_body = resp.read().decode("utf-8")
+                last_exc = None
+                break
+            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
+                last_exc = exc
+                if attempt < self.max_http_retries:
+                    retryable = not isinstance(exc, urllib.error.HTTPError) or exc.code in {
+                        408,
+                        429,
+                        500,
+                        502,
+                        503,
+                        504,
+                    }
+                    if retryable:
+                        time.sleep(0.5 * (attempt + 1))
+                        continue
+                break
+        if last_exc is not None:
+            raise RuntimeError(f"LLM HTTP request failed: {last_exc}") from last_exc
 
-        content = data["choices"][0]["message"]["content"]
-        return json.loads(content)
+        try:
+            data = json.loads(raw_body)
+            content = data["choices"][0]["message"]["content"]
+            parsed = json.loads(content)
+        except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
+            raise ValueError(f"Malformed LLM response payload: {exc}") from exc
+
+        if not isinstance(parsed, dict):
+            raise TypeError("LLM response JSON must be an object matching netlist.json")
+        return parsed
