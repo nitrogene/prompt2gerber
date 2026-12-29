@@ -142,4 +142,4 @@ Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup a
 
 ## License
 
-Dual-licensed under **Apache License 2.0** (software and tooling) and **CERN-OHL-P v2** (hardware designs). See [LICENSE](LICENSE) for full details.
+Dual-licensed under **Apache License 2.0** (software and tooling, see [LICENSE](LICENSE)) and **CERN-OHL-P v2** (hardware designs, see [LICENSE-HARDWARE.md](LICENSE-HARDWARE.md)).
