@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-29
+
+### Added
+- **Interactive SVG Hardware Bring-Up Assistant (`prompt2gerber bringup ui`, `bringup.py`, `bringup_ui.py`, `cli/bringup.py`):** Structured `docs/bringup.json` output alongside `docs/bringup.md`, pure-Python `.kicad_pcb` geometry/pad parser, interactive Top/Bottom mirrored SVG viewer with zoom/pan, animated red (`+`) / cyan (`−`) probe markers, cross-side warning badge, Power-Off → Power-On safety banner, `PASS`/`FAIL`/`SKIP` + measured values persisted in `docs/bringup_results.json`.
+- **Fast Pre-Flight Checker (`prompt2gerber pcb check`, `anchor_check.py`, `mcp_server.py`):** Pure-Python `< 100 ms` pre-flight validation covering `dfm-001` (exact inset on anchor pads incl. `SH`/`MP`), `dfm-002` (anchor/mounting-hole overlaps), `dfm-003` (`edge_flush` sanity), `if-006` (built-in footprint keepouts vs mounting holes/anchors via linear-time `O(n)` parser), `stackup-002` (area/pin density), `rules-001` (cross-references), and `bga-004` (fine-pitch `Default` and `POWER` track width). Exposed as MCP tool `pcb_check` and integrated into `sch build`.
+- **OOB Metric Split (`annealer.py`, `pipeline2.py`, `cli/pcb.py`, `orchestrator.py`):** Separated `out_of_bounds` into `oob_free` (unanchored components, target `0`) and `oob_anchored` (intentional edge overhangs).
+- **Prompt Examples Audit Script (`scripts/check_prompt_examples.py`):** Validates `docs/prompt-examples.md` metrics, ERC/DRC/OOB statuses, board dimensions, anchors, and 3D assets against `sandbox-agent/` (`--strict`, `--json`, `--copy-assets`).
+
+### Fixed
+- **Pipeline 2 Retry Ranking & Margin Backoff (`pipeline2.py`):** Ranked attempts by `(overlaps, unrouted, violations, oob_free, emc_tiebreak)` so `100% routed` candidates are never discarded for `oob_free=1`; backed off `routing_margin` and halved `extra_margins_mm` on `overlaps > 0`; propagated `neck_width_um` to post-DRC reroutes.
+- **Cross-Side THT Collision Check (`annealer.py`):** Checked cross-side (`F.Cu` vs `B.Cu`) overlaps against actual through-hole drill pads instead of full component courtyards.
+- **`B.Cu` Anchor Flip Consistency (`pcb_adapter.py`, `anchor_check.py`):** Applied `fp.Flip()` before `SetOrientationDegrees()` in `build_pcb_from_netlist()` and mirrored local Y for `bottom` anchors in pre-flight checks.
+- **Adaptive FastRoute Timeout (`router.py`, `pipeline2.py`):** Added `layers` and `pads_count` complexity scaling to `compute_adaptive_max_time_sec()` (cap `1800 s` for `>= 6L` / `>= 100` nets / `>= 400` pads).
+- **Pipeline 1 / Typing / Security:** Fixed `GroupValidationReport.warnings` crash in `pipeline1.py`, `mypy` typing in `anchor_check.py`/`migration_audit.py`, and replaced ReDoS-prone keepout regex with a linear-time parser (CodeQL #3/#4).
+
+### Changed
+- **Dependencies:** Upgraded `diskcache` `5.6.3 → 5.6.4` (`CVE-2025-69872`) and merged Dependabot updates (`skidl 3.1.0`, `softprops/action-gh-release 3`).
+- **Docs & Templates:** Synced `docs/prompt-examples.md` (10-column table, neutral anchors, 19 `v0.2.3` from-scratch runs, 38 refreshed 3D renders), added `pcb check` / `edge_flush` / `if-007` guidance in `agent_instructions.md.tmpl`, and added `rf_nets_missing_no_neckdown` check in `migration_audit.py`.
+
 ## [0.2.3] - 2026-12-24
 
 ### Added
