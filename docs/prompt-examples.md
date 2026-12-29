@@ -11,33 +11,33 @@ All observed metrics, timings, and 3D renders below were recorded on:
 - **CPU:** Intel Core i7-6700HQ (4 cores / 8 threads @ 2.60 GHz)
 - **RAM:** 32 GB (31.9 GB usable)
 - **OS:** Microsoft Windows 10 Pro (`10.0.19045`)
-- **Toolchain:** `prompt2gerber 0.2.3` (from-scratch runs with `pcb check` pre-flight), `KiCad 10.0.8`, `FastRoute v0.2.0`
+- **Toolchain:** `prompt2gerber 0.2.5` (from-scratch runs with `pcb check` pre-flight incl. Check #7), `KiCad 10.0.8`, `FastRoute v0.2.0`
 
 ## Difficulty Progression (Unified List, Levels 1–19)
 
-All **19** examples are unified below in ascending order of PCB engineering difficulty — from a 3-component 2-layer breakout to 6-layer USB 3.0 / BGA + RF stress tests. Examples marked **Verified** passed both ERC and DRC with 0 violations and 0 unconnected items (**15/19** from scratch on `v0.2.3`; `19/19` ERC `0` errors; `19/19` `overlaps=0`; `oob_free=0` on **18/19**); **Observed** runs completed with documented remaining findings. Run `python scripts/check_prompt_examples.py` to verify this table against `sandbox-agent/` reports and `docs/assets/`.
+All **19** examples are unified below in ascending order of PCB engineering difficulty — from a 3-component 2-layer breakout to 6-layer USB 3.0 / BGA + RF stress tests. Examples marked **Verified** passed both ERC and DRC with 0 violations and 0 unconnected items (**17/19** from scratch on `v0.2.5`; `19/19` ERC `0` errors; `19/19` `overlaps=0`; **`19/19` `oob_free=0`**; `18/19` DRC `0` violations); **Observed** runs completed with documented remaining findings. Run `python scripts/check_prompt_examples.py` to verify this table against `sandbox-agent/` reports and `docs/assets/`.
 
 | Rank | Example | Status | Layers | Nets | Board (mm×mm) | Build Time (s) | DRC | OOB (free/anc) | Focus |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| 1 | [LedBreakout](#level-1--ledbreakout-minimal-led-breakout) | **Verified** | 2 | 3 | 20×15 | 22.6 | 0/0 | 0/0 | End-to-end pipeline |
-| 2 | [ClimaStick](#level-2--climastick-2-layer-i2c-sensor-breakout) | **Verified** | 2 | 8 | 40×25 | 53.7 | 0/0 | 0/2 | I2C sensor, `max_decoupling=1.82 mm` |
-| 3 | [MotorDriver](#level-3--motordriver-2-layer-dc-motor-driver) | **Verified** | 2 | 9 | 45×30 | 38.6 | 0/0 | 0/3 | High-current `1.5 mm`, `max_decoupling=3.71 mm` |
-| 4 | [RP2040Board](#level-4--rp2040board-4-layer-rp2040-usb-microcontroller) | **Verified** | 4 | 24 | 55×35 | 305.1 | 0/0 | 0/1 | QFN-56 fanout, USB 1.1 diff, `max_decoupling=9.18 mm` |
-| 5 | [OpenHVAC](#level-5--openhvac-variant-of-an-existing-open-hardware-pcb) | **Verified** | 4 | 21 | 54.1×42.3 | 93.5 | 0/0 | 0/3 | Mechanical reuse, `max_decoupling=5.53 mm` |
-| 6 | [LoRaNode](#level-6--loranode-battery-powered-lora-sensor-node) | Observed | 4 | 22 | 60×35 | 152.1 | 0/3 | 1/2 | RFM95W keepout, `B.Cu` CR123A dense packing |
-| 7 | [UsbPdSupply](#d1--usbpdsupply-4-layer-usb-c-pd-12v--3a-buck-boost) | **Verified** | 4 | 50 | 65×45 | 447.4 | 0/0 | 0/2 | `CH224K` PD + `LM5176` buck-boost, `max_smps_loop=13.64 nH` |
-| 8 | [Bms3S](#d2--bms3s-4-layer-3s-li-ion-battery-management-system) | **Verified** | 4 | 37 | 70×45 | 211.5 | 0/0 | 0/0 | `BQ76920PW` + `INA219`, 2× NTC, `oob=0/0` |
-| 9 | [LoRaRfDiscrete](#d4--lorarfdiscrete-4-layer-discrete-868-mhz-sx1262-rf) | **Verified** | 4 | 38 | 60×40 | 479.5 | 0/0 | 0/3 | Bare `SX1262`, TCXO, pi-network, `if-007` |
-| 10 | [UsbAudio](#level-7-1--usbaudio-mixed-signal-usb-audio-interface) | **Verified** | 4 | 41 | 75×50 | 177.1 | 0/0 | 0/2 | Mixed-signal A/D, `-3.3 V`, 1st-try PASS |
-| 11 | [OBD2Scanner](#level-7-2--obd2scanner-4-layer-automotive-esp32-s3-obd-ii-scanner) | **Verified** | 4 | 30 | 90×45 | 185.8 | 0/0 | 0/3 | Custom J1962M, CAN + K-Line, `if-006` MH fix |
-| 12 | [IndustrialEth](#level-9--industrialeth-4-layer-industrial-ethernet) | **Verified** | 4 | 47 | 90×60 | 185.3 | 0/0 | 0/1 | 50 MHz RMII, RJ45, `max_smps_loop=4.24 nH` |
-| 13 | [IndustrialCtrl](#d3--industrialctrl-4-layer-stm32g474-isolated-industrial-controller) | **Verified** | 4 | 79 | 110×75 | 346.8 | 0/0 | 0/3 | `STM32G474`, iso RS485, CAN FD, opto 24 V |
-| 14 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer) | Observed | 4 | 121 | 100×75 | 2245.6 | 0/7 | 0/4 | `0` `dfm-001` on `J_SD`, `0` DRC viol |
-| 15 | [LogicAnalyzer16](#d5--logicanalyzer16-6-layer-fpga--usb-30--esp32-s3--oled) | Observed | 6 | 148 | 95×65 | 2368.4 | 14/37 | 0/2 | `LFE5U-25F`, `FT601Q` USB 3.0, `ESP32-S3` |
-| 16 | [BgaRfBenchmark](#level-10--bgarfbenchmark-beyond-current-limits-bga--rf-6-layers-benchmark) | Observed | 6 | 58 | 80×60 | 1997.6 | 2/30 | 0/1 | BGA `csfBGA285`, `jlcpcb-hdi`, FastRoute timeout |
-| 17 | [BleChipAnt](#d6--blechipant-4-layer-compact-24-ghz-chip-antenna) | **Verified** | 4 | 13 | 35×25 | 59.1 | 0/0 | 0/1 | `if-006` keepout + `if-007` RF chain |
-| 18 | [DoubleSidedNode](#d7--doublesidednode-4-layer-ultra-compact-double-sided-node) | **Verified** | 4 | 12 | 25×20 | 33.5 | 0/0 | 0/1 | `--double-sided` `B.Cu` passives, 1st-try PASS |
-| 19 | [MultiGroundIso](#d8--multigroundiso-4-layer-multi-domain-isolated-grounds) | **Verified** | 4 | 24 | 70×45 | 77.2 | 0/0 | 0/1 | `GND`/`GND_ISO`/`AGND`/`PE`, `dfm-001..003` clean |
+| 1 | [LedBreakout](#level-1--ledbreakout-minimal-led-breakout) | **Verified** | 2 | 3 | 20×15 | 85.4 | 0/0 | 0/0 | End-to-end pipeline |
+| 2 | [ClimaStick](#level-2--climastick-2-layer-i2c-sensor-breakout) | **Verified** | 2 | 8 | 40×25 | 28.2 | 0/0 | 0/2 | I2C sensor, `0/0` DRC |
+| 3 | [MotorDriver](#level-3--motordriver-2-layer-dc-motor-driver) | **Verified** | 2 | 9 | 45×30 | 97.4 | 0/0 | 0/3 | High-current `1.5 mm`, Check #7 caught `FLG1`/`FLG2` |
+| 4 | [RP2040Board](#level-4--rp2040board-4-layer-rp2040-usb-microcontroller) | **Verified** | 4 | 24 | 55×35 | 239.7 | 0/0 | 0/1 | QFN-56 fanout, USB 1.1 diff, `0/0` DRC |
+| 5 | [OpenHVAC](#level-5--openhvac-variant-of-an-existing-open-hardware-pcb) | **Verified** | 4 | 23 | 54.1×42.3 | 295.7 | 0/0 | 0/3 | Mechanical reuse, ERC `0/0`, `0/0` DRC |
+| 6 | [LoRaNode](#level-6--loranode-battery-powered-lora-sensor-node) | **Verified** | 4 | 23 | 60×35 | 108.9 | 0/0 | 0/2 | RFM95W keepout, `B.Cu` CR123A, `0/3 → 0/0` |
+| 7 | [UsbPdSupply](#d1--usbpdsupply-4-layer-usb-c-pd-12v--3a-buck-boost) | **Verified** | 4 | 49 | 65×45 | 543.9 | 0/0 | 0/2 | `CH224K` PD + `LM5175` buck-boost, 2 oz outer |
+| 8 | [Bms3S](#d2--bms3s-4-layer-3s-li-ion-battery-management-system) | **Verified** | 4 | 36 | 70×45 | 99.7 | 0/0 | 0/2 | `BQ76920PW` + `INA219`, 2× NTC, Check #7 |
+| 9 | [LoRaRfDiscrete](#d4--lorarfdiscrete-4-layer-discrete-868-mhz-sx1262-rf) | **Verified** | 4 | 39 | 60×40 | 541.8 | 0/0 | 0/3 | Bare `SX1262`, TCXO, pi-network, `0/0` DRC |
+| 10 | [UsbAudio](#level-7-1--usbaudio-mixed-signal-usb-audio-interface) | **Verified** | 4 | 50 | 75×50 | 319.5 | 0/0 | 0/2 | Mixed-signal A/D, `XU208` + `PCM5102A`, `0/0` DRC |
+| 11 | [OBD2Scanner](#level-7-2--obd2scanner-4-layer-automotive-esp32-s3-obd-ii-scanner) | **Verified** | 4 | 40 | 90×45 | 136.4 | 0/0 | 0/2 | Custom J1962M, CAN + K-Line, 1st-try PASS |
+| 12 | [IndustrialEth](#level-9--industrialeth-4-layer-industrial-ethernet) | **Verified** | 4 | 53 | 90×60 | 496.6 | 0/0 | 0/3 | 50 MHz RMII, RJ45, ERC `0/0`, `esd_offline=0` |
+| 13 | [IndustrialCtrl](#d3--industrialctrl-4-layer-stm32g474-isolated-industrial-controller) | **Verified** | 4 | 80 | 110×75 | 549.0 | 0/0 | 0/6 | `STM32G474`, iso RS485, CAN FD, opto 24 V |
+| 14 | [Retro6502-HDMI](#level-8--retro6502-hdmi-8-bit-6502--ecp5-computer) | **Verified** | 4 | 129 | 100×75 | 2284.8 | 0/0 | 0/1 | `W65C02S` + `ECP5` + HDMI, `0/7 → 0/0` |
+| 15 | [LogicAnalyzer16](#d5--logicanalyzer16-6-layer-fpga--usb-30--esp32-s3--oled) | Observed | 6 | 140 | 95×65 | 1155.7 | 4/94 | 0/4 | `LFE5U-25F`, `FT601Q` USB 3.0, FastRoute 376 s cap |
+| 16 | [BgaRfBenchmark](#level-10--bgarfbenchmark-beyond-current-limits-bga--rf-6-layers-benchmark) | Observed | 6 | 57 | 80×60 | 1371.6 | 0/13 | 0/1 | BGA `csfBGA285`, `jlcpcb-hdi`, `2/30 → 0/13` |
+| 17 | [BleChipAnt](#d6--blechipant-4-layer-compact-24-ghz-chip-antenna) | **Verified** | 4 | 13 | 35×25 | 43.2 | 0/0 | 0/1 | `if-006` keepout + `if-007` RF chain |
+| 18 | [DoubleSidedNode](#d7--doublesidednode-4-layer-ultra-compact-double-sided-node) | **Verified** | 4 | 12 | 25×20 | 47.0 | 0/0 | 0/1 | `--double-sided` `B.Cu` passives, `0/0` DRC |
+| 19 | [MultiGroundIso](#d8--multigroundiso-4-layer-multi-domain-isolated-grounds) | **Verified** | 4 | 21 | 70×45 | 44.6 | 0/0 | 0/0 | `GND`/`GND_ISO`/`AGND`/`PE`, `oob=0/0` |
 
 ---
 
