@@ -13,6 +13,7 @@ from typing import Any, TextIO
 
 from prompt2gerber import __version__
 from prompt2gerber.cli.common import resolve_build_preset
+from prompt2gerber.component_lookup import fetch_datasheet_secure, lookup_components
 from prompt2gerber.history import append_build_history
 from prompt2gerber.kb import get_kb_rule, search_kb
 from prompt2gerber.kicad.indexer import (
@@ -23,8 +24,7 @@ from prompt2gerber.kicad.indexer import (
 from prompt2gerber.orchestrator import run_full_build
 from prompt2gerber.pipeline1 import run_pipeline1
 from prompt2gerber.pipeline2 import run_pipeline2
-from prompt2gerber.schemas import load_component_db
-from prompt2gerber.schemas.component_db import get_cached_components_dir, load_component_catalog
+from prompt2gerber.schemas.component_db import search_component_catalog
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
 MCP_ROOT_ENV_VAR = "PROMPT2GERBER_MCP_ROOT"
@@ -53,28 +53,15 @@ def _tool_search(args: dict[str, Any]) -> dict[str, Any]:
     kind = str(args.get("kind", "all"))
     limit = int(args.get("limit", 15))
     rebuild = bool(args.get("rebuild", False))
+    workspace = _resolve_mcp_workspace(args["workspace"]) if args.get("workspace") else None
 
     out: dict[str, Any] = {}
     if kind in ("all", "db"):
-        tokens = [tok.lower() for tok in query.split() if tok.strip()]
-        catalog_entries = list(load_component_catalog())
-        cached_dir = get_cached_components_dir()
-        if cached_dir.is_dir():
-            cached_db = load_component_db([cached_dir])
-            by_mpn_low = {str(e.get("mpn", "")).lower(): e for e in catalog_entries}
-            for comp in cached_db.values():
-                by_mpn_low[comp.mpn.lower()] = {
-                    "mpn": comp.mpn,
-                    "manufacturer": comp.manufacturer,
-                    "family": comp.family,
-                    "role": comp.role,
-                    "package": comp.package,
-                    "footprint": comp.footprint,
-                    "symbol": comp.symbol,
-                    "status": "verified" if comp.reviewed_by_human else "ia_extracted",
-                }
-            catalog_entries = list(by_mpn_low.values())
-
+        catalog_entries = search_component_catalog(
+            query=query,
+            limit=limit,
+            workspace_dir=workspace,
+        )
         out["db"] = [
             {
                 "mpn": entry.get("mpn", ""),
@@ -87,21 +74,42 @@ def _tool_search(args: dict[str, Any]) -> dict[str, Any]:
                 "status": entry.get("status", "todo"),
             }
             for entry in catalog_entries
-            if all(
-                tok
-                in (
-                    f"{entry.get('mpn', '')} {entry.get('manufacturer', '')} "
-                    f"{entry.get('family', '')} {entry.get('role', '')} {entry.get('package', '')}"
-                ).lower()
-                for tok in tokens
-            )
-        ][:limit]
+        ]
 
     if kind in ("all", "symbols", "footprints"):
         index = get_or_build_kicad_index(force_rebuild=rebuild)
         out.update(search_kicad_index(index, query=query, kind=kind, limit=limit))
 
     return out
+
+
+def _tool_component_lookup(args: dict[str, Any]) -> dict[str, Any]:
+    query = str(args["query"])
+    raw_providers = args.get("providers")
+    providers = [str(p) for p in raw_providers] if isinstance(raw_providers, list) else None
+    workspace = _resolve_mcp_workspace(args["workspace"]) if args.get("workspace") else None
+    res = lookup_components(
+        query,
+        providers=providers,
+        package=str(args["package"]) if args.get("package") else None,
+        in_stock_only=bool(args.get("in_stock_only", True)),
+        exclude_obsolete=bool(args.get("exclude_obsolete", True)),
+        limit=int(args.get("limit", 10)),
+        workspace_dir=workspace,
+        fabricator_hint=str(args["fabricator_hint"]) if args.get("fabricator_hint") else None,
+        use_cache=bool(args.get("use_cache", True)),
+    )
+    return res.model_dump(mode="json")
+
+
+def _tool_component_fetch_datasheet(args: dict[str, Any]) -> dict[str, Any]:
+    workspace = _resolve_mcp_workspace(args["workspace"]) if args.get("workspace") else None
+    res = fetch_datasheet_secure(
+        mpn=str(args["mpn"]) if args.get("mpn") else None,
+        url=str(args["url"]) if args.get("url") else None,
+        workspace_dir=workspace,
+    )
+    return res.model_dump(mode="json")
 
 
 def _tool_pins(args: dict[str, Any]) -> dict[str, Any]:
@@ -341,7 +349,7 @@ def _tool_pcb_inspect(args: dict[str, Any]) -> dict[str, Any]:
 MCP_TOOLS: list[dict[str, Any]] = [
     {
         "name": "search",
-        "description": "Search standard KiCad symbols/footprints and the complex component DB.",
+        "description": "Search standard KiCad symbols/footprints and the local component DB (including workspace `libs/components/`).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -349,8 +357,49 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "kind": {"type": "string", "enum": ["all", "symbols", "footprints", "db"]},
                 "limit": {"type": "integer", "minimum": 1},
                 "rebuild": {"type": "boolean"},
+                "workspace": {"type": "string"},
             },
             "required": ["query"],
+        },
+    },
+    {
+        "name": "component_lookup",
+        "description": (
+            "Provider-agnostic component lookup across local DB (`data/components/` + `libs/components/`) "
+            "and keyless public metadata sources, with package-to-KiCad footprint resolution."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "package": {"type": "string"},
+                "providers": {
+                    "type": "array",
+                    "items": {"type": "string", "enum": ["local", "jlcsearch"]},
+                },
+                "in_stock_only": {"type": "boolean"},
+                "exclude_obsolete": {"type": "boolean"},
+                "limit": {"type": "integer", "minimum": 1},
+                "workspace": {"type": "string"},
+                "fabricator_hint": {"type": "string"},
+                "use_cache": {"type": "boolean"},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "component_fetch_datasheet",
+        "description": (
+            "Securely download and cache an official HTTPS PDF datasheet (`%PDF-` check, size cap, SSRF protection) "
+            "by MPN (from local DB) or HTTPS URL."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "mpn": {"type": "string"},
+                "url": {"type": "string"},
+                "workspace": {"type": "string"},
+            },
         },
     },
     {
@@ -455,6 +504,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
 
 _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "search": _tool_search,
+    "component_lookup": _tool_component_lookup,
+    "component_fetch_datasheet": _tool_component_fetch_datasheet,
     "pins": _tool_pins,
     "sch_build": _tool_sch_build,
     "pcb_build": _tool_pcb_build,

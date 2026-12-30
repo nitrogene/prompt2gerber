@@ -188,9 +188,10 @@ def _ensure_missing_symbols_from_db(
     netlist: Netlist,
     local_sym_dir: Path,
     stock_sym_dir: Path | None,
+    workspace_dir: Path | None = None,
 ) -> dict[str, str]:
-    """Generate local `.kicad_sym` fallbacks from `data/components/` for missing symbols."""
-    db = load_component_db()
+    """Generate local `.kicad_sym` fallbacks from `data/components/` and `libs/components/`."""
+    db = load_component_db(workspace_dir=workspace_dir)
     by_key: dict[str, ComponentDefinition] = {}
     for cdef in db.values():
         by_key[cdef.mpn.lower()] = cdef
@@ -300,7 +301,9 @@ def compile_netlist_to_schematic(
         reset()
         set_default_tool(KICAD9)
         local_sym_dir = ws / "libs" / "symbols"
-        sym_overrides = _ensure_missing_symbols_from_db(netlist, local_sym_dir, libs.symbols_dir)
+        sym_overrides = _ensure_missing_symbols_from_db(
+            netlist, local_sym_dir, libs.symbols_dir, workspace_dir=ws
+        )
         if local_sym_dir.is_dir() and str(local_sym_dir) not in lib_search_paths[KICAD9]:
             lib_search_paths[KICAD9].insert(0, str(local_sym_dir))
 

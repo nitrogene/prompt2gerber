@@ -1,0 +1,434 @@
+"""Unit and integration tests for provider-agnostic component lookup, datasheet fetch, and libs/components/."""
+
+from __future__ import annotations
+
+import json
+import socket
+from io import BytesIO
+from pathlib import Path
+from typing import Self
+from unittest.mock import patch
+
+import pytest
+from typer.testing import CliRunner
+
+from prompt2gerber.cli import app
+from prompt2gerber.component_lookup import (
+    ComponentLookupResult,
+    JlcSearchPublicProvider,
+    SupplierOffer,
+    fetch_datasheet_secure,
+    lookup_components,
+    normalize_package,
+    resolve_footprint_for_component,
+    validate_datasheet_url,
+)
+from prompt2gerber.mcp_server import handle_mcp_request
+from prompt2gerber.migration_audit import audit_workspace_migration
+from prompt2gerber.schemas.component_db import load_component_db, search_component_catalog
+
+runner = CliRunner()
+
+
+class _FakeHttpResp(BytesIO):
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
+
+
+def test_workspace_libs_components_override(tmp_path: Path) -> None:
+    """`load_component_db` and `search_component_catalog` load project-local `libs/components/`."""
+    local_dir = tmp_path / "libs" / "components"
+    local_dir.mkdir(parents=True)
+    (local_dir / "custom-ic.json").write_text(
+        json.dumps(
+            {
+                "mpn": "ACME-9000QFN",
+                "manufacturer": "AcmeSemi",
+                "family": "power",
+                "role": "Custom buck controller",
+                "package": "QFN-24",
+                "footprint": "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm",
+                "symbol": "Custom:ACME9000",
+                "datasheet_url": "https://example.com/acme9000.pdf",
+                "reviewed_by_human": True,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    db = load_component_db(workspace_dir=tmp_path)
+    assert "ACME-9000QFN" in db
+    assert db["ACME-9000QFN"].reviewed_by_human is True
+
+    matches = search_component_catalog("ACME-9000", workspace_dir=tmp_path)
+    assert len(matches) == 1
+    assert matches[0]["mpn"] == "ACME-9000QFN"
+    assert matches[0]["status"] == "verified"
+    assert matches[0]["source"] == "workspace"
+
+
+def test_normalize_package_and_footprint_resolution() -> None:
+    """Simple components deduce footprints from package; complex ICs match KiCad or require datasheet."""
+    assert normalize_package("0603 (1608 Metric)") == "0603"
+    assert normalize_package("8-SOIC") == "SOIC-8"
+    assert normalize_package("SO8") == "SOIC-8"
+    assert normalize_package("SOT23-5") == "SOT-23-5"
+
+    # Simple resistor -> kicad_exact
+    res_r = resolve_footprint_for_component(
+        "0603 (1608 Metric)",
+        is_complex=False,
+        description="10k Ohm 1% Chip Resistor",
+        mpn="RC0603FR-0710KL",
+    )
+    assert res_r.status == "kicad_exact"
+    assert res_r.recommended_footprint == "Resistor_SMD:R_0603_1608Metric"
+
+    # Simple capacitor -> kicad_exact
+    res_c = resolve_footprint_for_component(
+        "0402",
+        is_complex=False,
+        description="100nF 16V X7R MLCC Capacitor",
+        mpn="CL05B104KO5NNNC",
+    )
+    assert res_c.status == "kicad_exact"
+    assert res_c.recommended_footprint == "Capacitor_SMD:C_0402_1005Metric"
+
+    # Simple discrete SOT-23 -> kicad_exact
+    res_q = resolve_footprint_for_component(
+        "SOT-23",
+        is_complex=False,
+        description="N-Channel MOSFET",
+        mpn="2N7002",
+    )
+    assert res_q.status == "kicad_exact"
+    assert res_q.recommended_footprint == "Package_TO_SOT_SMD:SOT-23"
+
+    # Complex IC with matching KiCad footprints -> kicad_candidates
+    res_ic = resolve_footprint_for_component(
+        "8-SOIC",
+        is_complex=True,
+        description="3A Buck Converter",
+        mpn="TPS54331DR",
+        kicad_footprints=[
+            "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+            "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.29x3mm",
+        ],
+    )
+    assert res_ic.status == "kicad_candidates"
+    assert "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm" in res_ic.candidates
+
+    # Complex IC with custom/unmatched package -> datasheet_required
+    res_custom = resolve_footprint_for_component(
+        "WLCSP-42-CUSTOM",
+        is_complex=True,
+        description="Custom RF Transceiver",
+        mpn="RFX-42",
+        kicad_footprints=["Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"],
+    )
+    assert res_custom.status == "datasheet_required"
+    assert res_custom.recommended_footprint is None
+
+
+def test_jlcsearch_provider_parsing_and_filtering() -> None:
+    """`JlcSearchPublicProvider` normalizes offers and filters out-of-stock/obsolete items."""
+    payload = {
+        "components": [
+            {
+                "lcsc": 10982,
+                "mfr": "TPS54331DR",
+                "package": "SOIC-8",
+                "description": "3A Step-Down Buck Converter",
+                "stock": 5400,
+                "price1": 0.48,
+                "is_basic": False,
+                "extra": json.dumps(
+                    {
+                        "manufacturer": {"name": "Texas Instruments"},
+                        "datasheet": "https://www.ti.com/lit/ds/symlink/tps54331.pdf",
+                    }
+                ),
+            },
+            {
+                "lcsc": 99999,
+                "mfr": "ZERO-STOCK-IC",
+                "package": "SOIC-8",
+                "description": "Out of stock IC",
+                "stock": 0,
+                "price1": 1.0,
+            },
+            {
+                "lcsc": 88888,
+                "mfr": "OLD-OBSOLETE-IC",
+                "package": "SOIC-8",
+                "description": "Obsolete IC",
+                "stock": 50,
+                "lifecycle": "Obsolete",
+            },
+        ]
+    }
+    provider = JlcSearchPublicProvider()
+    with patch(
+        "prompt2gerber.component_lookup.urllib.request.urlopen",
+        return_value=_FakeHttpResp(json.dumps(payload).encode("utf-8")),
+    ):
+        results = provider.search("TPS54331", in_stock_only=True, exclude_obsolete=True)
+
+    assert len(results) == 1
+    item = results[0]
+    assert item.mpn == "TPS54331DR"
+    assert item.manufacturer == "Texas Instruments"
+    assert item.datasheet_url == "https://www.ti.com/lit/ds/symlink/tps54331.pdf"
+    assert item.offers[0].supplier == "jlcsearch"
+    assert item.offers[0].sku == "C10982"
+    assert item.offers[0].tier == "Extended Part"
+
+
+def test_lookup_merges_caches_degrades_and_ranks_with_fab_hint(tmp_path: Path) -> None:
+    """`lookup_components` merges providers, uses TTL cache, degrades gracefully, and applies soft fab hint."""
+    calls = {"ext": 0}
+
+    class _MockExtProvider:
+        name = "mock_ext"
+
+        def search(
+            self,
+            query: str,
+            *,
+            limit: int = 10,
+            in_stock_only: bool = True,
+            exclude_obsolete: bool = True,
+            package: str | None = None,
+        ) -> list[ComponentLookupResult]:
+            _ = (query, limit, in_stock_only, exclude_obsolete, package)
+            calls["ext"] += 1
+            return [
+                ComponentLookupResult(
+                    mpn="PART-ALPHA",
+                    manufacturer="AlphaSemi",
+                    description="Voltage Regulator",
+                    package="SOT-23-5",
+                    lifecycle="active",
+                    offers=[SupplierOffer(supplier="other", sku="A1", stock=10000)],
+                    sources=["mock_ext"],
+                ),
+                ComponentLookupResult(
+                    mpn="PART-BETA",
+                    manufacturer="BetaSemi",
+                    description="Voltage Regulator",
+                    package="SOT-23-5",
+                    lifecycle="active",
+                    offers=[
+                        SupplierOffer(
+                            supplier="jlcsearch",
+                            sku="C12345",
+                            stock=500,
+                            tier="Basic Part",
+                        )
+                    ],
+                    sources=["mock_ext"],
+                ),
+            ]
+
+    class _FailingProvider:
+        name = "broken_provider"
+
+        def search(self, query: str, **kwargs: object) -> list[ComponentLookupResult]:
+            _ = (query, kwargs)
+            raise TimeoutError("simulated timeout")
+
+    cache_file = tmp_path / "lookup_cache.json"
+    with patch("prompt2gerber.component_lookup._try_get_kicad_footprints", return_value=[]):
+        # Without fab hint: higher stock PART-ALPHA ranks first
+        res1 = lookup_components(
+            "regulator",
+            custom_providers=[_MockExtProvider(), _FailingProvider()],
+            cache_path=cache_file,
+            use_cache=True,
+        )
+        assert len(res1.provider_warnings) == 1
+        assert "broken_provider" in res1.provider_warnings[0]
+        assert [r.mpn for r in res1.results] == ["PART-ALPHA", "PART-BETA"]
+        assert calls["ext"] == 1
+
+        # Second call hits cache (no second call to _MockExtProvider) and applies soft jlcpcb hint
+        res2 = lookup_components(
+            "regulator",
+            custom_providers=[_MockExtProvider()],
+            fabricator_hint="jlcpcb",
+            cache_path=cache_file,
+            use_cache=True,
+        )
+        assert calls["ext"] == 1
+        assert [r.mpn for r in res2.results] == ["PART-BETA", "PART-ALPHA"]
+
+
+def test_fetch_datasheet_secure_ssrf_pdf_size_and_cache(tmp_path: Path) -> None:
+    """`fetch_datasheet_secure` enforces https, anti-SSRF, `%PDF-`, size cap, and caching."""
+    # Reject non-HTTPS
+    with pytest.raises(ValueError, match="https://"):
+        validate_datasheet_url("http://example.com/ds.pdf")
+
+    # Reject localhost / private IP literals
+    with pytest.raises(ValueError, match="local/internal"):
+        validate_datasheet_url("https://localhost/ds.pdf")
+    with pytest.raises(ValueError, match="private/local"):
+        validate_datasheet_url("https://127.0.0.1/ds.pdf")
+    with pytest.raises(ValueError, match="private/local"):
+        validate_datasheet_url("https://192.168.1.10/ds.pdf")
+
+    # Reject hostname resolving to private IP
+    with (
+        patch(
+            "prompt2gerber.component_lookup.socket.getaddrinfo",
+            return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.5", 443))],
+        ),
+        pytest.raises(ValueError, match="private/local"),
+    ):
+        validate_datasheet_url("https://internal.example.com/ds.pdf")
+
+    public_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+
+    # Reject non-PDF payload
+    with (
+        patch("prompt2gerber.component_lookup.socket.getaddrinfo", return_value=public_dns),
+        patch(
+            "prompt2gerber.component_lookup.urllib.request.urlopen",
+            return_value=_FakeHttpResp(b"<html>not a pdf</html>"),
+        ),
+        pytest.raises(ValueError, match="not a valid PDF"),
+    ):
+        fetch_datasheet_secure(
+            mpn="BAD-PDF",
+            url="https://example.com/bad.pdf",
+            datasheets_dir=tmp_path,
+        )
+
+    # Reject oversized PDF
+    with (
+        patch("prompt2gerber.component_lookup.socket.getaddrinfo", return_value=public_dns),
+        patch(
+            "prompt2gerber.component_lookup.urllib.request.urlopen",
+            return_value=_FakeHttpResp(b"%PDF-1.7 " + b"0" * 2048),
+        ),
+        pytest.raises(ValueError, match="maximum allowed size"),
+    ):
+        fetch_datasheet_secure(
+            mpn="HUGE-PDF",
+            url="https://example.com/huge.pdf",
+            datasheets_dir=tmp_path,
+            max_bytes=512,
+        )
+
+    # Valid PDF downloaded once, then served from cache
+    sample_pdf = b"%PDF-1.7\n1 0 obj << /Type /Page >> endobj\n2 0 obj << /Type /Page >> endobj\n%%EOF"
+    with (
+        patch("prompt2gerber.component_lookup.socket.getaddrinfo", return_value=public_dns),
+        patch(
+            "prompt2gerber.component_lookup.urllib.request.urlopen",
+            return_value=_FakeHttpResp(sample_pdf),
+        ) as mock_open,
+    ):
+        first = fetch_datasheet_secure(
+            mpn="DEMO-PDF-1",
+            url="https://example.com/demo.pdf",
+            datasheets_dir=tmp_path,
+        )
+        second = fetch_datasheet_secure(
+            mpn="DEMO-PDF-1",
+            url="https://example.com/demo.pdf",
+            datasheets_dir=tmp_path,
+        )
+
+    assert first.cached is False
+    assert first.valid_pdf is True
+    assert first.page_count == 2
+    assert second.cached is True
+    assert second.local_path == first.local_path
+    assert mock_open.call_count == 1
+
+
+def test_mcp_and_cli_component_lookup_and_fetch(tmp_path: Path) -> None:
+    """MCP tools and CLI commands execute `component_lookup` and `component_fetch_datasheet` cleanly."""
+    with patch("prompt2gerber.component_lookup._try_get_kicad_footprints", return_value=[]):
+        mcp_res = handle_mcp_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 21,
+                "method": "tools/call",
+                "params": {
+                    "name": "component_lookup",
+                    "arguments": {"query": "TPS54331", "providers": ["local"]},
+                },
+            }
+        )
+    assert mcp_res is not None and mcp_res["result"]["isError"] is False
+    payload = json.loads(mcp_res["result"]["content"][0]["text"])
+    assert any(item["mpn"] == "TPS54331DR" for item in payload["results"])
+
+    cli_res = runner.invoke(
+        app, ["components", "lookup", "TPS54331", "--provider", "local", "--json"]
+    )
+    assert cli_res.exit_code == 0
+    cli_payload = json.loads(cli_res.stdout)
+    assert any(item["mpn"] == "TPS54331DR" for item in cli_payload["results"])
+
+    public_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+    with (
+        patch("prompt2gerber.component_lookup.socket.getaddrinfo", return_value=public_dns),
+        patch(
+            "prompt2gerber.component_lookup.get_cached_datasheets_dir",
+            return_value=tmp_path,
+        ),
+        patch(
+            "prompt2gerber.component_lookup.urllib.request.urlopen",
+            return_value=_FakeHttpResp(b"%PDF-1.4\n/Type /Page\n%%EOF"),
+        ),
+    ):
+        mcp_ds = handle_mcp_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 22,
+                "method": "tools/call",
+                "params": {
+                    "name": "component_fetch_datasheet",
+                    "arguments": {"mpn": "TPS54331DR"},
+                },
+            }
+        )
+    assert mcp_ds is not None and mcp_ds["result"]["isError"] is False
+    ds_payload = json.loads(mcp_ds["result"]["content"][0]["text"])
+    assert ds_payload["valid_pdf"] is True
+    assert ds_payload["mpn"] == "TPS54331DR"
+
+
+def test_migration_audit_flags_obsolete_component(tmp_path: Path) -> None:
+    """`audit_workspace_migration` warns when a component in `netlist.json` is obsolete/NRND."""
+    (tmp_path / "netlist.json").write_text(
+        json.dumps(
+            {
+                "components": {
+                    "U1": {
+                        "mpn": "OLD-REG-1",
+                        "symbol": "Regulator_Linear:AMS1117-3.3",
+                        "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+                        "block": "power",
+                        "role": "regulator",
+                        "lifecycle": "obsolete",
+                    }
+                },
+                "power_rails": {},
+                "nets": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (tmp_path / "constraints.json").write_text(
+        json.dumps({"fabricator_profile": "jlcpcb", "board": {"width_mm": 50, "height_mm": 40, "layers": 2}}),
+        encoding="utf-8",
+    )
+    items = audit_workspace_migration(tmp_path)
+    assert any(item.code == "obsolete_or_nrnd_component" and item.severity == "warn" for item in items)

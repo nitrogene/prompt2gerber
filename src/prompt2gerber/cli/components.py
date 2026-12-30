@@ -8,6 +8,7 @@ from typing import Annotated
 
 import typer
 
+from prompt2gerber.component_lookup import fetch_datasheet_secure, lookup_components
 from prompt2gerber.schemas import ComponentDefinition, load_component_db
 from prompt2gerber.schemas.component_db import (
     DEFAULT_GITHUB_BRANCH,
@@ -19,7 +20,7 @@ from prompt2gerber.schemas.component_db import (
 )
 
 components_app = typer.Typer(
-    help="Manage complex component definitions (GitHub sync, list, validate).",
+    help="Manage complex component definitions (GitHub sync, lookup, datasheet, list, validate).",
     no_args_is_help=True,
 )
 
@@ -76,6 +77,110 @@ def components_datasheet(
     typer.echo(str(pdf_path))
 
 
+@components_app.command("lookup")
+def components_lookup(
+    query: Annotated[str, typer.Argument(help="MPN, part keyword, or value (e.g. 'TPS54331', '100nF 0603').")],
+    package: Annotated[
+        str | None,
+        typer.Option("--package", "-p", help="Optional package filter (e.g. '0603', 'SOIC-8')."),
+    ] = None,
+    provider: Annotated[
+        list[str] | None,
+        typer.Option("--provider", help="Provider(s) to query (repeatable: local, jlcsearch)."),
+    ] = None,
+    all_stock: Annotated[
+        bool,
+        typer.Option("--all-stock", help="Include out-of-stock parts."),
+    ] = False,
+    include_obsolete: Annotated[
+        bool,
+        typer.Option("--include-obsolete", help="Include obsolete/EOL parts."),
+    ] = False,
+    limit: Annotated[
+        int,
+        typer.Option("--limit", "-n", help="Maximum merged results to return."),
+    ] = 10,
+    fab_hint: Annotated[
+        str | None,
+        typer.Option("--fab-hint", help="Optional soft ranking hint (e.g. 'jlcpcb')."),
+    ] = None,
+    no_cache: Annotated[
+        bool,
+        typer.Option("--no-cache", help="Bypass the local 24h lookup cache."),
+    ] = False,
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit normalized lookup results as JSON."),
+    ] = False,
+) -> None:
+    """Provider-agnostic component lookup (local DB + keyless public metadata + footprint resolution)."""
+    res = lookup_components(
+        query,
+        providers=provider,
+        package=package,
+        in_stock_only=not all_stock,
+        exclude_obsolete=not include_obsolete,
+        limit=limit,
+        workspace_dir=Path.cwd(),
+        fabricator_hint=fab_hint,
+        use_cache=not no_cache,
+    )
+    if json_output:
+        typer.echo(json.dumps(res.model_dump(mode="json"), indent=2))
+        return
+
+    typer.echo(
+        f"Component lookup for '{res.query}' ({len(res.results)} results; "
+        f"providers={', '.join(res.providers_queried)}):"
+    )
+    for warn in res.provider_warnings:
+        typer.echo(f"  [WARN] {warn}", err=True)
+    for item in res.results:
+        offers_str = ", ".join(
+            f"{o.supplier}:{o.sku or '-'}(stock={o.stock if o.stock is not None else '?'}"
+            + (f", {o.tier}" if o.tier else "")
+            + ")"
+            for o in item.offers
+        )
+        fp = item.footprint_resolution
+        fp_summary = fp.recommended_footprint or fp.status
+        typer.echo(
+            f"  - {item.mpn} [{item.manufacturer or '?'}] pkg={item.package or '?'} "
+            f"db={item.local_db_status} fp={fp_summary}"
+            + (f" offers=[{offers_str}]" if offers_str else "")
+        )
+
+
+@components_app.command("fetch-datasheet")
+def components_fetch_datasheet(
+    mpn: Annotated[
+        str | None,
+        typer.Option("--mpn", help="Component MPN (used for local DB lookup and cache filename)."),
+    ] = None,
+    url: Annotated[
+        str | None,
+        typer.Option("--url", help="Official HTTPS datasheet PDF URL."),
+    ] = None,
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit fetch metadata as JSON."),
+    ] = False,
+) -> None:
+    """Securely download and cache a PDF datasheet (`https://`, SSRF check, `%PDF-` validation)."""
+    try:
+        res = fetch_datasheet_secure(mpn=mpn, url=url, workspace_dir=Path.cwd())
+    except Exception as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if json_output:
+        typer.echo(json.dumps(res.model_dump(mode="json"), indent=2))
+        return
+    status = "cached" if res.cached else "downloaded"
+    pages = f", pages~{res.page_count}" if res.page_count else ""
+    typer.echo(f"[{status}] {res.local_path} ({res.size_bytes} bytes{pages})")
+
+
 @components_app.command("approve")
 def components_approve(
     draft_path: Annotated[Path, typer.Argument(help="Path to the reviewed component JSON draft.")],
@@ -110,7 +215,7 @@ def components_approve(
 
 @components_app.command("list")
 def components_list() -> None:
-    """List all loaded complex component definitions (builtin + synced cache)."""
+    """List all loaded complex component definitions (builtin + synced cache + workspace)."""
     catalog = load_component_db()
     typer.echo(f"Loaded {len(catalog)} complex components:")
     for comp in sorted(catalog.values(), key=lambda c: c.mpn):

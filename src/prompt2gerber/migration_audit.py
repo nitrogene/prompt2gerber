@@ -613,6 +613,30 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
                 )
             )
 
+    # 12. Warn check: components marked `obsolete` or `nrnd` in `netlist.json`
+    nl_comps_lc = netlist_data.get("components", {})
+    if isinstance(nl_comps_lc, dict):
+        flagged_lc: list[str] = []
+        for ref, comp_cfg in sorted(nl_comps_lc.items()):
+            if not isinstance(comp_cfg, dict):
+                continue
+            lc = str(comp_cfg.get("lifecycle") or "").strip().lower()
+            if lc in ("obsolete", "nrnd"):
+                mpn_label = comp_cfg.get("mpn") or ref
+                flagged_lc.append(f"{ref} ({mpn_label}: {lc})")
+        if flagged_lc:
+            sample = ", ".join(flagged_lc[:6])
+            items.append(
+                MigrationAuditItem(
+                    severity="warn",
+                    code="obsolete_or_nrnd_component",
+                    message=(
+                        f"Component(s) with obsolete/NRND lifecycle ({sample}); "
+                        "run `prompt2gerber components lookup` to select an active replacement."
+                    ),
+                )
+            )
+
     return items
 
 

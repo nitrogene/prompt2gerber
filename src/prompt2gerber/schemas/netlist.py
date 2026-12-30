@@ -45,6 +45,9 @@ class ComponentSpec(BaseModel):
     footprint: str = Field(..., description="KiCad footprint identifier (e.g., 'Resistor_SMD:R_0603_1608Metric').")
     value: str | None = None
     mpn: str | None = None
+    supplier: str | None = None
+    supplier_sku: str | None = None
+    lifecycle: Literal["active", "nrnd", "obsolete", "unknown"] | None = None
     lcsc: str | None = None
     jlcpcb_type: Literal["Basic Part", "Extended Part", "Standard"] | None = None
     package: str | None = None

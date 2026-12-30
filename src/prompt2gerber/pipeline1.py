@@ -9,7 +9,7 @@ from pathlib import Path
 from prompt2gerber.engines.group_rules import GroupValidationReport, validate_component_groups
 from prompt2gerber.kicad.anchor_check import check_anchor_edge_clearances
 from prompt2gerber.kicad.sch_compiler import ErcReport, compile_netlist_to_schematic
-from prompt2gerber.schemas import Netlist
+from prompt2gerber.schemas import Netlist, load_component_db
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ def run_pipeline1(workspace_dir: Path) -> Pipeline1Result:
         raise FileNotFoundError(f"Missing netlist.json in {ws}")
 
     netlist = Netlist.model_validate(json.loads(netlist_path.read_text(encoding="utf-8")))
-    group_report = validate_component_groups(netlist)
+    group_report = validate_component_groups(netlist, component_db=load_component_db(workspace_dir=ws))
     if not group_report.ok:
         messages = "; ".join(issue.message for issue in group_report.errors)
         raise ValueError(f"Component group validation failed: {messages}")

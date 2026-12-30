@@ -214,6 +214,12 @@ def sync_components_from_github(
     return synced_mpns, dest_dir
 
 
+def get_workspace_components_dir(workspace_dir: Path | None = None) -> Path:
+    """Return the workspace-local `libs/components/` directory for project overrides."""
+    base = Path(workspace_dir).resolve() if workspace_dir is not None else Path.cwd().resolve()
+    return base / "libs" / "components"
+
+
 def load_component_catalog(components_dir: Path | None = None) -> list[dict[str, Any]]:
     """Load the candidate component index from `data/components/catalog.json`."""
     target_dir = components_dir or get_builtin_components_dir()
@@ -230,7 +236,10 @@ def load_component_catalog(components_dir: Path | None = None) -> list[dict[str,
         return []
 
 
-def load_component_db(directories: list[Path] | None = None) -> dict[str, ComponentDefinition]:
+def load_component_db(
+    directories: list[Path] | None = None,
+    workspace_dir: Path | None = None,
+) -> dict[str, ComponentDefinition]:
     """Load component JSON definitions keyed by MPN (later directories override earlier ones)."""
     search_dirs: list[Path] = []
     if directories is not None:
@@ -242,6 +251,9 @@ def load_component_db(directories: list[Path] | None = None) -> dict[str, Compon
         cached_dir = get_cached_components_dir()
         if cached_dir.is_dir():
             search_dirs.append(cached_dir)
+        ws_dir = get_workspace_components_dir(workspace_dir)
+        if ws_dir.is_dir() and ws_dir.resolve() not in {d.resolve() for d in search_dirs}:
+            search_dirs.append(ws_dir)
 
     catalog: dict[str, ComponentDefinition] = {}
     for directory in search_dirs:
@@ -254,3 +266,57 @@ def load_component_db(directories: list[Path] | None = None) -> dict[str, Compon
             comp = ComponentDefinition.model_validate(data)
             catalog[comp.mpn] = comp
     return catalog
+
+
+def search_component_catalog(
+    query: str,
+    limit: int = 15,
+    workspace_dir: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Search merged catalog (`data/components/catalog.json` + GitHub cache + `libs/components/`)."""
+    tokens = [tok.lower() for tok in query.split() if tok.strip()]
+    catalog_entries = list(load_component_catalog())
+    by_mpn_low: dict[str, dict[str, Any]] = {
+        str(e.get("mpn", "")).lower(): dict(e) for e in catalog_entries
+    }
+
+    override_dirs: list[tuple[Path, str]] = []
+    cached_dir = get_cached_components_dir()
+    if cached_dir.is_dir():
+        override_dirs.append((cached_dir, "cache"))
+    ws_dir = get_workspace_components_dir(workspace_dir)
+    if ws_dir.is_dir():
+        override_dirs.append((ws_dir, "workspace"))
+
+    for directory, source_tag in override_dirs:
+        override_db = load_component_db([directory])
+        for comp in override_db.values():
+            by_mpn_low[comp.mpn.lower()] = {
+                "mpn": comp.mpn,
+                "manufacturer": comp.manufacturer,
+                "family": comp.family,
+                "role": comp.role,
+                "package": comp.package,
+                "footprint": comp.footprint,
+                "symbol": comp.symbol,
+                "status": "verified" if comp.reviewed_by_human else "ia_extracted",
+                "source": source_tag,
+            }
+
+    merged = list(by_mpn_low.values())
+    if not tokens:
+        return merged[:limit]
+
+    return [
+        entry
+        for entry in merged
+        if all(
+            tok
+            in (
+                f"{entry.get('mpn', '')} {entry.get('manufacturer', '')} "
+                f"{entry.get('family', '')} {entry.get('role', '')} {entry.get('package', '')}"
+            ).lower()
+            for tok in tokens
+        )
+    ][:limit]
+
