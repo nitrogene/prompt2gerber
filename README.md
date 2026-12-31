@@ -83,7 +83,7 @@ User Prompt
   * `netlist.json` builds on `bom.schema.json` + `semantics.schema.json` (designators, MPN/LCSC, `power_rails`, `functional_blocks`) and adds explicit `nets` connectivity.
   * Pipeline 2 consumes `constraints.json` (`board`, `anchors`, `keepout_zones`, `separation_rules`, `high_speed_nets`, `net_classes`, `plane_nets`) and `manifest.json` (`packages`, `rigid_groups`), directly compatible with the placement/EMC/routing engines ported from `../OBD2`.
 * **Reusable Algorithmic Engines + KiCad CLI Adapter:**
-  * Core engines ported from `../OBD2` (`pcb-placer` simulated annealing & `emc_physics`, `freerouting` FastRoute runner & DSN patcher, `pcb-synthesizer` closed-loop & `dsn_metrics`, `pcb-stitcher`, `buck-compensation`) remain pure, EDA-agnostic Python modules.
+  * Core engines ported from `../OBD2` (`pcb-placer` simulated annealing & `emc_physics`, `routing` FastRoute runner & DSN patcher, `pcb-synthesizer` closed-loop & `dsn_metrics`, `pcb-stitcher`, `buck-compensation`) remain pure, EDA-agnostic Python modules.
   * All KiCad interactions (`kicad-cli`, schematic/PCB generation, DSN/SES exchange, ERC/DRC, Gerber export) are isolated in a dedicated `kicad/` adapter module — replacing the legacy EasyEDA bridge.
 * **Component Library Strategy:**
   * Standard KiCad libraries for common/simple parts.
@@ -110,15 +110,39 @@ prompt2gerber/
 │   ├── kicad/                   # Isolated KiCad CLI / file adapter (replaces EasyEDA bridge)
 │   └── templates/               # Packaged PCB workspace & agent templates (--init --agent)
 ├── data/
+│   ├── blocks/                  # KiCad 10-compatible pre-routed reference circuit blocks (`*.kicad_blocks/`)
 │   ├── components/              # Family-organized component DB (`<family>/`, `catalog.json`, `README.md`)
 │   ├── footprints/              # Builtin custom/patched `.kicad_mod` overrides
 │   └── knowledge/               # Curated PCB design rules, design-rules.json, and sources.md
 └── tests/                       # Unit and integration tests
 ```
 
+## Reference Circuit Blocks (Hard Macros)
+
+`prompt2gerber` supports **pre-placed, pre-routed reference circuit blocks** (hard macros) stored in the native **KiCad 10 `.kicad_blocks`** directory format (`data/blocks/<family>.kicad_blocks/<name>.kicad_block/`, with workspace overrides in `libs/blocks/`).
+
+Unlike schematic-only templates, a reference block preserves validated component placement and **locked internal copper** (hot-loop tracks, GND/thermal vias, copper zones, and keepouts) while expanding into individual real components for ERC, BOM, and Pick & Place (CPL):
+
+* **Declarative instantiation in `netlist.json`:**
+  ```json
+  "blocks": [
+    {
+      "id": "BUCK1",
+      "block": "power/tps54331_buck",
+      "params": { "vin_v": 12.0, "vout_v": 5.0, "iout_a": 2.0 },
+      "ports": { "VIN": "VIN_12V", "VOUT": "VOUT_5V", "GND": "GND" },
+      "side": "top"
+    }
+  ]
+  ```
+* **Deterministic sizing:** Blocks can hook into pure-Python sizing engines (e.g., `power/tps54331_buck` automatically computes E96 feedback dividers, inductor value, and Type II compensation via `buck_compensation.py` per `power-007`).
+* **Rigid placement & protected routing:** Pipeline 2 collapses each block into a single rigid super-component during simulated annealing (supporting `0/90/180/270°` rotation, optional `anchor`, and `side: "bottom"` flip), then injects its transformed locked tracks, vias, zones, and keepouts into `.kicad_pcb` before Specctra DSN export so FastRoute routes around the block without disturbing internal copper (`power-004`).
+* **Multi-layer variants & stackup role remapping:** Each block provides a universal `default.kicad_pcb` (`F.Cu` + through-hole vias, compatible with 2L/4L/6L+) and optional layer-specific variants (e.g., `4l.kicad_pcb`). Copper layers map via semantic roles (`TOP_SIG`, `ADJ_GND`, `PWR_PLANE`, `BOT_SIG`, `REF_GND`) per `stackup-003` so internal layers remap automatically across 2L, 4L, and 6L+ stackups and bottom-side flips.
+* **Discovery:** Browse blocks via `prompt2gerber blocks list` / `blocks search "<query>"` / `blocks show <id>` or MCP tools `blocks_search` / `blocks_show`. See [data/blocks/README.md](data/blocks/README.md) to author custom blocks in KiCad 10.
+
 ## MCP Server Integration
 
-`prompt2gerber` ships a zero-dependency JSON-RPC 2.0 stdio MCP server (`prompt2gerber mcp`) exposing `search`, `pins`, `sch_build`, `pcb_build`, `build`, `pcb_inspect`, `kb_search`, and `kb_show`:
+`prompt2gerber` ships a zero-dependency JSON-RPC 2.0 stdio MCP server (`prompt2gerber mcp`) exposing `search`, `component_lookup`, `component_fetch_datasheet`, `pins`, `blocks_search`, `blocks_show`, `sch_build`, `pcb_build`, `build`, `pcb_check`, `pcb_inspect`, `kb_search`, and `kb_show`:
 
 * **Project-local agents (`claude`, `cursor`, `copilot`):** `--init` automatically creates `.mcp.json`, `.cursor/mcp.json`, or `.github/mcp.json`.
 * **Global-config agents (`antigravity`, `windsurf`, etc.):** Register the server once with:

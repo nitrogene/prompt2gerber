@@ -53,6 +53,8 @@ def test_mcp_initialize_list_and_stdio_loop() -> None:
         "build",
         "kb_search",
         "kb_show",
+        "blocks_search",
+        "blocks_show",
         "pcb_check",
         "pcb_inspect",
     }

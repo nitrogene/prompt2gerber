@@ -395,6 +395,17 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
 
     issues: list[GroupIssue] = []
 
+    if netlist.blocks:
+        from prompt2gerber.engines.blocks import expand_netlist_blocks
+
+        expanded = expand_netlist_blocks(netlist, constraints=constraints, workspace_dir=ws)
+        for err in expanded.errors:
+            issues.append(GroupIssue(severity="error", rule="stackup-003", message=err))
+        for warn in expanded.warnings:
+            issues.append(GroupIssue(severity="warning", rule="stackup-003", message=warn))
+        if not expanded.errors:
+            netlist = expanded.netlist
+
     # Check #5: cross-reference consistency
     issues.extend(_check_cross_refs(constraints, netlist))
 

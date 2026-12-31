@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from prompt2gerber.engines.freerouting.router import parse_fastroute_diagnosis
 from prompt2gerber.engines.placer.geometry import BoardGeometrySnapshot
+from prompt2gerber.engines.routing.router import parse_fastroute_diagnosis
 from prompt2gerber.schemas import BoardConstraints, Netlist
 
 

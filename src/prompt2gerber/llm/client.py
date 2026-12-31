@@ -40,11 +40,26 @@ def build_netlist_context(selected_mpns: Iterable[str] | None = None) -> str:
             pinout_block = "\n\nSelected Component Pinouts (data/components):\n" + "\n".join(
                 pin_lines
             )
+    from prompt2gerber.schemas.block_db import load_block_db
+
+    block_db = load_block_db()
+    block_lines = [
+        f"- {b.id} (min {b.min_layers}L, variants={sorted(b.variants.keys())}): "
+        f"{b.description} | ports={[p.name for p in b.ports]}"
+        for b in sorted(block_db.values(), key=lambda x: x.id)
+    ]
+    blocks_section = (
+        "\n\nAvailable Pre-Routed Reference Circuit Blocks (use in `netlist.json -> blocks` whenever matching):\n"
+        + "\n".join(block_lines)
+        if block_lines
+        else ""
+    )
     schema_json = json.dumps(Netlist.model_json_schema(), indent=2)
     return (
         "Available Complex Components (data/components):\n"
         + ("\n".join(db_lines) if db_lines else "(none)")
         + pinout_block
+        + blocks_section
         + "\n\nCommon KiCad Standard Parts:\n"
         "- Resistor: symbol='Device:R', footprint='Resistor_SMD:R_0603_1608Metric'\n"
         "- Capacitor: symbol='Device:C', footprint='Capacitor_SMD:C_0603_1608Metric'\n"

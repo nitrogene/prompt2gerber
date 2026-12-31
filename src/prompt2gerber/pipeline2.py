@@ -5,30 +5,37 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
+from prompt2gerber.engines.blocks import (
+    MacroCopperBundle,
+    build_macro_proxy_snapshot,
+    expand_netlist_blocks,
+    transform_macro_copper,
+    unpack_macro_placements,
+)
 from prompt2gerber.engines.fanout import PreFanoutPlan, compute_pre_fanout, snapshot_with_placement
-from prompt2gerber.engines.freerouting.dsn_metrics import (
+from prompt2gerber.engines.placer import PlacementResult, place_board
+from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
+from prompt2gerber.engines.placer.emc_physics import (
+    compute_ipc2221_min_width_mm,
+    compute_post_routing_emc_metrics,
+)
+from prompt2gerber.engines.routing.dsn_metrics import (
     SesMetrologyReport,
     analyze_ses_file,
     rip_nets_from_ses,
 )
-from prompt2gerber.engines.freerouting.dsn_patcher import patch_dsn_file
-from prompt2gerber.engines.freerouting.router import (
+from prompt2gerber.engines.routing.dsn_patcher import patch_dsn_file
+from prompt2gerber.engines.routing.router import (
     FastRouteRunner,
     compute_adaptive_max_time_sec,
     resolve_fastroute_limits,
     resolve_ignored_gnd_dsn_classes,
     write_pairs_file,
     write_tune_file,
-)
-from prompt2gerber.engines.placer import PlacementResult, place_board
-from prompt2gerber.engines.placer.annealer import find_fixed_constraint_conflicts
-from prompt2gerber.engines.placer.emc_physics import (
-    compute_ipc2221_min_width_mm,
-    compute_post_routing_emc_metrics,
 )
 from prompt2gerber.engines.stitcher import compute_plane_island_bridges, compute_stitching_vias
 from prompt2gerber.fabricators import apply_fabricator_profile, resolve_layer_heights_mm
@@ -37,6 +44,7 @@ from prompt2gerber.kicad.pcb_adapter import (
     DrcReport,
     add_island_bridges,
     add_stitching_vias,
+    apply_macro_copper,
     apply_placement,
     apply_pre_fanout,
     build_pcb_from_netlist,
@@ -155,11 +163,24 @@ def run_pipeline2(
     if not constraints_path.is_file():
         raise FileNotFoundError(f"Missing constraints.json in {ws}")
 
-    netlist = Netlist.model_validate(json.loads(netlist_path.read_text(encoding="utf-8")))
+    raw_netlist = Netlist.model_validate(json.loads(netlist_path.read_text(encoding="utf-8")))
     constraints = BoardConstraints.model_validate(
         json.loads(constraints_path.read_text(encoding="utf-8"))
     )
     constraints = apply_fabricator_profile(constraints, fab)
+    expanded_blocks = expand_netlist_blocks(raw_netlist, constraints=constraints, workspace_dir=ws)
+    if expanded_blocks.errors:
+        raise ValueError("Reference block expansion failed: " + "; ".join(expanded_blocks.errors))
+    for warn in expanded_blocks.warnings:
+        _emit(f"[Block] {warn}")
+    netlist = expanded_blocks.netlist
+    resolved_macros = expanded_blocks.macros
+    if resolved_macros:
+        summary = ", ".join(
+            f"{m.instance.id}={m.definition.id}[{m.variant_name}/{m.instance.side}]"
+            for m in resolved_macros
+        )
+        _emit(f"[Blocks] Expanded {len(resolved_macros)} hard macro(s): {summary}")
     for ref, comp in netlist.components.items():
         if ref in constraints.side_overrides:
             continue
@@ -276,11 +297,17 @@ def run_pipeline2(
     routing_margin = 0.0
     extra_margins_mm: dict[str, float] = {}
     has_pre_fanout = False
+    has_macro_copper = False
     best_fanout_plan: PreFanoutPlan | None = None
+    best_macro_copper: MacroCopperBundle | None = None
     neck_width_um: int | None = None
     retry_seed_ses = ses_file.with_suffix(".retry_seed.ses")
     last_routed_placements: dict[str, Any] | None = None
     explicit_seed_ses = Path(initial_session).resolve() if initial_session is not None else None
+
+    place_snapshot, place_constraints = build_macro_proxy_snapshot(
+        snapshot, constraints, resolved_macros
+    )
 
     for attempt in range(attempts):
         t_attempt_start = time.monotonic()
@@ -305,14 +332,20 @@ def run_pipeline2(
             place_kwargs["component_near"] = component_near
         place_kwargs["portfolio_seeds"] = 4 if is_complex_board else 2
         placement = place_board(
-            snapshot=snapshot,
-            constraints=constraints,
+            snapshot=place_snapshot,
+            constraints=place_constraints,
             manifest=manifest,
             iterations=effective_iters,
             seed=42 + attempt,
             routing_margin_mm=routing_margin,
             **place_kwargs,
         )
+        macro_poses: dict[str, tuple[float, float, float, str]] = {}
+        if resolved_macros:
+            unpacked_placements, macro_poses = unpack_macro_placements(
+                placement.placements, resolved_macros
+            )
+            placement = replace(placement, placements=unpacked_placements)
         place_sec = round(time.monotonic() - t_place, 3)
         _emit(
             f"      Placement : HPWL={placement.hpwl_mm}mm, "
@@ -373,6 +406,24 @@ def run_pipeline2(
                     f"      Pre-fanout: {len(fanout_plan.stubs)} stub(s), "
                     f"{len(fanout_plan.vias)} locked via(s)"
                 )
+        macro_copper: MacroCopperBundle | None = None
+        if resolved_macros:
+            macro_copper = transform_macro_copper(resolved_macros, macro_poses)
+            apply_macro_copper(
+                pcb_file,
+                tracks=macro_copper.tracks,
+                vias=macro_copper.vias,
+                zones=macro_copper.zones,
+                keepouts=macro_copper.keepouts,
+                clear_existing_tracks=has_macro_copper and not has_pre_fanout,
+                clear_existing_zones=has_macro_copper,
+            )
+            has_macro_copper = True
+            _emit(
+                f"      Hard macro: {len(macro_copper.tracks)} locked track(s), "
+                f"{len(macro_copper.vias)} via(s), {len(macro_copper.zones)} zone(s), "
+                f"{len(macro_copper.keepouts)} keepout(s)"
+            )
         fanout_sec = round(time.monotonic() - t_fanout, 3)
 
         attempt_multi_start, attempt_max_time = _resolve_attempt_routing_budget(
@@ -498,6 +549,7 @@ def run_pipeline2(
             best_attempt = attempt
             best_ses_bytes = ses_file.read_bytes() if ses_file.is_file() else None
             best_fanout_plan = fanout_plan
+            best_macro_copper = macro_copper
 
         if unrouted == 0 and placement.overlaps == 0:
             break
@@ -543,6 +595,16 @@ def run_pipeline2(
                 [asdict(s) for s in best_fanout_plan.stubs],
                 [asdict(v) for v in best_fanout_plan.vias],
                 clear_existing=has_pre_fanout,
+            )
+        if best_macro_copper is not None:
+            apply_macro_copper(
+                pcb_file,
+                tracks=best_macro_copper.tracks,
+                vias=best_macro_copper.vias,
+                zones=best_macro_copper.zones,
+                keepouts=best_macro_copper.keepouts,
+                clear_existing_tracks=has_macro_copper and not has_pre_fanout,
+                clear_existing_zones=has_macro_copper,
             )
         if best_ses_bytes is not None:
             ses_file.write_bytes(best_ses_bytes)

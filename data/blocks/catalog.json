@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "count": 1,
+  "blocks": [
+    {
+      "id": "power/tps54331_buck",
+      "family": "power",
+      "name": "tps54331_buck",
+      "description": "3A Step-Down Buck Converter (TPS54331DR, 3.5V-28V in, 0.8V-25V out, 570kHz) with pre-routed hot-loop and Type II loop compensation",
+      "keywords": [
+        "buck",
+        "smps",
+        "dc-dc",
+        "step-down",
+        "power",
+        "tps54331",
+        "3a",
+        "regulator"
+      ],
+      "min_layers": 2,
+      "variants": [
+        "4l",
+        "default"
+      ],
+      "ports": [
+        "VIN",
+        "VOUT",
+        "GND",
+        "EN"
+      ],
+      "params": [
+        {
+          "name": "vin_v",
+          "default": 12.0,
+          "min": 3.5,
+          "max": 28.0,
+          "unit": "V"
+        },
+        {
+          "name": "vout_v",
+          "default": 5.0,
+          "min": 0.8,
+          "max": 25.0,
+          "unit": "V"
+        },
+        {
+          "name": "iout_a",
+          "default": 2.0,
+          "min": 0.05,
+          "max": 3.0,
+          "unit": "A"
+        },
+        {
+          "name": "cout_eff_uf",
+          "default": 22.0,
+          "min": 4.7,
+          "max": 220.0,
+          "unit": "uF"
+        }
+      ],
+      "bbox_mm": [
+        24.0,
+        14.0
+      ],
+      "kb_rules": [
+        "power-004",
+        "power-005",
+        "power-007",
+        "stackup-003"
+      ],
+      "reviewed_by_human": true
+    }
+  ]
+}

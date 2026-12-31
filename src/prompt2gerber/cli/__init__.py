@@ -11,6 +11,7 @@ import typer
 
 from prompt2gerber import __version__
 from prompt2gerber.cli.analog import analog_app
+from prompt2gerber.cli.blocks import blocks_app
 from prompt2gerber.cli.bringup import bringup_app
 from prompt2gerber.cli.cache import cache_app
 from prompt2gerber.cli.common import (
@@ -25,7 +26,7 @@ from prompt2gerber.cli.kicad_tools import register_kicad_commands
 from prompt2gerber.cli.pcb import pcb_app
 from prompt2gerber.cli.sch import sch_app
 from prompt2gerber.doctor import run_doctor
-from prompt2gerber.engines.freerouting.fastroute_manager import clean_runtime_cache
+from prompt2gerber.engines.routing.fastroute_manager import clean_runtime_cache
 from prompt2gerber.history import append_build_history
 from prompt2gerber.kicad.indexer import get_symbol_pins
 from prompt2gerber.llm import generate_and_repair_netlist
@@ -54,6 +55,7 @@ app.add_typer(pcb_app, name="pcb")
 app.add_typer(enclosure_app, name="enclosure")
 app.add_typer(sch_app, name="sch")
 app.add_typer(analog_app, name="analog")
+app.add_typer(blocks_app, name="blocks")
 app.add_typer(bringup_app, name="bringup")
 app.add_typer(kb_app, name="kb")
 register_kicad_commands(app)

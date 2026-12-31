@@ -18,7 +18,7 @@ from prompt2gerber.bringup_ui import (
     render_bringup_html,
 )
 from prompt2gerber.enclosure_ui import render_enclosure_ui_html
-from prompt2gerber.engines.freerouting import fastroute_manager
+from prompt2gerber.engines.routing import fastroute_manager
 from prompt2gerber.kicad.anchor_check import (
     _parse_kicad_mod_pads,
     _transform_pad,

@@ -310,6 +310,35 @@ def _tool_kb_show(args: dict[str, Any]) -> dict[str, Any]:
     return entry
 
 
+def _tool_blocks_search(args: dict[str, Any]) -> dict[str, Any]:
+    from prompt2gerber.schemas.block_db import search_block_catalog
+
+    query = str(args.get("query", ""))
+    family = str(args["family"]).strip() if args.get("family") else None
+    max_layers = int(args["max_layers"]) if args.get("max_layers") is not None else None
+    workspace = _resolve_mcp_workspace(args["workspace"]) if args.get("workspace") else None
+    return {
+        "results": search_block_catalog(
+            query=query,
+            family=family,
+            max_layers=max_layers,
+            workspace_dir=workspace,
+        )
+    }
+
+
+def _tool_blocks_show(args: dict[str, Any]) -> dict[str, Any]:
+    from prompt2gerber.cli.blocks import format_block_show_payload
+    from prompt2gerber.schemas.block_db import load_block_db, resolve_block
+
+    block_id = str(args["block_id"]).strip()
+    workspace = _resolve_mcp_workspace(args["workspace"]) if args.get("workspace") else None
+    block = resolve_block(block_id, block_db=load_block_db(workspace_dir=workspace))
+    if block is None:
+        raise ValueError(f"Unknown reference block: '{block_id}'")
+    return format_block_show_payload(block)
+
+
 def _tool_pcb_check(args: dict[str, Any]) -> dict[str, Any]:
     import json
 
@@ -476,6 +505,31 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "blocks_search",
+        "description": "Search pre-placed, pre-routed KiCad 10 reference circuit blocks (e.g. buck converters) across `data/blocks/` and workspace `libs/blocks/`.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "family": {"type": "string"},
+                "max_layers": {"type": "integer", "minimum": 1},
+                "workspace": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "blocks_show",
+        "description": "Retrieve ports, parameters, layout variants, KB rules, and a `netlist.json` snippet for a reference circuit block.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "block_id": {"type": "string"},
+                "workspace": {"type": "string"},
+            },
+            "required": ["block_id"],
+        },
+    },
+    {
         "name": "pcb_check",
         "description": "Run fast pure-Python pre-flight checks on `constraints.json` / `netlist.json` (anchor edge clearances, overlaps, keepouts, edge_flush, density, net_classes).",
         "inputSchema": {
@@ -512,6 +566,8 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "build": _tool_build,
     "kb_search": _tool_kb_search,
     "kb_show": _tool_kb_show,
+    "blocks_search": _tool_blocks_search,
+    "blocks_show": _tool_blocks_show,
     "pcb_check": _tool_pcb_check,
     "pcb_inspect": _tool_pcb_inspect,
 }

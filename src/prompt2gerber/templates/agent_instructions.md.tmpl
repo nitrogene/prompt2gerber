@@ -7,7 +7,7 @@ This standalone KiCad PCB workspace was initialized by `prompt2gerber` for `{age
 - `netlist.json`: **LLM-owned electrical contract** (BOM, `power_rails`, `functional_blocks`, pin-to-pin `nets`, and optional `board_hints`).
 - `constraints.json`: Physical board geometry (`width_mm`, `height_mm`, `layers`, `mounting_holes`), locked `anchors`, `keepout_zones`, `plane_nets`, `net_classes`, `differential_pairs`, `length_matching_groups`, and `no_neckdown_classes`.
 - `manifest.json`: IPC-7351 package dimensions and `rigid_groups`.
-- `libs/`: Project-local KiCad symbols (`libs/symbols/`), footprints (`libs/footprints/`), and complex component JSON overrides (`libs/components/`).
+- `libs/`: Project-local KiCad symbols (`libs/symbols/`), footprints (`libs/footprints/`), complex component JSON overrides (`libs/components/`), and local KiCad 10 reference circuit blocks (`libs/blocks/`).
 - `docs/`: Datasheets, design notes, and review artifacts.
 - `routing/`: Specctra DSN/SES files for FastRoute.
 - `fab/gerbers/`: Generated Gerber RS-274X and Excellon drill outputs.
@@ -15,12 +15,13 @@ This standalone KiCad PCB workspace was initialized by `prompt2gerber` for `{age
 
 ## Agent Workflow
 
-1. **Discover Components & Datasheets (Mandatory for Complex ICs):**
+1. **Discover Reference Blocks, Components & Datasheets (Mandatory for Complex ICs):**
+   - **Check Pre-Routed Reference Blocks First:** Before hand-wiring a switching regulator (buck/boost), LDO, ESD interface, or transceiver, run `prompt2gerber blocks list` / `prompt2gerber blocks search "<query>"` (or MCP `blocks_search` / `blocks_show`) to check `data/blocks/` and workspace `libs/blocks/`. Whenever a verified block matches the electrical requirements, declare it under `netlist.json -> blocks` (with `id`, `block`, `params`, `ports`, and optional `side`/`anchor`/`variant`) so Pipeline 1 expands its BOM/nets and Pipeline 2 places it as a rigid hard macro with locked internal routing.
    - Run `prompt2gerber search "<query>"` (or MCP `search`) first to verify exact KiCad symbols/footprints and local component DB entries (`data/components/` + `libs/components/`).
    - For components not in the local catalog, run `prompt2gerber components lookup "<query>"` (or MCP `component_lookup`) to retrieve provider-agnostic metadata (MPN, stock, lifecycle, package, official datasheet URL, and footprint resolution status) without coupling to a specific PCB fabricator.
    - Run `prompt2gerber pins "<Library:Symbol>"` (or MCP `pins`) to inspect exact KiCad pin numbers, names, and electrical types (do not write custom `.kicad_sym` parsers).
    - For **every** active or complex component (MCU, regulator, level translator, transceiver, protection IC, etc.) not already reviewed in `data/components/` or `libs/components/`, fetch its official datasheet via `prompt2gerber components fetch-datasheet --url "<https_url>"` (or MCP `component_fetch_datasheet`) and follow `{skill_rel_path}` to read its manufacturer datasheet **before** authoring `netlist.json` — even if a KiCad symbol already exists (a KiCad symbol does not specify strapping pins, decoupling, `EN`/reset RC networks, `DIR` control pins, or RF keepouts).
-   - For TPS54331 buck compensation sizing, run `prompt2gerber analog buck --vout ... --cout ... --iomax ...`.
+   - For TPS54331 buck compensation sizing, run `prompt2gerber analog buck --vout ... --cout ... --iomax ...` (or use the `power/tps54331_buck` reference block which runs it automatically).
    - **Missing Footprint / 3D Model Policy:** Select components based on electrical performance, availability, and cost — never compromise component choice just for 3D model availability. For simple components (passives/discretes), deduce standard KiCad footprints directly from `package`. For complex components lacking an official KiCad footprint, deduce pad geometry and courtyard from the manufacturer datasheet into a local `.kicad_mod` under `libs/footprints/` (never import third-party proprietary EasyEDA assets; if KiCad later ships an official version, prefer KiCad's and treat the local fallback as `deprecated`). When a footprint has no `.step`/`.wrl` 3D model on disk, `prompt2gerber` automatically generates a minimalist `.wrl` 3D proxy in `libs/footprints/3dmodels/`.
 2. **Author `netlist.json` & Mechanical `constraints.json` (Strict Boundary):**
    - **Choose a PCB Fabricator (Mandatory):** Ensure `fabricator_profile` is set in `constraints.json` (`"jlcpcb"`, `"pcbway"`, or `"oshpark"`). If not already specified via `--fab`, ask the user which fabricator they target before running Pipeline 2 so manufacturer-specific track/clearance/via/edge rules are enforced.

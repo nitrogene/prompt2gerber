@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from prompt2gerber.engines.freerouting.dsn_metrics import analyze_ses_file
-from prompt2gerber.engines.freerouting.dsn_patcher import (
+from prompt2gerber.engines.routing.dsn_metrics import analyze_ses_file
+from prompt2gerber.engines.routing.dsn_patcher import (
     DsnPatcher,
     mm_to_dsn_units,
     parse_resolution,

@@ -52,6 +52,7 @@ dev = [
 packages = ["src/prompt2gerber"]
 
 [tool.hatch.build.targets.wheel.force-include]
+"data/blocks" = "prompt2gerber/data/blocks"
 "data/components" = "prompt2gerber/data/components"
 "data/footprints" = "prompt2gerber/data/footprints"
 "data/knowledge" = "prompt2gerber/data/knowledge"

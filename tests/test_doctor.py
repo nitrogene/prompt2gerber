@@ -1,4 +1,4 @@
-"""Unit tests for KiCad discovery, FreeRouting runtime inspection, and `doctor` CLI."""
+"""Unit tests for KiCad discovery, FastRoute runtime inspection, and `doctor` CLI."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typer.testing import CliRunner
 
 from prompt2gerber.cli import app
 from prompt2gerber.doctor import CheckResult
-from prompt2gerber.engines.freerouting.fastroute_manager import (
+from prompt2gerber.engines.routing.fastroute_manager import (
     clean_runtime_cache,
     inspect_fastroute_runtime,
 )
@@ -121,10 +121,10 @@ def test_find_kicad_macos_shared_support_and_python(tmp_path: Path, monkeypatch)
 
 def test_inspect_fastroute_runtime(tmp_path: Path, monkeypatch) -> None:
     """Detect cached FastRoute binary without downloading."""
-    monkeypatch.setattr("prompt2gerber.engines.freerouting.fastroute_manager.shutil.which", lambda _: None)
+    monkeypatch.setattr("prompt2gerber.engines.routing.fastroute_manager.shutil.which", lambda _: None)
     assert inspect_fastroute_runtime(tmp_path) is None
 
-    from prompt2gerber.engines.freerouting.fastroute_manager import (
+    from prompt2gerber.engines.routing.fastroute_manager import (
         FASTROUTE_VERSION,
         _platform_asset_name,
     )
@@ -192,7 +192,7 @@ def test_fastroute_sha256_and_zip_traversal_guards(tmp_path: Path) -> None:
 
     import pytest
 
-    from prompt2gerber.engines.freerouting.fastroute_manager import (
+    from prompt2gerber.engines.routing.fastroute_manager import (
         FASTROUTE_SHA256,
         _platform_asset_name,
         _safe_extract_zip,
@@ -235,14 +235,14 @@ def test_fastroute_sha256_and_zip_traversal_guards(tmp_path: Path) -> None:
             return False
 
     with (
-        patch("prompt2gerber.engines.freerouting.fastroute_manager.shutil.which", return_value=None),
+        patch("prompt2gerber.engines.routing.fastroute_manager.shutil.which", return_value=None),
         patch(
-            "prompt2gerber.engines.freerouting.fastroute_manager._platform_asset_name",
+            "prompt2gerber.engines.routing.fastroute_manager._platform_asset_name",
             return_value=("fastroute-0.2.0-windows-x64.zip", exe_name),
         ),
         patch.dict(FASTROUTE_SHA256, {"fastroute-0.2.0-windows-x64.zip": digest}),
         patch(
-            "prompt2gerber.engines.freerouting.fastroute_manager.urllib.request.urlopen",
+            "prompt2gerber.engines.routing.fastroute_manager.urllib.request.urlopen",
             return_value=_FakeResp(zip_bytes),
         ),
     ):

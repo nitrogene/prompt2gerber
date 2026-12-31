@@ -637,6 +637,38 @@ def audit_workspace_migration(project_root: Path) -> list[MigrationAuditItem]:
                 )
             )
 
+    # 13. Info check: hand-wired IC matching an available verified reference block (`power-004`)
+    if isinstance(nl_comps_lc, dict) and not netlist_data.get("blocks"):
+        from prompt2gerber.schemas.block_db import load_block_db
+
+        block_db = load_block_db(workspace_dir=root)
+        mpn_to_block: dict[str, str] = {}
+        for bid, bdef in block_db.items():
+            ic_mpn = str(bdef.fields.get("ic_mpn") or "").strip().upper()
+            if ic_mpn:
+                mpn_to_block[ic_mpn] = bid
+        matched_hints: list[str] = []
+        for ref, comp_cfg in sorted(nl_comps_lc.items()):
+            if not isinstance(comp_cfg, dict):
+                continue
+            mpn = str(comp_cfg.get("mpn") or "").strip().upper()
+            if mpn and mpn in mpn_to_block:
+                matched_hints.append(f"{ref} ({mpn}) -> `{mpn_to_block[mpn]}`")
+        if matched_hints:
+            sample = ", ".join(matched_hints[:4])
+            items.append(
+                MigrationAuditItem(
+                    severity="info",
+                    code="reference_block_available",
+                    rule_id="power-004",
+                    message=(
+                        f"Pre-routed reference block(s) available for hand-wired IC(s): {sample}. "
+                        "Inspect with `prompt2gerber blocks show <id>` and declare under `netlist.json -> blocks` "
+                        "to reuse validated placement and locked hot-loop routing."
+                    ),
+                )
+            )
+
     return items
 
 

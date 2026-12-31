@@ -185,7 +185,7 @@ def test_side_overrides_negative_rail_symbol_fallback_and_usb4105_override(tmp_p
 
 def test_hole_clearance_sync_inner_layer_guard_and_near_hints(tmp_path: Path) -> None:
     """Verify `min_hole_clearance` sync, `dsn_patcher` F.Cu guard, and `component_near` decoupling pinning."""
-    from prompt2gerber.engines.freerouting.dsn_patcher import DsnPatcher
+    from prompt2gerber.engines.routing.dsn_patcher import DsnPatcher
     from prompt2gerber.engines.placer.annealer import _extract_emc_targets
     from prompt2gerber.kicad.pcb_adapter import sync_kicad_pro_design_rules
     from prompt2gerber.schemas import BoardConstraints

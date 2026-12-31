@@ -16,7 +16,7 @@ from pathlib import Path
 
 from platformdirs import user_cache_dir
 
-logger = logging.getLogger("prompt2gerber.freerouting.fastroute_manager")
+logger = logging.getLogger("prompt2gerber.routing.fastroute_manager")
 
 FASTROUTE_VERSION = "0.2.0"
 _BASE_URL = f"https://github.com/parisxmas/fastroute/releases/download/v{FASTROUTE_VERSION}"

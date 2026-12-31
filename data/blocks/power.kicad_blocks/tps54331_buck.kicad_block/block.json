@@ -1,0 +1,359 @@
+{
+  "id": "power/tps54331_buck",
+  "family": "power",
+  "name": "tps54331_buck",
+  "description": "3A Step-Down Buck Converter (TPS54331DR, 3.5V-28V in, 0.8V-25V out, 570kHz) with pre-routed hot-loop and Type II loop compensation",
+  "keywords": [
+    "buck",
+    "smps",
+    "dc-dc",
+    "step-down",
+    "power",
+    "tps54331",
+    "3a",
+    "regulator"
+  ],
+  "fields": {
+    "ic_mpn": "TPS54331DR",
+    "topology": "asynchronous_buck"
+  },
+  "source": "TI SLVS839H Fig. 29 / Eq. 11 & Eq. 16-28",
+  "kb_rules": [
+    "power-004",
+    "power-005",
+    "power-007",
+    "stackup-003"
+  ],
+  "reviewed_by_human": true,
+  "calculator": "tps54331_buck",
+  "bbox_mm": [24.0, 14.0],
+  "ports": [
+    {
+      "name": "VIN",
+      "description": "Unregulated DC input rail (3.5V to 28V)",
+      "required": true,
+      "direction": "power_in",
+      "net_class": "Power"
+    },
+    {
+      "name": "VOUT",
+      "description": "Regulated buck output rail (0.8V to 25V, up to 3A)",
+      "required": true,
+      "direction": "power_out",
+      "net_class": "Power"
+    },
+    {
+      "name": "GND",
+      "description": "Power and analog ground reference",
+      "required": true,
+      "direction": "power_in",
+      "default_net": "GND"
+    },
+    {
+      "name": "EN",
+      "description": "Optional external enable / UVLO control (pulled up to VIN via R_EN when omitted)",
+      "required": false,
+      "direction": "input"
+    }
+  ],
+  "params": [
+    {
+      "name": "vin_v",
+      "type": "float",
+      "default": 12.0,
+      "min": 3.5,
+      "max": 28.0,
+      "unit": "V",
+      "description": "Nominal input voltage"
+    },
+    {
+      "name": "vout_v",
+      "type": "float",
+      "default": 5.0,
+      "min": 0.8,
+      "max": 25.0,
+      "unit": "V",
+      "description": "Target regulated output voltage"
+    },
+    {
+      "name": "iout_a",
+      "type": "float",
+      "default": 2.0,
+      "min": 0.05,
+      "max": 3.0,
+      "unit": "A",
+      "description": "Maximum load current"
+    },
+    {
+      "name": "cout_eff_uf",
+      "type": "float",
+      "default": 22.0,
+      "min": 4.7,
+      "max": 220.0,
+      "unit": "uF",
+      "description": "Effective derated output capacitance for Type II compensation sizing"
+    }
+  ],
+  "components": [
+    {
+      "local_ref": "U1",
+      "symbol": "Regulator_Switching:TPS54331D",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "value": "TPS54331DR",
+      "mpn": "TPS54331DR",
+      "package": "SOIC-8",
+      "role": "3A Step-Down Buck Regulator IC"
+    },
+    {
+      "local_ref": "L1",
+      "symbol": "Device:L",
+      "footprint": "Inductor_SMD:L_7.3x7.3_H4.5",
+      "value": "15uH",
+      "package": "7.3x7.3mm",
+      "role": "Buck power inductor"
+    },
+    {
+      "local_ref": "D1",
+      "symbol": "Device:D_Schottky",
+      "footprint": "Diode_SMD:D_SMA",
+      "value": "SS34",
+      "mpn": "SS34",
+      "package": "SMA",
+      "role": "Catch Schottky diode (40V, 3A)"
+    },
+    {
+      "local_ref": "C_IN",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_1206_3216Metric",
+      "value": "10uF/35V",
+      "package": "1206",
+      "role": "Input bulk ceramic decoupling capacitor"
+    },
+    {
+      "local_ref": "C_IN_HF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100nF/50V",
+      "package": "0603",
+      "role": "High-frequency VIN bypass capacitor"
+    },
+    {
+      "local_ref": "C_BOOT",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100nF",
+      "package": "0603",
+      "role": "High-side gate drive bootstrap capacitor"
+    },
+    {
+      "local_ref": "C_SS",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "8.2nF",
+      "package": "0603",
+      "role": "Slow-start timing capacitor"
+    },
+    {
+      "local_ref": "R_EN",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "100k",
+      "package": "0603",
+      "role": "Enable pull-up resistor to VIN"
+    },
+    {
+      "local_ref": "C_OUT1",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_1206_3216Metric",
+      "value": "22uF/16V",
+      "package": "1206",
+      "role": "Primary output filter capacitor"
+    },
+    {
+      "local_ref": "C_OUT2",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_1206_3216Metric",
+      "value": "22uF/16V",
+      "package": "1206",
+      "role": "Secondary output filter capacitor"
+    },
+    {
+      "local_ref": "R_FB1",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "52.3k",
+      "package": "0603",
+      "role": "Upper feedback voltage divider resistor"
+    },
+    {
+      "local_ref": "R_FB2",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "10k",
+      "package": "0603",
+      "role": "Lower feedback voltage divider resistor"
+    },
+    {
+      "local_ref": "R_COMP",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "10k",
+      "package": "0603",
+      "role": "Type II loop compensation zero resistor"
+    },
+    {
+      "local_ref": "C_COMP1",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "6.8nF",
+      "package": "0603",
+      "role": "Type II loop compensation zero capacitor"
+    },
+    {
+      "local_ref": "C_COMP2",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100pF",
+      "package": "0603",
+      "role": "Type II loop compensation high-frequency pole capacitor"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VIN",
+      "port": "VIN",
+      "net_class": "Power",
+      "connections": [
+        {"ref": "U1", "pin": "2"},
+        {"ref": "C_IN", "pin": "1"},
+        {"ref": "C_IN_HF", "pin": "1"},
+        {"ref": "R_EN", "pin": "1"}
+      ]
+    },
+    {
+      "name": "VOUT",
+      "port": "VOUT",
+      "net_class": "Power",
+      "connections": [
+        {"ref": "L1", "pin": "2"},
+        {"ref": "C_OUT1", "pin": "1"},
+        {"ref": "C_OUT2", "pin": "1"},
+        {"ref": "R_FB1", "pin": "1"}
+      ]
+    },
+    {
+      "name": "GND",
+      "port": "GND",
+      "connections": [
+        {"ref": "U1", "pin": "7"},
+        {"ref": "D1", "pin": "2"},
+        {"ref": "C_IN", "pin": "2"},
+        {"ref": "C_IN_HF", "pin": "2"},
+        {"ref": "C_SS", "pin": "2"},
+        {"ref": "C_OUT1", "pin": "2"},
+        {"ref": "C_OUT2", "pin": "2"},
+        {"ref": "R_FB2", "pin": "2"},
+        {"ref": "C_COMP1", "pin": "2"},
+        {"ref": "C_COMP2", "pin": "2"}
+      ]
+    },
+    {
+      "name": "EN",
+      "port": "EN",
+      "connections": [
+        {"ref": "U1", "pin": "3"},
+        {"ref": "R_EN", "pin": "2"}
+      ]
+    },
+    {
+      "name": "PH",
+      "net_class": "Power",
+      "connections": [
+        {"ref": "U1", "pin": "8"},
+        {"ref": "D1", "pin": "1"},
+        {"ref": "L1", "pin": "1"},
+        {"ref": "C_BOOT", "pin": "2"}
+      ]
+    },
+    {
+      "name": "BOOT",
+      "connections": [
+        {"ref": "U1", "pin": "1"},
+        {"ref": "C_BOOT", "pin": "1"}
+      ]
+    },
+    {
+      "name": "SS",
+      "connections": [
+        {"ref": "U1", "pin": "4"},
+        {"ref": "C_SS", "pin": "1"}
+      ]
+    },
+    {
+      "name": "VSENSE",
+      "connections": [
+        {"ref": "U1", "pin": "5"},
+        {"ref": "R_FB1", "pin": "2"},
+        {"ref": "R_FB2", "pin": "1"}
+      ]
+    },
+    {
+      "name": "COMP",
+      "connections": [
+        {"ref": "U1", "pin": "6"},
+        {"ref": "R_COMP", "pin": "1"},
+        {"ref": "C_COMP2", "pin": "1"}
+      ]
+    },
+    {
+      "name": "COMP_RC",
+      "connections": [
+        {"ref": "R_COMP", "pin": "2"},
+        {"ref": "C_COMP1", "pin": "1"}
+      ]
+    }
+  ],
+  "keepouts": [
+    {
+      "layer_role": "REF_GND",
+      "x_min_mm": -8.0,
+      "y_min_mm": -5.5,
+      "x_max_mm": 12.5,
+      "y_max_mm": 5.0,
+      "no_tracks": true,
+      "no_vias": false,
+      "no_pour": false,
+      "description": "Preserve unbroken GND return plane beneath buck hot-loop and inductor (power-004)"
+    }
+  ],
+  "variants": {
+    "default": {
+      "pcb_file": "default.kicad_pcb",
+      "min_layers": 2,
+      "preferred_layers": [2],
+      "layer_roles": {
+        "F.Cu": "TOP_SIG",
+        "B.Cu": "BOT_SIG"
+      },
+      "require_adjacent_gnd": true,
+      "impedance_controlled": false,
+      "allow_bottom_flip": true,
+      "description": "Universal F.Cu + through-hole GND vias layout compatible with 2L, 4L, and 6L+ boards"
+    },
+    "4l": {
+      "pcb_file": "4l.kicad_pcb",
+      "min_layers": 4,
+      "preferred_layers": [4, 6],
+      "layer_roles": {
+        "F.Cu": "TOP_SIG",
+        "In1.Cu": "ADJ_GND",
+        "In2.Cu": "PWR_PLANE",
+        "B.Cu": "BOT_SIG"
+      },
+      "require_adjacent_gnd": true,
+      "impedance_controlled": false,
+      "allow_bottom_flip": true,
+      "description": "4L+ optimized layout with dense GND via stitching into ADJ_GND and PWR_PLANE distribution"
+    }
+  }
+}

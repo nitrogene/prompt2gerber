@@ -1345,6 +1345,144 @@ def apply_pre_fanout(
     return (int(res.get("added_stubs", 0)), int(res.get("added_vias", 0)))
 
 
+_PCBNEW_APPLY_MACRO_COPPER_SCRIPT = """
+import json, sys
+import pcbnew
+
+cfg = json.load(sys.stdin)
+board = pcbnew.LoadBoard(cfg["pcb_path"])
+
+if cfg.get("clear_existing_tracks", False):
+    for item in list(board.GetTracks()):
+        board.Delete(item)
+
+if cfg.get("clear_existing_zones", False):
+    for zn in list(board.Zones()):
+        if hasattr(zn, "GetZoneName") and zn.GetZoneName() == "__p2g_macro__":
+            board.Delete(zn)
+
+def _resolve_layer(name: str) -> int:
+    lid = board.GetLayerID(str(name))
+    if lid != pcbnew.UNDEFINED_LAYER:
+        return lid
+    return pcbnew.B_Cu if str(name) == "B.Cu" else pcbnew.F_Cu
+
+added_tracks = 0
+for t in cfg.get("tracks", []):
+    net_item = board.FindNet(str(t["net_name"]))
+    if net_item is None:
+        continue
+    trk = pcbnew.PCB_TRACK(board)
+    trk.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(float(t["x1_mm"])), pcbnew.FromMM(float(t["y1_mm"]))))
+    trk.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(float(t["x2_mm"])), pcbnew.FromMM(float(t["y2_mm"]))))
+    trk.SetWidth(pcbnew.FromMM(float(t.get("width_mm", 0.25))))
+    trk.SetLayer(_resolve_layer(str(t.get("layer", "F.Cu"))))
+    trk.SetNet(net_item)
+    trk.SetLocked(bool(t.get("locked", True)))
+    board.Add(trk)
+    added_tracks += 1
+
+added_vias = 0
+for v in cfg.get("vias", []):
+    net_item = board.FindNet(str(v["net_name"]))
+    if net_item is None:
+        continue
+    via = pcbnew.PCB_VIA(board)
+    via.SetViaType(pcbnew.VIATYPE_THROUGH)
+    via.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(float(v["x_mm"])), pcbnew.FromMM(float(v["y_mm"]))))
+    via.SetDrill(pcbnew.FromMM(float(v.get("drill_mm", 0.3))))
+    via.SetWidth(pcbnew.FromMM(float(v.get("diameter_mm", 0.6))))
+    via.SetNet(net_item)
+    via.SetLocked(bool(v.get("locked", True)))
+    board.Add(via)
+    added_vias += 1
+
+added_zones = 0
+for z in cfg.get("zones", []):
+    net_item = board.FindNet(str(z["net_name"]))
+    pts = z.get("points_mm", [])
+    if net_item is None or len(pts) < 3:
+        continue
+    zone = pcbnew.ZONE(board)
+    if hasattr(zone, "SetZoneName"):
+        zone.SetZoneName("__p2g_macro__")
+    zone.SetLayer(_resolve_layer(str(z.get("layer", "F.Cu"))))
+    zone.SetNet(net_item)
+    zone.SetLocked(bool(z.get("locked", True)))
+    outline = zone.Outline()
+    outline.NewOutline()
+    for px, py in pts:
+        outline.Append(pcbnew.FromMM(float(px)), pcbnew.FromMM(float(py)))
+    board.Add(zone)
+    added_zones += 1
+
+added_keepouts = 0
+for ko in cfg.get("keepouts", []):
+    pts = ko.get("points_mm", [])
+    if len(pts) < 3:
+        continue
+    zone = pcbnew.ZONE(board)
+    if hasattr(zone, "SetZoneName"):
+        zone.SetZoneName("__p2g_macro__")
+    zone.SetLayer(_resolve_layer(str(ko.get("layer", "F.Cu"))))
+    zone.SetIsRuleArea(True)
+    zone.SetDoNotAllowTracks(bool(ko.get("no_tracks", True)))
+    zone.SetDoNotAllowVias(bool(ko.get("no_vias", False)))
+    zone.SetDoNotAllowCopperPour(bool(ko.get("no_pour", False)))
+    zone.SetLocked(True)
+    outline = zone.Outline()
+    outline.NewOutline()
+    for px, py in pts:
+        outline.Append(pcbnew.FromMM(float(px)), pcbnew.FromMM(float(py)))
+    board.Add(zone)
+    added_keepouts += 1
+
+pcbnew.SaveBoard(cfg["pcb_path"], board)
+print(json.dumps({
+    "added_tracks": added_tracks,
+    "added_vias": added_vias,
+    "added_zones": added_zones,
+    "added_keepouts": added_keepouts,
+}))
+"""
+
+
+def apply_macro_copper(
+    pcb_path: Path,
+    tracks: list[dict[str, Any]],
+    vias: list[dict[str, Any]],
+    zones: list[dict[str, Any]] | None = None,
+    keepouts: list[dict[str, Any]] | None = None,
+    clear_existing_tracks: bool = False,
+    clear_existing_zones: bool = False,
+) -> dict[str, int]:
+    """Inject locked hard-macro copper tracks, vias, zones, and keepouts into `.kicad_pcb`."""
+    z_list = zones or []
+    ko_list = keepouts or []
+    if not (tracks or vias or z_list or ko_list or clear_existing_tracks or clear_existing_zones):
+        return {"added_tracks": 0, "added_vias": 0, "added_zones": 0, "added_keepouts": 0}
+    _, kicad_python, _ = _require_kicad_tools()
+    res = _run_kicad_python(
+        kicad_python,
+        _PCBNEW_APPLY_MACRO_COPPER_SCRIPT,
+        {
+            "pcb_path": str(Path(pcb_path).resolve()),
+            "tracks": tracks,
+            "vias": vias,
+            "zones": z_list,
+            "keepouts": ko_list,
+            "clear_existing_tracks": clear_existing_tracks,
+            "clear_existing_zones": clear_existing_zones,
+        },
+    )
+    return {
+        "added_tracks": int(res.get("added_tracks", 0)),
+        "added_vias": int(res.get("added_vias", 0)),
+        "added_zones": int(res.get("added_zones", 0)),
+        "added_keepouts": int(res.get("added_keepouts", 0)),
+    }
+
+
 _PCBNEW_ADD_ISLAND_BRIDGES_SCRIPT = """
 import json, sys
 import pcbnew

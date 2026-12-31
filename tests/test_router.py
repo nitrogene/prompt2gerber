@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-from prompt2gerber.engines.freerouting.router import (
+from prompt2gerber.engines.routing.router import (
     FastRouteRunner,
     parse_fastroute_diagnosis,
     resolve_fastroute_limits,
@@ -24,7 +24,7 @@ def test_fastroute_runner_build_command(tmp_path: Path) -> None:
     ses = tmp_path / "board.ses"
 
     with patch(
-        "prompt2gerber.engines.freerouting.router.ensure_fastroute_binary",
+        "prompt2gerber.engines.routing.router.ensure_fastroute_binary",
         return_value=fake_exe,
     ):
         runner = FastRouteRunner(dsn_path=dsn, ses_path=ses, max_passes=8, min_trace_width_um=200)
@@ -47,7 +47,7 @@ def test_fastroute_runner_build_command(tmp_path: Path) -> None:
 def test_fastroute_runner_missing_dsn(tmp_path: Path) -> None:
     """`FastRouteRunner.run` raises FileNotFoundError when the source DSN file does not exist."""
     with patch(
-        "prompt2gerber.engines.freerouting.router.ensure_fastroute_binary",
+        "prompt2gerber.engines.routing.router.ensure_fastroute_binary",
         return_value=tmp_path / "fastroute.exe",
     ):
         runner = FastRouteRunner(
@@ -87,7 +87,7 @@ def test_fastroute_constraints_helpers_and_advanced_flags(tmp_path: Path) -> Non
     dsn = tmp_path / "board.dsn"
     ses = tmp_path / "board.ses"
     with patch(
-        "prompt2gerber.engines.freerouting.router.ensure_fastroute_binary",
+        "prompt2gerber.engines.routing.router.ensure_fastroute_binary",
         return_value=fake_exe,
     ):
         runner = FastRouteRunner(
@@ -158,7 +158,7 @@ def test_parse_fastroute_diagnosis_congestion_and_blocked() -> None:
 
 def test_compute_adaptive_max_time_sec() -> None:
     """`compute_adaptive_max_time_sec` scales between 300s and 900s with net count and fanout."""
-    from prompt2gerber.engines.freerouting.router import compute_adaptive_max_time_sec
+    from prompt2gerber.engines.routing.router import compute_adaptive_max_time_sec
 
     assert compute_adaptive_max_time_sec(8, fanout_enabled=False) == 300
     assert compute_adaptive_max_time_sec(28, fanout_enabled=True) == 352
@@ -170,7 +170,7 @@ def test_compute_adaptive_max_time_sec() -> None:
 
 def test_resolve_ignored_gnd_dsn_classes_and_runner_flags(tmp_path: Path) -> None:
     """GND class is skipped on 4+ layer boards only, and `ignore_net_classes` / `neck_width_um` emit flags."""
-    from prompt2gerber.engines.freerouting.router import (
+    from prompt2gerber.engines.routing.router import (
         FastRouteRunner,
         resolve_ignored_gnd_dsn_classes,
     )
@@ -200,7 +200,7 @@ def test_resolve_ignored_gnd_dsn_classes_and_runner_flags(tmp_path: Path) -> Non
     assert resolve_ignored_gnd_dsn_classes(dsn, c_2l) == []
     assert resolve_ignored_gnd_dsn_classes(dsn, c_4l) == ["kicad_default_GND"]
 
-    with patch("prompt2gerber.engines.freerouting.router.ensure_fastroute_binary", return_value=Path("fastroute")):
+    with patch("prompt2gerber.engines.routing.router.ensure_fastroute_binary", return_value=Path("fastroute")):
         runner = FastRouteRunner(
             dsn,
             tmp_path / "board.ses",
@@ -225,7 +225,7 @@ def test_fastroute_runner_clears_stale_outputs_and_kills_stalled_stdout(tmp_path
 
     # Spawn a Python child that sleeps without closing stdout (never emits EOF)
     with patch(
-        "prompt2gerber.engines.freerouting.router.ensure_fastroute_binary",
+        "prompt2gerber.engines.routing.router.ensure_fastroute_binary",
         return_value=Path(sys.executable),
     ):
         runner = FastRouteRunner(dsn, ses, timeout_sec=1)

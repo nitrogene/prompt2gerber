@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import typer
 
-from prompt2gerber.engines.freerouting.fastroute_manager import get_default_runtime_dir
+from prompt2gerber.engines.routing.fastroute_manager import get_default_runtime_dir
 
 cache_app = typer.Typer(help="Manage prompt2gerber local runtime cache.", no_args_is_help=True)
 

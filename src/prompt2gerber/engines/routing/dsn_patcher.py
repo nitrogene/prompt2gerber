@@ -13,7 +13,7 @@ from typing import Any
 from prompt2gerber.fabricators import get_fabricator_profile
 from prompt2gerber.schemas import BoardConstraints
 
-logger = logging.getLogger("prompt2gerber.freerouting.dsn_patcher")
+logger = logging.getLogger("prompt2gerber.routing.dsn_patcher")
 
 
 # Tiny guard margin (2 um) so FastRoute/SES integer-grid rounding does not land

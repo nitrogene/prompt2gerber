@@ -17,11 +17,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from prompt2gerber.engines.freerouting.fastroute_manager import ensure_fastroute_binary
+from prompt2gerber.engines.routing.fastroute_manager import ensure_fastroute_binary
 from prompt2gerber.fabricators import get_fabricator_profile
 from prompt2gerber.schemas.constraints import BoardConstraints
 
-logger = logging.getLogger("prompt2gerber.freerouting.router")
+logger = logging.getLogger("prompt2gerber.routing.router")
 
 _RE_FR_PASS = re.compile(
     r"Auto-routing pass #(\d+)\s+was completed.*?score\s+([0-9.]+)\s*\((\d+)\s+unrouted\s+and\s+(\d+)\s+violations",
@@ -194,7 +194,7 @@ def parse_fastroute_diagnosis(metrics: dict[str, Any]) -> DiagnoseSummary:
 
 
 class FastRouteRunner:
-    """Execute FastRoute (Rust port of FreeRouting) and parse its JSON report."""
+    """Execute FastRoute CLI router and parse its JSON report."""
 
     def __init__(
         self,

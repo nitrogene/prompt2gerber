@@ -142,7 +142,7 @@ def test_place_board_avoids_keepouts_and_mounting_holes() -> None:
 
 
 def test_run_pipeline2_orchestration_mocked(tmp_path: Path) -> None:
-    """`run_pipeline2` wires KiCad adapter, placer, and FreeRouting in sequence."""
+    """`run_pipeline2` wires KiCad adapter, placer, and FastRoute in sequence."""
     ws, _ = scaffold_project(tmp_path / "DemoPCB", agent="antigravity")
     pcb_file = ws / "DemoPCB.kicad_pcb"
     dsn_file = ws / "routing" / "DemoPCB.dsn"
@@ -394,8 +394,8 @@ def test_place_board_allows_top_and_bottom_smd_overlap() -> None:
     assert "side" not in res.placements["U1"]
 
 
-def test_run_pipeline2_skips_freerouting_on_placement_overlap(tmp_path: Path) -> None:
-    """`run_pipeline2` never launches FreeRouting when placement still has overlaps."""
+def test_run_pipeline2_skips_fastroute_on_placement_overlap(tmp_path: Path) -> None:
+    """`run_pipeline2` never launches FastRoute when placement still has overlaps."""
     ws, _ = scaffold_project(tmp_path / "OverlapPCB", agent="antigravity")
     pcb_file = ws / "OverlapPCB.kicad_pcb"
     fake_snapshot = BoardGeometrySnapshot(
@@ -1506,8 +1506,8 @@ def test_pcbnew_build_and_plane_scripts_enforce_pads_and_plane_order() -> None:
 
 def test_rip_nets_from_ses_and_parse_drc_reroute_nets(tmp_path: Path) -> None:
     """`rip_nets_from_ses` strips only violating nets and `parse_drc_reroute_nets` skips pad-edge violations."""
-    from prompt2gerber.engines.freerouting.dsn_metrics import rip_nets_from_ses
-    from prompt2gerber.engines.freerouting.router import FastRouteRunner
+    from prompt2gerber.engines.routing.dsn_metrics import rip_nets_from_ses
+    from prompt2gerber.engines.routing.router import FastRouteRunner
     from prompt2gerber.kicad.pcb_adapter import parse_drc_reroute_nets
 
     ses_in = tmp_path / "in.ses"

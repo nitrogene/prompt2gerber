@@ -96,6 +96,29 @@ class BoardHints(BaseModel):
     )
 
 
+class BlockAnchorSpec(BaseModel):
+    """Optional fixed board pose for a reference block instance."""
+
+    x_mm: float
+    y_mm: float
+    rot_deg: float = 0.0
+
+
+class BlockInstanceSpec(BaseModel):
+    """Declarative instantiation of a pre-placed/pre-routed reference block."""
+
+    model_config = ConfigDict(extra="allow")
+
+    id: str = Field(..., min_length=1, description="Unique instance identifier / designator prefix.")
+    block: str = Field(..., min_length=1, description="Block identifier (e.g. 'power/tps54331_buck').")
+    params: dict[str, Any] = Field(default_factory=dict)
+    ports: dict[str, str] = Field(default_factory=dict)
+    side: Literal["top", "bottom"] = "top"
+    anchor: BlockAnchorSpec | None = None
+    variant: str | None = None
+    component_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
 class Netlist(BaseModel):
     """Root `netlist.json` contract produced by the LLM and consumed by Pipeline 1."""
 
@@ -107,12 +130,25 @@ class Netlist(BaseModel):
     description: str | None = None
     power_rails: dict[str, PowerRail] = Field(default_factory=dict)
     functional_blocks: dict[str, FunctionalBlock] = Field(default_factory=dict)
-    components: dict[str, ComponentSpec] = Field(min_length=1)
-    nets: list[NetSpec] = Field(min_length=1)
+    blocks: list[BlockInstanceSpec] = Field(default_factory=list)
+    components: dict[str, ComponentSpec] = Field(default_factory=dict)
+    nets: list[NetSpec] = Field(default_factory=list)
     board_hints: BoardHints | None = None
 
     @model_validator(mode="after")
     def _validate_references(self) -> Netlist:
+        if not self.blocks:
+            if not self.components:
+                raise ValueError("Netlist must define at least one component or reference block.")
+            if not self.nets:
+                raise ValueError("Netlist must define at least one net or reference block.")
+
+        seen_block_ids: set[str] = set()
+        for blk in self.blocks:
+            if blk.id in seen_block_ids:
+                raise ValueError(f"Duplicate reference block instance id '{blk.id}'.")
+            seen_block_ids.add(blk.id)
+
         known_refs = set(self.components.keys())
 
         for net in self.nets:

@@ -8,7 +8,7 @@ import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from prompt2gerber.engines.freerouting.fastroute_manager import (
+from prompt2gerber.engines.routing.fastroute_manager import (
     FASTROUTE_VERSION,
     ensure_fastroute_binary,
     get_default_runtime_dir,
