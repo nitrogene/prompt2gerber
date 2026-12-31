@@ -16,6 +16,12 @@ from prompt2gerber.schemas import BoardConstraints
 logger = logging.getLogger("prompt2gerber.freerouting.dsn_patcher")
 
 
+# Tiny guard margin (2 um) so FastRoute/SES integer-grid rounding does not land
+# 1 um below KiCad's DRC clearance threshold (LogicAnalyzer16: 0.1190 vs 0.1200 mm)
+# without inflating unfixable violations on dense 0.09-0.10 mm HDI pitches.
+_DSN_CLEARANCE_ROUNDING_GUARD_MM = 0.002
+
+
 def parse_resolution(dsn_content: str) -> tuple[str, float]:
     """Extract `(unit, resolution)` from a Specctra DSN header."""
     match = re.search(r"\(resolution\s+([a-zA-Z_]+)\s+([0-9.]+)\)", dsn_content)
@@ -234,7 +240,7 @@ class DsnPatcher:
             if not net_tokens:
                 rule = self.resolve_net_rule("default")
                 w_units = mm_to_dsn_units(max(self.min_track_width_mm, rule["track_width_mm"]), unit)
-                cl_units = mm_to_dsn_units(rule["clearance_mm"], unit)
+                cl_units = mm_to_dsn_units(rule["clearance_mm"] + _DSN_CLEARANCE_ROUNDING_GUARD_MM, unit)
                 via_name, allowed = _resolve_circuit_extras(rule)
                 circuit_str = _build_circuit_block(extra_sub, via_name, allowed)
                 sub_part = f"      {circuit_str}\n" if circuit_str else ""
@@ -257,7 +263,7 @@ class DsnPatcher:
             for cls_key, (rule, cls_nets) in grouped.items():
                 out_name = orig_cls_name if len(grouped) == 1 else f"{orig_cls_name}_{cls_key}"
                 w_units = mm_to_dsn_units(max(self.min_track_width_mm, rule["track_width_mm"]), unit)
-                cl_units = mm_to_dsn_units(rule["clearance_mm"], unit)
+                cl_units = mm_to_dsn_units(rule["clearance_mm"] + _DSN_CLEARANCE_ROUNDING_GUARD_MM, unit)
                 nets_joined = " ".join(cls_nets)
                 via_name, allowed = _resolve_circuit_extras(rule)
                 circuit_str = _build_circuit_block(extra_sub, via_name, allowed)

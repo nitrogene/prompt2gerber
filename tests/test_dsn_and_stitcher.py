@@ -48,7 +48,8 @@ def test_dsn_patcher_applies_net_classes() -> None:
     )
 
     patched = DsnPatcher(constraints).patch(sample_dsn)
-    assert "(rule (width 20.00) (clearance 10.00))" in patched
+    # Includes +0.002mm rounding guard (0.256mm = 10.08 mil)
+    assert "(rule (width 20.00) (clearance 10.08))" in patched
 
 
 def test_analyze_ses_file_computes_length_and_vias(tmp_path: Path) -> None:
@@ -144,12 +145,13 @@ def test_dsn_patcher_splits_multiline_classes_and_width_alias() -> None:
     )
 
     patched = DsnPatcher(constraints).patch(sample_dsn)
+    # Clearances include +0.002mm rounding guard against FastRoute/SES integer-grid rounding.
     assert "(class kicad_default_Power_12V VIN_12V" in patched
-    assert "(rule (width 500.00) (clearance 250.00))" in patched
+    assert "(rule (width 500.00) (clearance 252.00))" in patched
     assert "(class kicad_default_GND GND" in patched
-    assert "(rule (width 300.00) (clearance 200.00))" in patched
+    assert "(rule (width 300.00) (clearance 202.00))" in patched
     assert "(class kicad_default_default SIG_A" in patched
-    assert "(rule (width 250.00) (clearance 200.00))" in patched
+    assert "(rule (width 250.00) (clearance 202.00))" in patched
     assert "(use_via Via[0-1]_600:300_um)" in patched
 
 
@@ -342,8 +344,8 @@ def test_dsn_patcher_preserves_fine_track_width_for_fabricator() -> None:
     )
 
     patched = DsnPatcher(constraints).patch(sample_dsn)
-    # 0.15mm = 150um, 0.127mm = 127um (in resolution um 10 -> 150.00, 127.00)
-    assert "(rule (width 150.00) (clearance 127.00))" in patched
+    # 0.15mm = 150um, 0.127mm + 0.002mm rounding guard = 129um
+    assert "(rule (width 150.00) (clearance 129.00))" in patched
 
 
 def test_compute_stitching_vias_places_return_gnd_via_near_high_speed_via() -> None:

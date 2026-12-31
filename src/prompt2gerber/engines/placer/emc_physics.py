@@ -331,12 +331,15 @@ def compute_post_routing_emc_metrics(
         if not has_gnd or len(rail_nets) != 1:
             continue
         rail = rail_nets[0]
-        explicit_near = [
-            ic
-            for ic in (component_near or {}).get(ref, [])
-            if ic != ref and ic in snapshot.components and ic in ic_refs
+        raw_near = [
+            t
+            for t in (component_near or {}).get(ref, [])
+            if t != ref and t in snapshot.components
         ]
-        target_ics = explicit_near or [
+        explicit_ic_near = [t for t in raw_near if t in ic_refs]
+        # Honor explicit `near` targets (including inductors like `L1` on buck output caps)
+        # before falling back to unrelated ICs sharing the same rail (KB: `power-001`).
+        target_ics = explicit_ic_near or raw_near or [
             ic for ic in ic_refs if ic != ref and rail in comp_nets.get(ic, set())
         ]
         if not target_ics:

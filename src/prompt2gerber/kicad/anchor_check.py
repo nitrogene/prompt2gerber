@@ -475,8 +475,9 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
         # Check #1: anchor copper pads vs Edge.Cuts (`dfm-001`)
         is_bottom = anchor.side == "bottom"
         for pad_num, pad_type, rel_x, rel_y, raw_w, raw_h, pad_rot in pads:
-            if pad_type == "np_thru_hole":
+            if pad_type in ("np_thru_hole", "connect"):
                 continue
+            is_mechanical_tab = pad_num.strip().upper() in {"MP", "MH"}
             px, py, pw, ph = _transform_pad(
                 rel_x,
                 rel_y,
@@ -501,6 +502,10 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
                     h_mm - (py + ph / 2.0),
                 )
 
+            # Allow strictly internal mechanical mounting tabs (`MP`/`MH`) closer to the edge
+            # as long as they remain inside the board outline (`edge_dist >= 0.0`).
+            if is_mechanical_tab and edge_dist >= 0.0:
+                continue
             if edge_dist < min_pad_edge:
                 inset_needed = min_pad_edge - edge_dist
                 issues.append(

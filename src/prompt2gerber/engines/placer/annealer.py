@@ -33,6 +33,10 @@ from prompt2gerber.engines.placer.geometry import (
     min_distance_to_polygon_edges,
     point_in_polygon,
 )
+from prompt2gerber.engines.placer.macro_clusters import (
+    build_decoupling_clusters,
+    compute_cluster_poses,
+)
 from prompt2gerber.engines.placer.post_passes import (
     _snap_decoupling_caps as _snap_decoupling_caps_impl,
 )
@@ -1293,6 +1297,16 @@ def place_board(
 
     t_start = 20.0
     t_end = 0.05
+    movable_set = set(movable)
+    macro_clusters = build_decoupling_clusters(emc_targets, movable_set, state)
+    # Unlock clusters in the final 22% of annealing for local micro-adjustment (KB: `power-001`).
+    cluster_unlock_frac = 0.78
+    passive_swap_eligible = {
+        r
+        for r in movable
+        if r.startswith(("R", "C", "FB", "RN")) and not _is_through_hole(snapshot.components[r])
+    }
+
     for step in range(effective_iterations):
         frac = step / max(1, effective_iterations - 1)
         temp = t_start * ((t_end / t_start) ** frac)
@@ -1313,9 +1327,11 @@ def place_board(
 
         move_roll = rng.random()
         new_layer = old_layer
+        is_layer_flip = False
         if ref in bottom_eligible and move_roll < 0.12:
             new_x, new_y, new_rot = old_x, old_y, old_rot
             new_layer = 2 if old_layer == 1 else 1
+            is_layer_flip = True
         elif move_roll < 0.25:
             new_rot = rng.choice([0.0, 90.0, 180.0, 270.0])
             new_x, new_y = old_x, old_y
@@ -1372,6 +1388,38 @@ def place_board(
             new_rot = old_rot
 
         cand_x, cand_y = round(new_x, 2), round(new_y, 2)
+        cluster_members = (
+            macro_clusters.get(ref)
+            if (not is_layer_flip and frac < cluster_unlock_frac)
+            else None
+        )
+        if cluster_members:
+            poses = compute_cluster_poses(
+                ref,
+                cluster_members,
+                (cand_x, cand_y, new_rot),
+                state,
+                (clearance, max(clearance, w_mm - clearance), clearance, max(clearance, h_mm - clearance)),
+            )
+            saved_poses = [(m_ref, state[m_ref], layers_state[m_ref]) for m_ref, _, _, _ in poses]
+            new_cost = cur_cost
+            for m_ref, mx, my, mrot in poses:
+                m_layer = new_layer if m_ref == ref else layers_state[m_ref]
+                new_cost, m_tok = inc.evaluate_move(m_ref, mx, my, mrot, m_layer)
+                inc.commit_move(m_tok)
+            delta = new_cost - cur_cost
+            if delta <= 0.0 or rng.random() < math.exp(-delta / max(1e-6, temp)):
+                cur_cost = new_cost
+                if cur_cost < best_cost:
+                    best_cost = cur_cost
+                    best_state = dict(state)
+                    best_layers = dict(layers_state)
+            else:
+                for m_ref, (sx, sy, srot), sl in reversed(saved_poses):
+                    _, rb_tok = inc.evaluate_move(m_ref, sx, sy, srot, sl)
+                    inc.commit_move(rb_tok)
+            continue
+
         new_cost, token = inc.evaluate_move(ref, cand_x, cand_y, new_rot, new_layer)
         delta = new_cost - cur_cost
 
@@ -1388,7 +1436,7 @@ def place_board(
     _snap_decoupling_caps_impl(
         best_state,
         best_layers,
-        movable_set=set(movable),
+        movable_set=movable_set,
         snapshot=snapshot,
         constraints=constraints,
         manifest=manifest,
@@ -1396,6 +1444,8 @@ def place_board(
         extents_cache=extents_cache,
         emc_targets=emc_targets,
         evaluator_cls=_IncrementalEvaluator,
+        bottom_eligible=bottom_eligible,
+        passive_swap_eligible=passive_swap_eligible,
     )
 
     final_cost, final_hpwl, overlaps, oob = _evaluate(

@@ -24,6 +24,9 @@ from prompt2gerber.schemas.component_db import (
 logger = logging.getLogger("prompt2gerber.kicad.sch_compiler")
 
 
+_NON_ELECTRICAL_ERC_WARNING_TYPES = frozenset({"lib_symbol_mismatch"})
+
+
 @dataclass(frozen=True)
 class ErcReport:
     """Structured summary of `kicad-cli sch erc --format json`."""
@@ -33,6 +36,8 @@ class ErcReport:
     warnings_count: int
     violations: list[dict[str, Any]] = field(default_factory=list)
     raw_report_path: Path | None = None
+    info_warnings_count: int = 0
+    warning_counts_by_type: dict[str, int] = field(default_factory=dict)
 
 
 def _configure_skidl_env(symbols_dir: Path, footprints_dir: Path) -> None:
@@ -75,15 +80,22 @@ def run_sch_erc(sch_path: Path, report_path: Path) -> ErcReport:
     violations: list[dict[str, Any]] = []
     errors_count = 0
     warnings_count = 0
+    info_warnings_count = 0
+    warning_counts_by_type: dict[str, int] = {}
 
     for sheet in data.get("sheets", []):
         for v in sheet.get("violations", []):
             violations.append(v)
             sev = str(v.get("severity", "")).lower()
+            vtype = str(v.get("type", "")).lower()
             if sev == "error":
                 errors_count += 1
             elif sev == "warning":
                 warnings_count += 1
+                if vtype:
+                    warning_counts_by_type[vtype] = warning_counts_by_type.get(vtype, 0) + 1
+                if vtype in _NON_ELECTRICAL_ERC_WARNING_TYPES:
+                    info_warnings_count += 1
 
     return ErcReport(
         ok=(errors_count == 0),
@@ -91,6 +103,8 @@ def run_sch_erc(sch_path: Path, report_path: Path) -> ErcReport:
         warnings_count=warnings_count,
         violations=violations,
         raw_report_path=out_file,
+        info_warnings_count=info_warnings_count,
+        warning_counts_by_type=warning_counts_by_type,
     )
 
 

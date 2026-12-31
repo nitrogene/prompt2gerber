@@ -13,12 +13,16 @@ def extract_component_near_map(netlist: Netlist) -> dict[str, list[str]]:
     """Extract normalized `ref -> [target_ref, ...]` placement `near` hints from `netlist`."""
     near_map: dict[str, list[str]] = {}
     for ref, comp in netlist.components.items():
-        extra = comp.model_extra or {}
-        raw_near = (
-            extra.get("constraints", {}).get("near")
-            if isinstance(extra.get("constraints"), dict)
-            else extra.get("near")
-        )
+        comp_constraints = getattr(comp, "constraints", None)
+        if isinstance(comp_constraints, dict) and "near" in comp_constraints:
+            raw_near = comp_constraints.get("near")
+        else:
+            extra = comp.model_extra or {}
+            raw_near = (
+                extra.get("constraints", {}).get("near")
+                if isinstance(extra.get("constraints"), dict)
+                else extra.get("near")
+            )
         if isinstance(raw_near, str) and raw_near.strip():
             near_map[ref] = [raw_near.strip()]
         elif isinstance(raw_near, list):

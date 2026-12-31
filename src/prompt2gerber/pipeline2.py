@@ -163,12 +163,16 @@ def run_pipeline2(
     for ref, comp in netlist.components.items():
         if ref in constraints.side_overrides:
             continue
-        extra = comp.model_extra or {}
+        comp_constraints = getattr(comp, "constraints", None)
         raw_side = None
-        if isinstance(extra.get("constraints"), dict):
-            raw_side = extra["constraints"].get("side")
+        if isinstance(comp_constraints, dict) and "side" in comp_constraints:
+            raw_side = comp_constraints.get("side")
         if raw_side is None:
-            raw_side = extra.get("side") or extra.get("layer")
+            extra = comp.model_extra or {}
+            if isinstance(extra.get("constraints"), dict):
+                raw_side = extra["constraints"].get("side")
+            if raw_side is None:
+                raw_side = extra.get("side") or extra.get("layer")
         if isinstance(raw_side, str):
             low = raw_side.strip().lower()
             if low in ("b.cu", "back", "bottom"):
