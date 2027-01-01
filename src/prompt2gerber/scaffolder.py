@@ -237,6 +237,7 @@ def _write_agent_tooling(project_root: Path, project_name: str, adapter: AgentAd
             project_root / adapter.mcp_config_path,
             root_key=adapter.mcp_config_key,
             command="prompt2gerber",
+            workspace_root=project_root,
         )
 
     return agent_file
@@ -358,6 +359,7 @@ def write_mcp_server_entry(
     config_path: Path,
     root_key: str = "mcpServers",
     command: str | None = None,
+    workspace_root: Path | None = None,
 ) -> Path:
     """Register or update the `prompt2gerber` stdio entry in an MCP JSON config file."""
     resolved_cmd = command or shutil.which("prompt2gerber") or "prompt2gerber"
@@ -370,7 +372,10 @@ def write_mcp_server_entry(
     if not isinstance(servers, dict):
         servers = {}
         data[root_key] = servers
-    servers["prompt2gerber"] = {"command": resolved_cmd, "args": ["mcp"]}
+    entry: dict[str, object] = {"command": resolved_cmd, "args": ["mcp"]}
+    if workspace_root is not None:
+        entry["env"] = {"PROMPT2GERBER_MCP_ROOT": str(Path(workspace_root).resolve())}
+    servers["prompt2gerber"] = entry
     config_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return config_path

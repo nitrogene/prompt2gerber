@@ -1106,19 +1106,26 @@ def fetch_datasheet_secure(
         else hashlib.sha256(safe_url.encode("utf-8")).hexdigest()[:16]
     )
     pdf_path = dest_dir / f"{stem}.pdf"
+    url_meta_path = dest_dir / f"{stem}.url"
 
     if pdf_path.is_file() and pdf_path.stat().st_size > 0:
-        existing_bytes = pdf_path.read_bytes()
-        if existing_bytes.startswith(b"%PDF-"):
-            return DatasheetFetchResult(
-                mpn=resolved_mpn,
-                url=safe_url,
-                local_path=str(pdf_path),
-                size_bytes=len(existing_bytes),
-                cached=True,
-                valid_pdf=True,
-                page_count=_estimate_pdf_pages(existing_bytes),
-            )
+        cached_url = (
+            url_meta_path.read_text(encoding="utf-8").strip()
+            if url_meta_path.is_file()
+            else None
+        )
+        if cached_url is None or cached_url == safe_url:
+            existing_bytes = pdf_path.read_bytes()
+            if existing_bytes.startswith(b"%PDF-"):
+                return DatasheetFetchResult(
+                    mpn=resolved_mpn,
+                    url=safe_url,
+                    local_path=str(pdf_path),
+                    size_bytes=len(existing_bytes),
+                    cached=True,
+                    valid_pdf=True,
+                    page_count=_estimate_pdf_pages(existing_bytes),
+                )
 
     with _open_pinned_datasheet_response(
         safe_url,
@@ -1135,6 +1142,7 @@ def fetch_datasheet_secure(
     if pdf_path.exists():
         pdf_path.unlink()
     tmp_path.rename(pdf_path)
+    url_meta_path.write_text(safe_url + "\n", encoding="utf-8")
 
     return DatasheetFetchResult(
         mpn=resolved_mpn,

@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **KiCad 10 Reference Circuit Blocks (`data/blocks/`, `schemas/block_db.py`, `engines/blocks.py`, `cli/blocks.py`, `mcp_server.py`):** Added declarative `netlist.json -> blocks` expansion with parametric sizing (`power/tps54331_buck`), multi-layer stackup role remapping (`stackup-003`), bottom-side flip support, rigid proxy placement, locked pre-routed copper/zone/keepout injection before DSN export, and CLI/MCP discovery (`blocks list/search/show`, `blocks_search`/`blocks_show`).
+- **Provider-Agnostic Component Lookup & Secure Datasheet Fetch (`component_lookup.py`, `cli/components.py`, `mcp_server.py`, `component_db.py`):** Added keyless `component_lookup` (local DB + `jlcsearch` metadata with 24 h TTL cache, `package -> KiCad` footprint resolution, soft fabricator ranking hint), `component_fetch_datasheet`, and workspace-local `libs/components/*.json` overrides.
+- **Hybrid Macro-Component Clustering & 2-Pass Decoupling Snap (`macro_clusters.py`, `annealer.py`, `post_passes.py`):** Added rigid `(IC, decoupling caps)` cluster moves during main annealing (`frac < 0.78`) with local relaxation, plus 2-pass `_snap_decoupling_caps()` and passive-slot swap fallback (`power-001`, `if-002`).
+- **Targeted Congestion Rip-Up & Reroute (`pipeline2.py`, `pipeline2_helpers.py`):** Added `select_congestion_rip_nets()` and an in-loop targeted FastRoute rip-up pass for near-complete (`1–3` unrouted, `0` violations) boards before retrying full placement.
+- **Pre-Flight Footprint & Pin Validation (`anchor_check.py`, `llm/client.py`):** Added Check #7 (`rules-001`) verifying footprint resolution and net connection pad numbers in `pcb check`, plus optional `selected_mpns` pinout injection in `build_netlist_context()`.
+- **Verification-Status Reporting & `--strict-reviewed` (`pipeline1.py`, `orchestrator.py`, `cli/`):** Added `collect_unreviewed_items()` to list `reviewed_by_human=false` components and reference blocks in `build_report.md` / `build_report.json`, plus an opt-in `--strict-reviewed` flag on `sch build` and `build`.
+
+### Changed
+- **Routing Module Structure (`engines/routing/`):** Renamed `engines/freerouting/` to `engines/routing/` and split `annealer.py` / `pipeline2.py` helpers into `engines/placer/constraints_check.py` and `pipeline2_helpers.py`.
+- **License & CI Hardening (`LICENSE`, `LICENSE-HARDWARE.md`, `.github/workflows/`, `pyproject.toml`):** Standardized `LICENSE` to Apache-2.0 with hardware licensing in `LICENSE-HARDWARE.md`, pinned all GitHub Actions to commit SHAs, added `mypy` + wheel bundled-data checks to `release.yml`, and capped `requires-python = ">=3.13,<3.14"`.
+- **Benchmark Documentation (`docs/prompt-examples.md`):** Synced 19-board benchmark metrics and 3D renders (`19/19` 0 DRC violations, `17/19` Verified, total unconnected reduced from `107` to `2`).
+
+### Fixed
+- **HDI BGA Pre-Fanout Geometry (`fanout.py`):** Used fabricator `min_annular_ring_mm` instead of hardcoded `+0.2 mm` for via diameter (`0.25 mm` vs `0.35 mm` on `jlcpcb-hdi`), exact circle-to-point pad clearance, 4-ball diagonal quadrant-center dog-bone probes, and fab-minimum neck-down stub width (`0.09 mm`) on fine-pitch BGAs (`bga-002`, `bga-003`, `rules-004`).
+- **Pre-Flight `dfm-001` Threshold & Polygon Clearance (`anchor_check.py`):** Enforced declared `board.edge_clearance_mm` (floored at `0.05 mm`) for regular anchors while keeping relaxed clearance for `edge_flush` anchors and strictly internal `MP`/`MH` tabs, and replaced the `max(pw, ph)/2` polygon approximation with exact rotated-pad-to-polygon clearance.
+- **Declared `constraints.near` / `constraints.side` Extraction (`pipeline2_helpers.py`, `pipeline2.py`, `emc_physics.py`):** Fixed silent drop when reading `comp.model_extra` instead of `comp.constraints` (recovering 665 `near` hints across benchmark boards) and honored explicit non-IC `near` targets.
+- **DSN Clearance Guard & ERC Notice Separation (`dsn_patcher.py`, `sch_compiler.py`):** Added a `+0.002 mm` (2 µm) clearance rounding guard in `DsnPatcher` and separated benign KiCad 10 `lib_symbol_mismatch` notices in `ErcReport`.
+- **LLM Repair Loop Pinouts & Resilience (`llm/repair.py`, `llm/client.py`):** Auto-detected catalog MPNs from the user prompt and prior attempt payloads to inject exact pinout tables via `build_netlist_context(selected_mpns=...)`, added pre-ERC component DB pin validation (`_validate_db_pins`), bounded HTTP retries, separate `OSError`/`TimeoutError` LLM request handling, atomic `netlist.json` writes after ERC passes, structured ERC feedback + `failure_summary`, and `logger.info` on `_sync_board_hints_to_constraints()`.
+- **Datasheet Cache URL Invalidation (`component_lookup.py`):** Stored a `.url` sidecar alongside cached MPN PDFs in `fetch_datasheet_secure()` so requesting a different URL for the same MPN re-downloads instead of returning stale cached bytes.
+
+### Security
+- **SSRF IP Pinning, Redirect Validation & Bounded API Reads (`component_lookup.py`):** Eliminated DNS-rebinding TOCTOU in `fetch_datasheet_secure()` via `_PinnedHTTPSConnection` (direct dial to validated IP with original `Host`/SNI), re-validated every HTTP redirect hop, and capped `jlcsearch` API response reads (`DEFAULT_API_MAX_BYTES = 10 MiB`).
+- **MCP Confinement Ergonomics (`mcp_server.py`, `scaffolder.py`):** Emitted an explicit `stderr` notice on `prompt2gerber mcp` startup when `PROMPT2GERBER_MCP_ROOT` is unset, and automatically pinned `env.PROMPT2GERBER_MCP_ROOT` to the workspace root in project-local MCP configs generated by `--init`.
+- **FastRoute Runtime Precedence & Threat Model (`fastroute_manager.py`, `SECURITY.md`):** Preferred the SHA-256-verified cached `fastroute` binary over `PATH` (logging a warning on unverified `PATH` fallback) and documented the external component metadata / datasheet prompt-injection boundary in `SECURITY.md`.
+
 ## [0.2.5] - 2026-12-29
 
 ### Added

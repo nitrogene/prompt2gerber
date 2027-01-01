@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import math
 import re
 import urllib.error
@@ -330,4 +331,104 @@ def test_mcp_workspace_root_confinement(tmp_path: Path, monkeypatch: pytest.Monk
     assert resp["result"]["isError"] is True
     assert MCP_ROOT_ENV_VAR in resp["result"]["content"][0]["text"]
     assert not (outside / "build_history.jsonl").exists()
+
+
+def test_mcp_startup_notice_and_local_config_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`serve_mcp_stdio` warns on stderr when `PROMPT2GERBER_MCP_ROOT` is unset; `--init` pins it."""
+    from prompt2gerber.mcp_server import MCP_ROOT_ENV_VAR, serve_mcp_stdio
+    from prompt2gerber.scaffolder import scaffold_project
+
+    monkeypatch.delenv(MCP_ROOT_ENV_VAR, raising=False)
+    err_buf = io.StringIO()
+    out_buf = io.StringIO()
+    serve_mcp_stdio(stdin=io.StringIO(""), stdout=out_buf, stderr=err_buf)
+    assert MCP_ROOT_ENV_VAR in err_buf.getvalue()
+    assert out_buf.getvalue() == ""
+
+    ws, _ = scaffold_project(tmp_path / "ClaudeBoard", agent="claude")
+    mcp_cfg = json.loads((ws / ".mcp.json").read_text(encoding="utf-8"))
+    assert mcp_cfg["mcpServers"]["prompt2gerber"]["env"][MCP_ROOT_ENV_VAR] == str(ws.resolve())
+
+
+def test_strict_reviewed_and_build_report_unreviewed_listing(tmp_path: Path) -> None:
+    """`--strict-reviewed` blocks unreviewed components and `write_build_reports` lists them."""
+    from prompt2gerber.engines.placer import PlacementResult
+    from prompt2gerber.kicad.pcb_adapter import DrcReport
+    from prompt2gerber.orchestrator import write_build_reports
+    from prompt2gerber.pipeline1 import collect_unreviewed_items, run_pipeline1
+    from prompt2gerber.scaffolder import scaffold_project
+    from prompt2gerber.schemas import Netlist
+
+    ws, _ = scaffold_project(tmp_path / "UnrevBoard", agent="antigravity")
+    local_comp_dir = ws / "libs" / "components"
+    local_comp_dir.mkdir(parents=True, exist_ok=True)
+    (local_comp_dir / "draft_ic.json").write_text(
+        json.dumps(
+            {
+                "mpn": "DRAFT-IC-99",
+                "manufacturer": "Acme",
+                "family": "power",
+                "role": "regulator",
+                "package": "SOIC-8",
+                "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+                "symbol": "Custom:DRAFT99",
+                "datasheet_url": "https://example.com/draft99.pdf",
+                "reviewed_by_human": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    netlist_dict = {
+        "project": "UnrevBoard",
+        "components": {
+            "U1": {
+                "mpn": "DRAFT-IC-99",
+                "symbol": "Custom:DRAFT99",
+                "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+                "role": "regulator",
+                "block": "power",
+            }
+        },
+        "nets": [{"name": "GND", "connections": [{"ref": "U1", "pin": "1"}]}],
+    }
+    (ws / "netlist.json").write_text(json.dumps(netlist_dict), encoding="utf-8")
+    netlist = Netlist.model_validate(netlist_dict)
+
+    unrev_comps, unrev_blocks = collect_unreviewed_items(netlist, workspace_dir=ws)
+    assert unrev_comps == ["U1 (DRAFT-IC-99)"]
+    assert unrev_blocks == []
+
+    with pytest.raises(ValueError, match="Strict review policy"):
+        run_pipeline1(ws, strict_reviewed=True)
+
+    # build_report.md and build_report.json both surface the unreviewed component
+    from prompt2gerber.pipeline2 import Pipeline2Result
+
+    fake_p2 = Pipeline2Result(
+        workspace=ws,
+        pcb_file=ws / "UnrevBoard.kicad_pcb",
+        dsn_file=ws / "routing" / "UnrevBoard.dsn",
+        ses_file=ws / "routing" / "UnrevBoard.ses",
+        placement=PlacementResult(
+            placements={}, hpwl_mm=10.0, overlaps=0, out_of_bounds=0
+        ),
+        routing_metrics={"summary": "100% routed"},
+        ses_metrology=None,
+        stitching_vias_added=0,
+        drc=DrcReport(
+            ok=True, violations_count=0, unconnected_count=0, raw_report_path=ws / "fab/reports/drc.json"
+        ),
+        gerber_files=[],
+        drill_files=[],
+        svg_preview=None,
+    )
+    report_json, report_md = write_build_reports(ws, netlist, None, fake_p2)
+    rep_data = json.loads(report_json.read_text(encoding="utf-8"))
+    assert rep_data["unreviewed_components"] == ["U1 (DRAFT-IC-99)"]
+    md_text = report_md.read_text(encoding="utf-8")
+    assert "## Verification Status (Unreviewed Assets)" in md_text
+    assert "`U1 (DRAFT-IC-99)`" in md_text
+
 

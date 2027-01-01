@@ -636,10 +636,19 @@ def handle_mcp_request(request: dict[str, Any]) -> dict[str, Any] | None:
 def serve_mcp_stdio(
     stdin: TextIO | None = None,
     stdout: TextIO | None = None,
+    stderr: TextIO | None = None,
 ) -> None:
     """Run the newline-delimited JSON-RPC 2.0 MCP server over stdio."""
     in_stream = stdin if stdin is not None else sys.stdin
     out_stream = stdout if stdout is not None else sys.stdout
+    err_stream = stderr if stderr is not None else sys.stderr
+    if not os.environ.get(MCP_ROOT_ENV_VAR, "").strip():
+        err_stream.write(
+            f"[prompt2gerber mcp] Notice: {MCP_ROOT_ENV_VAR} is not set; workspace path "
+            f"confinement is disabled. Set {MCP_ROOT_ENV_VAR}=<allowed_dir> to restrict "
+            "MCP workspace access.\n"
+        )
+        err_stream.flush()
     for raw_line in in_stream:
         line = raw_line.strip()
         if not line:

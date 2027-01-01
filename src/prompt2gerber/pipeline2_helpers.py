@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from prompt2gerber.engines.placer.geometry import BoardGeometrySnapshot
@@ -48,6 +49,88 @@ def backoff_margins_on_overlap(
         )
     ]
     return new_margin, messages
+
+
+def select_congestion_rip_nets(
+    routing_metrics: dict[str, Any],
+    snapshot: BoardGeometrySnapshot,
+    constraints: BoardConstraints,
+    *,
+    max_neighbor_nets: int = 8,
+    neighbor_radius_mm: float = 4.0,
+) -> set[str]:
+    """Select unrouted congested nets plus their nearest local neighbor nets for targeted rip-up."""
+    diag = parse_fastroute_diagnosis(routing_metrics)
+    plane_upper = {n.upper() for n in constraints.plane_nets}
+    unrouted_nets = {
+        n for n in diag.congested_nets if n and n.upper() not in plane_upper
+    }
+    if not unrouted_nets:
+        return set()
+
+    # Locate physical endpoint coordinates of the congested unrouted connection(s)
+    endpoints: list[tuple[str, float, float]] = []
+    target_comps: set[str] = set()
+    for item in routing_metrics.get("unrouted_details") or []:
+        if not isinstance(item, dict):
+            continue
+        net_name = str(item.get("net", "")).strip()
+        if net_name not in unrouted_nets:
+            continue
+        for side_key in ("from", "to"):
+            side = item.get(side_key)
+            if not isinstance(side, dict) or side.get("kind") != "pin":
+                continue
+            comp_ref = str(side.get("component", "")).strip()
+            pin_num = str(side.get("pin", "")).strip()
+            comp = snapshot.components.get(comp_ref)
+            if comp is None:
+                continue
+            target_comps.add(comp_ref)
+            for pad in comp.pads:
+                if str(pad.number) == pin_num:
+                    endpoints.append((comp_ref, pad.x_mm, pad.y_mm))
+                    break
+
+    if not endpoints:
+        for net_name in unrouted_nets:
+            for comp_ref, pin_num in snapshot.nets.get(net_name, []):
+                comp = snapshot.components.get(comp_ref)
+                if comp is None:
+                    continue
+                target_comps.add(comp_ref)
+                for pad in comp.pads:
+                    if str(pad.number) == str(pin_num):
+                        endpoints.append((comp_ref, pad.x_mm, pad.y_mm))
+                        break
+
+    if not endpoints:
+        return set()
+
+    # Rank non-plane neighbor nets sharing the congested components by proximity to the blocked pins
+    neighbor_dist: dict[str, float] = {}
+    for comp_ref in target_comps:
+        comp = snapshot.components.get(comp_ref)
+        if comp is None:
+            continue
+        comp_endpoints = [(ex, ey) for c, ex, ey in endpoints if c == comp_ref]
+        if not comp_endpoints:
+            continue
+        for pad in comp.pads:
+            pnet = (pad.net or "").strip()
+            if not pnet or pnet in unrouted_nets or pnet.upper() in plane_upper:
+                continue
+            d = min(math.hypot(pad.x_mm - ex, pad.y_mm - ey) for ex, ey in comp_endpoints)
+            prev = neighbor_dist.get(pnet)
+            if prev is None or d < prev:
+                neighbor_dist[pnet] = d
+
+    ranked = sorted(neighbor_dist.items(), key=lambda kv: (kv[1], kv[0]))
+    selected = [net for net, dist in ranked if dist <= neighbor_radius_mm][:max_neighbor_nets]
+    if len(selected) < 2:
+        selected = [net for net, _ in ranked[: min(2, max_neighbor_nets)]]
+
+    return unrouted_nets | set(selected)
 
 
 def update_margins_from_diagnosis(
@@ -102,10 +185,11 @@ def update_margins_from_diagnosis(
             and not snapshot.components[ref].locked
         )
         if movable_targets:
+            bump = 0.5 if (is_complex_board and unrouted in (1, 2) and (viols or 0) == 0) else 0.3
             for ref in movable_targets:
-                extra_margins_mm[ref] = round(extra_margins_mm.get(ref, 0.0) + 0.3, 3)
+                extra_margins_mm[ref] = round(extra_margins_mm.get(ref, 0.0) + bump, 3)
             messages.append(
-                "      [Diagnose] Expanding escape margin (+0.3mm) for congested "
+                f"      [Diagnose] Expanding escape margin (+{bump:.1f}mm) for congested "
                 f"component(s): {', '.join(movable_targets)}"
             )
             if is_complex_board and unrouted in (1, 2) and (viols or 0) == 0:

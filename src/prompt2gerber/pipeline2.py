@@ -63,6 +63,7 @@ from prompt2gerber.migration_audit import audit_workspace_migration
 from prompt2gerber.pipeline2_helpers import (
     backoff_margins_on_overlap,
     extract_component_near_map,
+    select_congestion_rip_nets,
     update_margins_from_diagnosis,
 )
 from prompt2gerber.schemas import BoardConstraints, Netlist, PcbManifest
@@ -517,6 +518,70 @@ def run_pipeline2(
 
         unrouted = routing_metrics.get("unrouted_items")
         viols = routing_metrics.get("violations")
+        if (
+            unrouted is not None
+            and 1 <= unrouted <= 3
+            and (viols or 0) == 0
+            and ses_file.is_file()
+            and dsn_file.is_file()
+        ):
+            cong_rip_nets = select_congestion_rip_nets(
+                routing_metrics, placed_snapshot, constraints
+            )
+            if cong_rip_nets:
+                cong_seed_ses = ses_file.with_suffix(".cong_seed.ses")
+                cong_out_ses = ses_file.with_suffix(".cong_reroute.ses")
+                ripped_cnt = rip_nets_from_ses(ses_file, cong_seed_ses, cong_rip_nets)
+                if ripped_cnt > 0:
+                    _emit(
+                        f"      [Congestion Rip-Up] Ripped {ripped_cnt} local neighbor net(s) "
+                        f"around {unrouted} unrouted net(s); running targeted FastRoute pass..."
+                    )
+                    cong_runner = FastRouteRunner(
+                        dsn_path=dsn_file,
+                        ses_path=cong_out_ses,
+                        max_passes=max(10, effective_route_passes),
+                        min_trace_width_um=min_tw_um,
+                        copper_to_edge_clearance_um=edge_cl_um,
+                        pairs_file=pairs_file,
+                        tune_file=tune_file,
+                        no_neckdown_classes=constraints.no_neckdown_classes,
+                        diagnose=True,
+                        multi_start=1,
+                        max_time_sec=min(120, attempt_max_time or 120),
+                        max_bend_angle=max_bend_angle,
+                        fanout_enabled=fanout_enabled,
+                        optimizer_mode="parallel",
+                        layer_heights_mm=layer_heights_mm,
+                        neck_width_um=neck_width_um or min_tw_um,
+                        ignore_net_classes=ignored_classes,
+                        initial_session=cong_seed_ses,
+                        timeout_sec=240,
+                    )
+                    cong_metrics = (
+                        cong_runner.run(on_progress=on_progress)
+                        if on_progress is not None
+                        else cong_runner.run()
+                    )
+                    c_unr = cong_metrics.get("unrouted_items")
+                    c_viol = cong_metrics.get("violations")
+                    if (
+                        cong_out_ses.is_file()
+                        and c_unr is not None
+                        and (int(c_unr), int(c_viol or 0)) < (int(unrouted), int(viols or 0))
+                    ):
+                        _emit(
+                            "      [Congestion Rip-Up] Improved routing: "
+                            f"{unrouted} unrouted / {viols or 0} viol -> "
+                            f"{c_unr} unrouted / {c_viol or 0} viol."
+                        )
+                        ses_file.write_bytes(cong_out_ses.read_bytes())
+                        retry_seed_ses.write_bytes(ses_file.read_bytes())
+                        routing_metrics = cong_metrics
+                        unrouted = c_unr
+                        viols = c_viol
+                cong_seed_ses.unlink(missing_ok=True)
+                cong_out_ses.unlink(missing_ok=True)
         emc_tiebreak = 0.0
         if manifest is not None and manifest.rigid_groups:
             for grp in manifest.rigid_groups:

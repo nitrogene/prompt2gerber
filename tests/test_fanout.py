@@ -437,3 +437,151 @@ def test_compute_pre_fanout_bridges_adjacent_gnd_pads() -> None:
         and (s.x2_mm, s.y2_mm) == (10.8, 15.0)
         for s in plan.stubs
     )
+
+
+def test_compute_pre_fanout_bga_05mm_hdi_diagonal_dogbone() -> None:
+    """0.5 mm pitch BGA on `jlcpcb-hdi` uses 0.25 mm vias, 0.09 mm stubs, and 4-ball diagonal dog-bones."""
+    # 4x4 0.5 mm pitch BGA grid (16 circular 0.22 mm pads) around (20.0, 20.0)
+    pads: list[PadGeometry] = []
+    idx = 0
+    for r in range(4):
+        for c in range(4):
+            idx += 1
+            dx = (c - 1.5) * 0.5
+            dy = (r - 1.5) * 0.5
+            # Put GND on row-1/row-2 balls and a signal on row-2 ball (r=1, c=1 -> "B2")
+            net = "GND" if (r, c) in {(0, 1), (1, 2), (2, 1)} else f"SIG_{idx}"
+            pads.append(
+                PadGeometry(
+                    number=f"P{r}_{c}",
+                    net=net,
+                    x_mm=20.0 + dx,
+                    y_mm=20.0 + dy,
+                    dx_0_mm=dx,
+                    dy_0_mm=dy,
+                    width_mm=0.22,
+                    height_mm=0.22,
+                    shape="CIRCLE",
+                )
+            )
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2027-01-01T00:00:00Z",
+        components_count=1,
+        pads_count=len(pads),
+        nets_count=len(pads),
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 40.0, "height_mm": 40.0},
+        components={
+            "U2": ComponentGeometry(
+                "U2",
+                "U2",
+                "Custom_MixedSignal:csfBGA285_10x10mm_P0.5mm",
+                20.0,
+                20.0,
+                0.0,
+                1,
+                False,
+                pads=pads,
+            )
+        },
+        nets={},
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "BgaHdiTest",
+            "version": "0.1.0",
+            "fabricator_profile": "jlcpcb-hdi",
+            "board": {"width_mm": 40.0, "height_mm": 40.0, "layers": 6},
+            "plane_nets": ["GND"],
+            "net_classes": {"default": {"track_width_mm": 0.12, "clearance_mm": 0.09}},
+        }
+    )
+
+    plan = compute_pre_fanout(snapshot, constraints)
+    assert plan.skipped_pads == 0
+    assert len(plan.vias) == 3
+    for via in plan.vias:
+        assert via.drill_mm == 0.15
+        assert via.diameter_mm == 0.25
+    # Verify dog-bone stubs use HDI 0.09 mm neck-down width and land on 45-degree quadrant centers (±0.25, ±0.25)
+    gnd_stubs = [s for s in plan.stubs if s.net_name == "GND"]
+    assert len(gnd_stubs) >= 3
+    for stub in gnd_stubs[:3]:
+        assert stub.width_mm == 0.09
+        assert abs(abs(stub.x2_mm - stub.x1_mm) - 0.25) < 1e-3
+        assert abs(abs(stub.y2_mm - stub.y1_mm) - 0.25) < 1e-3
+
+
+def test_select_congestion_rip_nets_targets_local_neighbors() -> None:
+    """`select_congestion_rip_nets` picks the unrouted net plus nearby non-plane neighbors only."""
+    from prompt2gerber.pipeline2_helpers import select_congestion_rip_nets
+
+    snapshot = BoardGeometrySnapshot(
+        extracted_at="2027-01-01T00:00:00Z",
+        components_count=2,
+        pads_count=7,
+        nets_count=5,
+        board_outline={"origin_x_mm": 0.0, "origin_y_mm": 0.0, "width_mm": 60.0, "height_mm": 50.0},
+        components={
+            "U1": ComponentGeometry(
+                "U1",
+                "U1",
+                "Package_QFP:TQFP-144",
+                20.0,
+                20.0,
+                0.0,
+                1,
+                False,
+                pads=[
+                    PadGeometry("92", "FIFO_D19", 20.0, 20.0, 0.0, 0.0, 0.25, 0.8),
+                    PadGeometry("93", "FIFO_D20", 20.0, 20.5, 0.0, 0.5, 0.25, 0.8),
+                    PadGeometry("94", "FIFO_D21", 20.0, 21.0, 0.0, 1.0, 0.25, 0.8),
+                    PadGeometry("95", "GND", 20.0, 21.5, 0.0, 1.5, 0.25, 0.8),
+                    PadGeometry("10", "FAR_SIG", 20.0, 35.0, 0.0, 15.0, 0.25, 0.8),
+                ],
+            ),
+            "U3": ComponentGeometry(
+                "U3",
+                "U3",
+                "Package_DFN_QFN:QFN-76",
+                35.0,
+                20.0,
+                0.0,
+                1,
+                False,
+                pads=[
+                    PadGeometry("63", "FIFO_D19", 35.0, 20.0, 0.0, 0.0, 0.25, 0.8),
+                    PadGeometry("64", "FIFO_D20", 35.0, 20.5, 0.0, 0.5, 0.25, 0.8),
+                ],
+            ),
+        },
+        nets={
+            "FIFO_D19": [("U1", "92"), ("U3", "63")],
+            "FIFO_D20": [("U1", "93"), ("U3", "64")],
+            "FIFO_D21": [("U1", "94")],
+            "GND": [("U1", "95")],
+            "FAR_SIG": [("U1", "10")],
+        },
+    )
+    constraints = BoardConstraints.model_validate(
+        {
+            "project": "LogicAnalyzer16",
+            "version": "0.1.0",
+            "board": {"width_mm": 60.0, "height_mm": 50.0, "layers": 6},
+            "plane_nets": ["GND"],
+        }
+    )
+    routing_metrics = {
+        "diagnosis": {"congestion": 1, "blocked": 0, "ignored": 0},
+        "unrouted_details": [
+            {
+                "net": "FIFO_D20",
+                "from": {"kind": "pin", "component": "U1", "pin": "93"},
+                "to": {"kind": "pin", "component": "U3", "pin": "64"},
+                "diagnosis": {"class": "congestion"},
+            }
+        ],
+    }
+
+    rip_nets = select_congestion_rip_nets(routing_metrics, snapshot, constraints)
+    assert rip_nets == {"FIFO_D20", "FIFO_D19", "FIFO_D21"}
+

@@ -10,7 +10,7 @@ from pathlib import Path
 from prompt2gerber.bringup import write_bringup_guide
 from prompt2gerber.llm import RepairResult, generate_and_repair_netlist
 from prompt2gerber.llm.client import LLMCallable
-from prompt2gerber.pipeline1 import Pipeline1Result, run_pipeline1
+from prompt2gerber.pipeline1 import Pipeline1Result, collect_unreviewed_items, run_pipeline1
 from prompt2gerber.pipeline2 import Pipeline2Result, run_pipeline2
 from prompt2gerber.scaffolder import scaffold_project
 from prompt2gerber.schemas import BoardConstraints, Netlist
@@ -40,6 +40,10 @@ def write_build_reports(
     """Write `fab/reports/build_report.json` and `fab/reports/build_report.md`."""
     reports_dir = workspace_dir / "fab" / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
+
+    unreviewed_components, unreviewed_blocks = collect_unreviewed_items(
+        netlist, workspace_dir=workspace_dir
+    )
 
     bom_rows = [
         {
@@ -89,6 +93,8 @@ def write_build_reports(
         "pipeline1_sec": pipeline1_sec,
         "stage_timings_sec": p2.stage_timings_sec,
         "emc_metrics": p2.emc_metrics,
+        "unreviewed_components": unreviewed_components,
+        "unreviewed_blocks": unreviewed_blocks,
         "bom": bom_rows,
     }
 
@@ -130,6 +136,25 @@ def write_build_reports(
         emc_parts.append(f"max_smps_loop={max_loop} nH")
     emc_line = f"- **EMC Metrology:** {', '.join(emc_parts)}\n" if emc_parts else ""
 
+    unreviewed_section = ""
+    if unreviewed_components or unreviewed_blocks:
+        unrev_lines = ["\n## Verification Status (Unreviewed Assets)\n"]
+        if unreviewed_components:
+            unrev_lines.append(
+                "- **Unreviewed Components (`reviewed_by_human=false`):** "
+                + ", ".join(f"`{c}`" for c in unreviewed_components)
+            )
+        if unreviewed_blocks:
+            unrev_lines.append(
+                "- **Unreviewed Reference Blocks (`reviewed_by_human=false`):** "
+                + ", ".join(f"`{b}`" for b in unreviewed_blocks)
+            )
+        unrev_lines.append(
+            "- *Run `prompt2gerber components approve <file.json>` after datasheet sign-off, "
+            "or pass `--strict-reviewed` to fail builds using unreviewed definitions.*\n"
+        )
+        unreviewed_section = "\n".join(unrev_lines)
+
     bom_md = "\n".join(
         f"| `{r['ref']}` | {r['value']} | {r['mpn']} | `{r['footprint']}` | {r['role']} |"
         for r in bom_rows
@@ -156,7 +181,8 @@ def write_build_reports(
             else ""
         )
         + f"{emc_line}"
-        f"{timings_line}\n"
+        f"{timings_line}"
+        f"{unreviewed_section}\n"
         "## Bill of Materials (BOM)\n\n"
         "| Ref | Value | MPN | Footprint | Role |\n"
         "| :--- | :--- | :--- | :--- | :--- |\n"
@@ -186,6 +212,7 @@ def run_full_build(
     max_time_sec: int | None = None,
     max_bend_angle: int | None = 45,
     allow_bottom_passives: bool = False,
+    strict_reviewed: bool = False,
 ) -> FullBuildResult:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report on `workspace_dir`."""
     ws = Path(workspace_dir).resolve()
@@ -193,7 +220,7 @@ def run_full_build(
         json.loads((ws / "netlist.json").read_text(encoding="utf-8"))
     )
     t_p1 = time.monotonic()
-    p1 = run_pipeline1(ws)
+    p1 = run_pipeline1(ws, strict_reviewed=strict_reviewed)
     pipeline1_sec = round(time.monotonic() - t_p1, 3)
     p2 = run_pipeline2(
         ws,

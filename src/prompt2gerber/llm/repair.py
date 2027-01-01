@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -18,7 +20,7 @@ from prompt2gerber.llm.client import (
     OpenAICompatibleClient,
     build_netlist_context,
 )
-from prompt2gerber.schemas import BoardConstraints, Netlist
+from prompt2gerber.schemas import BoardConstraints, ComponentDefinition, Netlist, load_component_db
 
 logger = logging.getLogger("prompt2gerber.llm.repair")
 
@@ -47,6 +49,89 @@ def _atomic_write_text(path: Path, content: str) -> None:
     except Exception:
         tmp_path.unlink(missing_ok=True)
         raise
+
+
+def _detect_prompt_mpns(prompt: str, db: dict[str, ComponentDefinition]) -> set[str]:
+    """Detect catalog MPNs referenced directly or by prefix (>= 5 chars) in `prompt`."""
+    prompt_up = prompt.upper()
+    tokens = {
+        tok for tok in re.findall(r"[A-Z0-9][A-Z0-9_-]{4,}", prompt_up) if len(tok) >= 5
+    }
+    matched: set[str] = set()
+    for comp in db.values():
+        mpn_up = comp.mpn.upper()
+        if mpn_up in prompt_up or any(mpn_up.startswith(tok) for tok in tokens):
+            matched.add(comp.mpn)
+    return matched
+
+
+def _extract_payload_mpns(raw_payload: Any, db: dict[str, ComponentDefinition]) -> set[str]:
+    """Extract catalog MPNs referenced in a raw LLM `netlist.json` payload."""
+    if not isinstance(raw_payload, dict):
+        return set()
+    raw_comps = raw_payload.get("components")
+    if not isinstance(raw_comps, dict):
+        return set()
+    by_mpn_up = {c.mpn.upper(): c.mpn for c in db.values()}
+    by_sym: dict[str, list[str]] = {}
+    for c in db.values():
+        if c.symbol:
+            by_sym.setdefault(c.symbol, []).append(c.mpn)
+
+    matched: set[str] = set()
+    for entry in raw_comps.values():
+        if not isinstance(entry, dict):
+            continue
+        for key in ("mpn", "value"):
+            val = entry.get(key)
+            if isinstance(val, str) and val.strip():
+                up = val.strip().upper()
+                if up in by_mpn_up:
+                    matched.add(by_mpn_up[up])
+                elif len(up) >= 5:
+                    for mpn_up, canonical in by_mpn_up.items():
+                        if mpn_up.startswith(up):
+                            matched.add(canonical)
+        sym = entry.get("symbol")
+        if isinstance(sym, str) and sym in by_sym and len(by_sym[sym]) == 1:
+            matched.add(by_sym[sym][0])
+    return matched
+
+
+def _validate_db_pins(netlist: Netlist, db: dict[str, ComponentDefinition]) -> list[str]:
+    """Validate netlist connection pins against known `component_db` pinouts before ERC."""
+    by_mpn_up = {c.mpn.upper(): c for c in db.values()}
+    by_sym: dict[str, list[ComponentDefinition]] = {}
+    for c in db.values():
+        if c.symbol:
+            by_sym.setdefault(c.symbol, []).append(c)
+
+    ref_to_def: dict[str, ComponentDefinition] = {}
+    for ref, comp in netlist.components.items():
+        cdef: ComponentDefinition | None = None
+        if comp.mpn and comp.mpn.strip().upper() in by_mpn_up:
+            cdef = by_mpn_up[comp.mpn.strip().upper()]
+        elif comp.value and comp.value.strip().upper() in by_mpn_up:
+            cdef = by_mpn_up[comp.value.strip().upper()]
+        elif comp.symbol and comp.symbol in by_sym and len(by_sym[comp.symbol]) == 1:
+            cdef = by_sym[comp.symbol][0]
+        if cdef is not None and cdef.pins:
+            ref_to_def[ref] = cdef
+
+    errors: list[str] = []
+    for net in netlist.nets:
+        for conn in net.connections:
+            cdef = ref_to_def.get(conn.ref)
+            if cdef is None:
+                continue
+            valid_pins = {str(p.number) for p in cdef.pins}
+            if str(conn.pin) not in valid_pins:
+                sample = ", ".join(sorted(valid_pins)[:12])
+                errors.append(
+                    f"{net.name}: {conn.ref}.{conn.pin} is not a valid pin on {cdef.mpn} "
+                    f"(valid pins: {sample})"
+                )
+    return errors
 
 
 def _sync_board_hints_to_constraints(netlist: Netlist, workspace_dir: Path) -> None:
@@ -115,18 +200,25 @@ def generate_and_repair_netlist(
     ws = Path(workspace_dir).resolve()
     ws.mkdir(parents=True, exist_ok=True)
     client: LLMCallable = llm_client or OpenAICompatibleClient()
-    context = build_netlist_context()
-
-    system_prompt = (
-        "You are an expert PCB hardware engineer. Output ONLY valid JSON matching the `Netlist` "
-        "schema (`netlist.json`). Never invent KiCad symbols or footprints outside the catalog.\n\n"
-        + context
-    )
+    db = load_component_db(workspace_dir=ws)
+    selected_mpns: set[str] = _detect_prompt_mpns(prompt, db)
+    last_context_mpns: tuple[str, ...] | None = None
+    system_prompt = ""
 
     errors_history: list[str] = []
     last_feedback = ""
 
     for attempt in range(1, max_retries + 1):
+        cur_mpns = tuple(sorted(selected_mpns))
+        if cur_mpns != last_context_mpns:
+            context = build_netlist_context(selected_mpns=cur_mpns or None)
+            system_prompt = (
+                "You are an expert PCB hardware engineer. Output ONLY valid JSON matching the `Netlist` "
+                "schema (`netlist.json`). Never invent KiCad symbols or footprints outside the catalog.\n\n"
+                + context
+            )
+            last_context_mpns = cur_mpns
+
         user_prompt = (
             f"Hardware request:\n{prompt}\n"
             if not last_feedback
@@ -146,6 +238,8 @@ def generate_and_repair_netlist(
             last_feedback = err_msg
             continue
 
+        selected_mpns |= _extract_payload_mpns(raw_payload, db)
+
         try:
             netlist = Netlist.model_validate(raw_payload)
         except (ValidationError, ValueError, TypeError) as exc:
@@ -158,6 +252,14 @@ def generate_and_repair_netlist(
         if not group_report.ok:
             joined = "; ".join(i.message for i in group_report.errors)
             err_msg = f"Attempt {attempt} group validation failed: {joined}"
+            errors_history.append(err_msg)
+            last_feedback = err_msg
+            continue
+
+        pin_errors = _validate_db_pins(netlist, db)
+        if pin_errors:
+            joined = "; ".join(pin_errors[:6])
+            err_msg = f"Attempt {attempt} component pinout validation failed: {joined}"
             errors_history.append(err_msg)
             last_feedback = err_msg
             continue

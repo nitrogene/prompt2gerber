@@ -146,3 +146,64 @@ def test_repair_loop_catches_network_oserror(tmp_path: Path) -> None:
     assert all("LLM request failed" in msg for msg in res.errors_history)
     assert "simulated API timeout" in res.failure_summary
 
+
+def test_repair_loop_injects_pinouts_and_validates_db_pins(tmp_path: Path) -> None:
+    """`generate_and_repair_netlist` injects pinouts for mentioned MPNs and catches invalid DB pins pre-ERC."""
+    ws, _ = scaffold_project(tmp_path / "BuckBoard", agent="antigravity")
+    captured_sys_prompts: list[str] = []
+    captured_user_prompts: list[str] = []
+
+    def _client(sys_prompt: str, user_prompt: str) -> dict:
+        captured_sys_prompts.append(sys_prompt)
+        captured_user_prompts.append(user_prompt)
+        bad_pin = "99" if len(captured_sys_prompts) == 1 else "2"
+        return {
+            "project": "BuckBoard",
+            "components": {
+                "U1": {
+                    "mpn": "TPS54331DR",
+                    "symbol": "Regulator_Switching:TPS54331",
+                    "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+                    "role": "buck",
+                    "block": "power",
+                },
+                "R1": {
+                    "symbol": "Device:R",
+                    "footprint": "Resistor_SMD:R_0603_1608Metric",
+                    "value": "10k",
+                    "role": "resistor",
+                    "block": "power",
+                },
+            },
+            "nets": [
+                {
+                    "name": "VIN",
+                    "connections": [{"ref": "U1", "pin": bad_pin}, {"ref": "R1", "pin": "1"}],
+                },
+                {
+                    "name": "GND",
+                    "connections": [{"ref": "U1", "pin": "7"}, {"ref": "R1", "pin": "2"}],
+                },
+            ],
+        }
+
+    ok_erc = ErcReport(ok=True, errors_count=0, warnings_count=0)
+    with patch(
+        "prompt2gerber.llm.repair.compile_netlist_to_schematic",
+        return_value=(ws / "BuckBoard.kicad_sch", ws / "netlist.json", ok_erc),
+    ) as mock_compile:
+        res = generate_and_repair_netlist(
+            prompt="Design a 12V to 5V buck converter using TPS54331",
+            workspace_dir=ws,
+            max_retries=3,
+            llm_client=_client,
+        )
+
+    assert res.success is True
+    assert res.iterations == 2
+    assert mock_compile.call_count == 1
+    assert "Selected Component Pinouts (data/components):" in captured_sys_prompts[0]
+    assert "TPS54331DR:" in captured_sys_prompts[0]
+    assert "U1.99 is not a valid pin on TPS54331DR" in captured_user_prompts[1]
+
+

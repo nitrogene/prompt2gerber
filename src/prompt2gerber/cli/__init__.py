@@ -223,6 +223,13 @@ def build(
             help="Allow placing 2-pin SMD passives on B.Cu if needed (increases PCBA cost).",
         ),
     ] = False,
+    strict_reviewed: Annotated[
+        bool,
+        typer.Option(
+            "--strict-reviewed",
+            help="Fail if any component or reference block in netlist.json has reviewed_by_human=false.",
+        ),
+    ] = False,
 ) -> None:
     """Run deterministic Pipeline 1 + Pipeline 2 + build summary report."""
     try:
@@ -250,6 +257,7 @@ def build(
             max_time_sec=max_time_sec,
             max_bend_angle=max_bend_angle,
             allow_bottom_passives=double_sided,
+            strict_reviewed=strict_reviewed,
         )
     except Exception as exc:
         append_build_history(

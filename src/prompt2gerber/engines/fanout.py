@@ -230,11 +230,17 @@ def compute_pre_fanout(
     diameter_mm = 0.6
     clearance_mm = 0.2
     stub_width_mm = 0.25
+    min_fab_track_mm = 0.15
     if constraints.fabricator_profile:
         profile = get_fabricator_profile(constraints.fabricator_profile)
         drill_mm = profile.min_via_drill_mm
-        diameter_mm = max(profile.min_via_diameter_mm, drill_mm + 0.2)
+        # KB `rules-004` / `bga-003`: respect fabricator min annular ring instead of hardcoded +0.2 mm
+        diameter_mm = max(
+            profile.min_via_diameter_mm,
+            round(drill_mm + 2.0 * profile.min_annular_ring_mm, 4),
+        )
         clearance_mm = profile.min_clearance_mm
+        min_fab_track_mm = profile.min_track_width_mm
         stub_width_mm = max(profile.min_track_width_mm, 0.15)
     default_nc = constraints.net_classes.get("default")
     if isinstance(default_nc, dict):
@@ -253,7 +259,7 @@ def compute_pre_fanout(
     keepout_rects = _collect_keepout_rects(snapshot, constraints)
 
     # Collect static obstacles: copper pads (skip paste-only apertures) and NPTH alignment holes
-    pad_entries: list[tuple[str, str, float, float, float, float]] = []
+    pad_entries: list[tuple[str, str, float, float, float, float, bool]] = []
     npth_obstacles: list[tuple[float, float, float]] = []
     for ref, comp in snapshot.components.items():
         for pad in comp.pads:
@@ -266,7 +272,8 @@ def compute_pre_fanout(
             swap = round(comp.rotation) % 180 == 90
             pw = pad.height_mm if swap else pad.width_mm
             ph = pad.width_mm if swap else pad.height_mm
-            pad_entries.append((ref, pad.number, pad.x_mm, pad.y_mm, pw, ph))
+            is_circle = pad.shape.upper() == "CIRCLE"
+            pad_entries.append((ref, pad.number, pad.x_mm, pad.y_mm, pw, ph, is_circle))
 
     hole_obstacles: list[tuple[float, float, float]] = []
     for hole in constraints.board.mounting_holes:
@@ -304,13 +311,18 @@ def compute_pre_fanout(
             if math.hypot(vx - nx, vy - ny) < nr:
                 return False
 
-        for pref, pnum, px, py, pw, ph in pad_entries:
+        for pref, pnum, px, py, pw, ph, is_circle in pad_entries:
             if pref == src_ref and pnum == src_pad_num:
                 continue
-            dx = max(0.0, abs(vx - px) - pw / 2.0)
-            dy = max(0.0, abs(vy - py) - ph / 2.0)
-            if math.hypot(dx, dy) < (via_radius + clearance_mm):
-                return False
+            if is_circle:
+                pad_r = max(pw, ph) / 2.0
+                if math.hypot(vx - px, vy - py) < (pad_r + via_radius + clearance_mm):
+                    return False
+            else:
+                dx = max(0.0, abs(vx - px) - pw / 2.0)
+                dy = max(0.0, abs(vy - py) - ph / 2.0)
+                if math.hypot(dx, dy) < (via_radius + clearance_mm):
+                    return False
 
         for evx, evy, evr in existing_vias:
             if math.hypot(vx - evx, vy - evy) < (evr + via_radius + clearance_mm):
@@ -327,9 +339,10 @@ def compute_pre_fanout(
         src_pad_num: str,
         src_layer: int,
         src_net: str,
+        stub_w: float = stub_width_mm,
     ) -> bool:
-        half_w = stub_width_mm / 2.0
-        for pref, pnum, px, py, pw, ph in pad_entries:
+        half_w = stub_w / 2.0
+        for pref, pnum, px, py, pw, ph, _ in pad_entries:
             if pref == src_ref and pnum == src_pad_num:
                 continue
             pad_r = max(pw, ph) / 2.0
@@ -349,6 +362,24 @@ def compute_pre_fanout(
                 return False
         return True
 
+    def _detect_bga_pitch(comp: ComponentGeometry) -> float | None:
+        if "BGA" not in (comp.footprint or "").upper():
+            return None
+        smd = [p for p in comp.pads if p.drill_mm <= 0.0]
+        if len(smd) < 16:
+            return None
+        best = float("inf")
+        # Sample up to first 64 pads to keep pitch detection O(1) on large BGAs
+        sample = smd[:64]
+        for i in range(len(sample)):
+            pi = sample[i]
+            for j in range(i + 1, len(sample)):
+                pj = sample[j]
+                d = math.hypot(pi.x_mm - pj.x_mm, pi.y_mm - pj.y_mm)
+                if 0.1 < d < best:
+                    best = d
+        return best if best <= 1.5 else None
+
     # Process fine-pitch packages first so their escape channels are reserved first
     ordered_comps = sorted(
         snapshot.components.values(),
@@ -362,6 +393,12 @@ def compute_pre_fanout(
     for comp in ordered_comps:
         cx, cy = comp.x_mm, comp.y_mm
         swap = round(comp.rotation) % 180 == 90
+        bga_pitch = _detect_bga_pitch(comp)
+        comp_stub_w = (
+            min(stub_width_mm, min_fab_track_mm)
+            if (bga_pitch is not None and bga_pitch <= 0.55)
+            else stub_width_mm
+        )
         for pad in comp.pads:
             if pad.drill_mm > 0.0:
                 continue
@@ -371,6 +408,7 @@ def compute_pre_fanout(
             pw = pad.height_mm if swap else pad.width_mm
             ph = pad.width_mm if swap else pad.height_mm
             px, py = pad.x_mm, pad.y_mm
+            is_circle = pad.shape.upper() == "CIRCLE"
 
             # 1. Via-in-pad for large exposed thermal pads (KB: bga-004, power-005)
             epad_margin = float(_BGA_004.get("epad_via_margin_mm", 0.2))
@@ -390,20 +428,72 @@ def compute_pre_fanout(
                 existing_vias.append((vx, vy, via_radius))
                 continue
 
-            # 2. Outward short stub + locked via
+            # 2a. BGA exact 4-ball diagonal quadrant-center dog-bone probe (KB: bga-002, bga-003)
             dx_c = px - cx
             dy_c = py - cy
+            placed_pad = False
+            if bga_pitch is not None:
+                half_p = bga_pitch / 2.0
+                qx = 1.0 if dx_c >= 0.0 else -1.0
+                qy = 1.0 if dy_c >= 0.0 else -1.0
+                for sx, sy in ((qx, qy), (qx, -qy), (-qx, qy), (-qx, -qy)):
+                    vx = round(px + sx * half_p, 4)
+                    vy = round(py + sy * half_p, 4)
+                    if not _via_is_clear(vx, vy, comp.designator, pad.number):
+                        continue
+                    if not _stub_is_clear(
+                        px, py, vx, vy, comp.designator, pad.number, comp.layer, pad.net, comp_stub_w
+                    ):
+                        continue
+                    stubs.append(
+                        FanoutStub(
+                            x1_mm=round(px, 4),
+                            y1_mm=round(py, 4),
+                            x2_mm=vx,
+                            y2_mm=vy,
+                            width_mm=comp_stub_w,
+                            layer=comp.layer,
+                            net_name=pad.net,
+                        )
+                    )
+                    vias.append(
+                        FanoutVia(
+                            x_mm=vx,
+                            y_mm=vy,
+                            net_name=pad.net,
+                            drill_mm=drill_mm,
+                            diameter_mm=diameter_mm,
+                        )
+                    )
+                    existing_vias.append((vx, vy, via_radius))
+                    placed_pad = True
+                    break
+                if placed_pad:
+                    continue
+
+            # 2b. Outward short stub + locked via
             dirs: list[tuple[float, float]] = []
+            if bga_pitch is not None:
+                # For BGAs, prefer 45° diagonal escape before cardinal probes to keep perimeter rows open
+                qx = 0.7071 if dx_c >= 0.0 else -0.7071
+                qy = 0.7071 if dy_c >= 0.0 else -0.7071
+                dirs.extend([(qx, qy), (qx, -qy), (-qx, qy), (-qx, -qy)])
             if abs(dx_c) >= abs(dy_c) and abs(dx_c) > 1e-4:
                 sx = 1.0 if dx_c > 0 else -1.0
-                dirs.append((sx, 0.0))
+                if (sx, 0.0) not in dirs:
+                    dirs.append((sx, 0.0))
                 if abs(dy_c) > 1e-4:
-                    dirs.append((0.0, 1.0 if dy_c > 0 else -1.0))
+                    sy_cand = (0.0, 1.0 if dy_c > 0 else -1.0)
+                    if sy_cand not in dirs:
+                        dirs.append(sy_cand)
             elif abs(dy_c) > 1e-4:
                 sy = 1.0 if dy_c > 0 else -1.0
-                dirs.append((0.0, sy))
+                if (0.0, sy) not in dirs:
+                    dirs.append((0.0, sy))
                 if abs(dx_c) > 1e-4:
-                    dirs.append((1.0 if dx_c > 0 else -1.0, 0.0))
+                    sx_cand = (1.0 if dx_c > 0 else -1.0, 0.0)
+                    if sx_cand not in dirs:
+                        dirs.append(sx_cand)
 
             for cand in (
                 (1.0, 0.0),
@@ -421,9 +511,12 @@ def compute_pre_fanout(
             probe_offsets = tuple(
                 float(v) for v in _BGA_002.get("probe_offsets_mm", [0.0, 0.25, 0.5, 0.85])
             )
-            placed_pad = False
             for ux, uy in dirs:
-                pad_half_along = (pw / 2.0) * abs(ux) + (ph / 2.0) * abs(uy)
+                pad_half_along = (
+                    max(pw, ph) / 2.0
+                    if is_circle
+                    else (pw / 2.0) * abs(ux) + (ph / 2.0) * abs(uy)
+                )
                 base_dist = pad_half_along + via_radius + clearance_mm
                 for extra in probe_offsets:
                     dist = base_dist + extra
@@ -432,7 +525,7 @@ def compute_pre_fanout(
                     if not _via_is_clear(vx, vy, comp.designator, pad.number):
                         continue
                     if not _stub_is_clear(
-                        px, py, vx, vy, comp.designator, pad.number, comp.layer, pad.net
+                        px, py, vx, vy, comp.designator, pad.number, comp.layer, pad.net, comp_stub_w
                     ):
                         continue
                     stubs.append(
@@ -441,7 +534,7 @@ def compute_pre_fanout(
                             y1_mm=round(py, 4),
                             x2_mm=vx,
                             y2_mm=vy,
-                            width_mm=stub_width_mm,
+                            width_mm=comp_stub_w,
                             layer=comp.layer,
                             net_name=pad.net,
                         )
@@ -487,7 +580,7 @@ def compute_pre_fanout(
         layer: int,
         net_name: str,
     ) -> bool:
-        for pref, pnum, ppx, ppy, ppw, pph in pad_entries:
+        for pref, pnum, ppx, ppy, ppw, pph, _ in pad_entries:
             if (pref == c_ref and pnum == c_pnum) or (pref == u_ref and pnum == u_pnum):
                 continue
             pad_r = max(ppw, pph) / 2.0

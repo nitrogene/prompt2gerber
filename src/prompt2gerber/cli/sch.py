@@ -24,6 +24,13 @@ def sch_build(
         Path,
         typer.Argument(help="Path to the PCB workspace containing netlist.json."),
     ] = Path("."),
+    strict_reviewed: Annotated[
+        bool,
+        typer.Option(
+            "--strict-reviewed",
+            help="Fail if any component or reference block in netlist.json has reviewed_by_human=false.",
+        ),
+    ] = False,
 ) -> None:
     """Run Pipeline 1 (netlist.json -> group rules -> SKiDL .kicad_sch -> KiCad ERC)."""
     try:
@@ -33,7 +40,7 @@ def sch_build(
         raise typer.Exit(code=1) from exc
     t0 = time.monotonic()
     try:
-        res = run_pipeline1(workspace)
+        res = run_pipeline1(workspace, strict_reviewed=strict_reviewed)
     except Exception as exc:
         append_build_history(workspace, "sch build", "error", time.monotonic() - t0, error=str(exc))
         typer.echo(f"Error running Pipeline 1: {exc}", err=True)

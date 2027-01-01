@@ -555,3 +555,43 @@ def test_jlcsearch_provider_caps_response_size() -> None:
     ):
         provider.search("TEST")
 
+
+def test_fetch_datasheet_refreshes_cache_when_url_changes(tmp_path: Path) -> None:
+    """`fetch_datasheet_secure` invalidates MPN cache when a different URL is requested."""
+    public_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+    pdf_v1 = b"%PDF-1.7\n%v1\n/Type /Page\n%%EOF"
+    pdf_v2 = b"%PDF-1.7\n%v2\n/Type /Page\n/Type /Page\n%%EOF"
+
+    with (
+        patch("prompt2gerber.component_lookup.socket.getaddrinfo", return_value=public_dns),
+        patch(
+            "prompt2gerber.component_lookup._open_pinned_datasheet_response",
+            side_effect=[_FakeHttpResp(pdf_v1), _FakeHttpResp(pdf_v2)],
+        ) as mock_open,
+    ):
+        r1 = fetch_datasheet_secure(
+            mpn="URL-SWAP-IC",
+            url="https://example.com/v1.pdf",
+            datasheets_dir=tmp_path,
+        )
+        # Same MPN + same URL -> cache hit
+        r1_cached = fetch_datasheet_secure(
+            mpn="URL-SWAP-IC",
+            url="https://example.com/v1.pdf",
+            datasheets_dir=tmp_path,
+        )
+        # Same MPN + new URL -> re-downloads v2
+        r2 = fetch_datasheet_secure(
+            mpn="URL-SWAP-IC",
+            url="https://example.com/v2.pdf",
+            datasheets_dir=tmp_path,
+        )
+
+    assert r1.cached is False
+    assert r1_cached.cached is True
+    assert r2.cached is False
+    assert r2.page_count == 2
+    assert Path(r2.local_path).read_bytes() == pdf_v2
+    assert mock_open.call_count == 2
+
+
