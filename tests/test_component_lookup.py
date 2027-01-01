@@ -455,7 +455,7 @@ def test_fetch_datasheet_pins_resolved_ip_and_blocks_ssrf_redirects(tmp_path: Pa
         return_value=fake_raw_sock,
     ) as mock_create_conn:
         conn.connect()
-    mock_create_conn.assert_called_once_with(("93.184.216.34", 443), 5, None)
+    mock_create_conn.assert_called_once_with(("93.184.216.34", 443), 5)
     fake_ctx.wrap_socket.assert_called_once_with(
         fake_raw_sock, server_hostname="datasheets.example.com"
     )

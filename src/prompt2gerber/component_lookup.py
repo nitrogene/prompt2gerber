@@ -985,15 +985,15 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
     ) -> None:
         super().__init__(host=host, port=port, timeout=timeout, context=context)
         self._pinned_ip = pinned_ip
+        self._ssl_context = context
 
     def connect(self) -> None:
         raw_sock = socket.create_connection(
             (self._pinned_ip, self.port),
             self.timeout,
-            self.source_address,
         )
         try:
-            self.sock = self._context.wrap_socket(raw_sock, server_hostname=self.host)
+            self.sock = self._ssl_context.wrap_socket(raw_sock, server_hostname=self.host)
         except Exception:
             raw_sock.close()
             raise
