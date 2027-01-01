@@ -197,3 +197,45 @@ def test_cli_components_verify_json_and_strict_exit_codes(tmp_path: Path) -> Non
         ],
     )
     assert cli_strict.exit_code == 1
+
+
+def test_verify_component_llm_crosscheck_amber_and_mismatch(tmp_path: Path) -> None:
+    """Optional `--llm` cross-check attaches page-cited diffs and escalates mismatches to Red."""
+    from prompt2gerber.component_verify import cross_check_component_with_llm
+
+    _write_mod(tmp_path, "Local", "SOIC-4", ["1", "2", "3", "4"])
+    comp = ComponentDefinition(
+        mpn="LLM-CHECK-1",
+        manufacturer="Acme",
+        role="regulator",
+        package="SOIC-4",
+        footprint="Local:SOIC-4",
+        datasheet_url="https://example.com/llm1.pdf",
+        reviewed_by_human=False,
+        pins=[ComponentPin(number="1", name="VIN", type="power_in")],
+    )
+    fake_pdf = tmp_path / "LLM-CHECK-1.pdf"
+    fake_pdf.write_bytes(b"%PDF-1.7\nLLM-CHECK-1 Pin 1 VIN Pin 2 GND Page 4\n%%EOF")
+
+    base = verify_component(comp, fp_dirs=[tmp_path], has_kicad_libs=False)
+    assert base.status == "amber"
+
+    seen_prompts: list[str] = []
+
+    def _mock_llm(_sys: str, usr: str) -> dict:
+        seen_prompts.append(usr)
+        return {
+            "verdict": "mismatch",
+            "summary": "Pin 2 GND missing from JSON",
+            "issues": [{"field": "pins", "detail": "Pin 2 GND not declared", "page_hint": "Page 4"}],
+        }
+
+    checked = cross_check_component_with_llm(
+        comp, base, llm_client=_mock_llm, datasheet_path=fake_pdf
+    )
+    assert checked.llm_checked is True
+    assert checked.status == "red"
+    assert "Pin 2 GND missing" in (checked.llm_summary or "")
+    assert any("Page 4" in f.message and f.check == "llm_crosscheck" for f in checked.findings)
+    assert "LLM-CHECK-1 Pin 1 VIN" in seen_prompts[0]
+

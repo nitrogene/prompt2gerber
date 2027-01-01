@@ -87,7 +87,10 @@ def components_lookup(
     ] = None,
     provider: Annotated[
         list[str] | None,
-        typer.Option("--provider", help="Provider(s) to query (repeatable: local, jlcsearch)."),
+        typer.Option(
+            "--provider",
+            help="Provider(s) to query (repeatable: local, jlcsearch, mouser, digikey, nexar, lcsc).",
+        ),
     ] = None,
     all_stock: Annotated[
         bool,
@@ -255,6 +258,13 @@ def components_verify(
             help="Perform live SSRF-safe HTTPS download and %PDF- validation on datasheet URLs.",
         ),
     ] = False,
+    use_llm: Annotated[
+        bool,
+        typer.Option(
+            "--llm",
+            help="Run optional independent LLM cross-check on Amber (or filtered) components.",
+        ),
+    ] = False,
     strict: Annotated[
         bool,
         typer.Option(
@@ -272,6 +282,7 @@ def components_verify(
         mpn_filter=mpn,
         workspace_dir=workspace,
         check_urls=check_urls,
+        use_llm=use_llm,
     )
     if json_output:
         typer.echo(json.dumps(report.model_dump(mode="json"), indent=2))
@@ -290,9 +301,13 @@ def components_verify(
                 checks.append("sym")
             if item.datasheet_checked:
                 checks.append("pdf")
+            if item.llm_checked:
+                checks.append("llm")
             checks_str = f" [{','.join(checks)}]" if checks else ""
             if item.status != "green" or mpn:
                 typer.echo(f"  [{tag:5s}] {item.mpn}{checks_str}")
+                if item.llm_summary:
+                    typer.echo(f"          - (llm) {item.llm_summary}")
                 for f in item.findings:
                     if f.severity != "info" or mpn:
                         typer.echo(f"          - ({f.severity}/{f.check}) {f.message}")

@@ -595,3 +595,171 @@ def test_fetch_datasheet_refreshes_cache_when_url_changes(tmp_path: Path) -> Non
     assert mock_open.call_count == 2
 
 
+def test_optional_v2_providers_graceful_noop_and_parsing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Optional v2 providers no-op when unconfigured and normalize mocked API payloads cleanly."""
+    from prompt2gerber.component_providers import (
+        DigiKeyProvider,
+        LcscOfficialProvider,
+        MouserProvider,
+        NexarProvider,
+    )
+
+    for env_key in (
+        "MOUSER_API_KEY",
+        "DIGIKEY_CLIENT_ID",
+        "DIGIKEY_CLIENT_SECRET",
+        "NEXAR_CLIENT_ID",
+        "NEXAR_CLIENT_SECRET",
+        "LCSC_API_KEY",
+        "LCSC_API_SECRET",
+    ):
+        monkeypatch.delenv(env_key, raising=False)
+
+    for prov in (MouserProvider(), DigiKeyProvider(), NexarProvider(), LcscOfficialProvider()):
+        assert prov.is_configured() is False
+        assert prov.search("TPS54331") == []
+
+    # Explicit unconfigured provider emits a warning and skips cleanly
+    with patch("prompt2gerber.component_lookup._try_get_kicad_footprints", return_value=[]):
+        skipped_res = lookup_components(
+            "TPS54331",
+            providers=["mouser"],
+            cache_path=tmp_path / "cache.json",
+            use_cache=False,
+        )
+    assert skipped_res.results == []
+    assert any("MOUSER_API_KEY" in w for w in skipped_res.provider_warnings)
+
+    # 1. Mouser configured
+    mouser_payload = {
+        "SearchResults": {
+            "Parts": [
+                {
+                    "ManufacturerPartNumber": "TPS54331DR",
+                    "Manufacturer": "Texas Instruments",
+                    "Description": "3A Buck Regulator",
+                    "Package": "SOIC-8",
+                    "LifecycleStatus": "Active",
+                    "AvailabilityInStock": "1200",
+                    "PriceBreaks": [{"Price": "$0.95"}],
+                    "DataSheetUrl": "https://www.ti.com/lit/ds/symlink/tps54331.pdf",
+                    "MouserPartNumber": "595-TPS54331DR",
+                    "ProductDetailUrl": "https://www.mouser.com/ProductDetail/595-TPS54331DR",
+                }
+            ]
+        }
+    }
+    with patch(
+        "prompt2gerber.component_providers.urllib.request.urlopen",
+        return_value=_FakeHttpResp(json.dumps(mouser_payload).encode("utf-8")),
+    ):
+        m_res = MouserProvider(api_key="test-key").search("TPS54331")
+    assert len(m_res) == 1
+    assert m_res[0].mpn == "TPS54331DR"
+    assert m_res[0].offers[0].supplier == "mouser"
+    assert m_res[0].offers[0].stock == 1200
+    assert m_res[0].offers[0].unit_price_usd == 0.95
+
+    # 2. DigiKey configured (OAuth token + search)
+    dk_token = {"access_token": "dk-tok-123"}
+    dk_payload = {
+        "Products": [
+            {
+                "ManufacturerProductNumber": "STM32F405RGT6",
+                "Manufacturer": {"Name": "STMicroelectronics"},
+                "Description": {"ProductDescription": "ARM Cortex-M4 MCU"},
+                "ProductStatus": {"Status": "Active"},
+                "QuantityAvailable": 850,
+                "UnitPrice": 6.42,
+                "DatasheetUrl": "https://www.st.com/resource/en/datasheet/stm32f405rg.pdf",
+                "DigiKeyProductNumber": "497-11767-ND",
+                "Parameters": [{"ParameterText": "Package / Case", "ValueText": "64-LQFP"}],
+            }
+        ]
+    }
+    with patch(
+        "prompt2gerber.component_providers.urllib.request.urlopen",
+        side_effect=[
+            _FakeHttpResp(json.dumps(dk_token).encode("utf-8")),
+            _FakeHttpResp(json.dumps(dk_payload).encode("utf-8")),
+        ],
+    ):
+        dk_res = DigiKeyProvider(client_id="id", client_secret="sec", sandbox=True).search("STM32F405")
+    assert len(dk_res) == 1
+    assert dk_res[0].mpn == "STM32F405RGT6"
+    assert dk_res[0].package == "64-LQFP"
+    assert dk_res[0].offers[0].supplier == "digikey"
+
+    # 3. Nexar configured (OAuth token + GraphQL)
+    nx_token = {"access_token": "nx-tok-123"}
+    nx_payload = {
+        "data": {
+            "supSearchMpn": {
+                "results": [
+                    {
+                        "part": {
+                            "mpn": "SN65HVD230DR",
+                            "shortDescription": "3.3V CAN Transceiver",
+                            "manufacturer": {"name": "Texas Instruments"},
+                            "bestDatasheet": {"url": "https://www.ti.com/lit/ds/symlink/sn65hvd230.pdf"},
+                            "specs": [{"attribute": {"shortname": "case_package"}, "displayValue": "SOIC-8"}],
+                            "sellers": [
+                                {
+                                    "company": {"name": "Mouser"},
+                                    "offers": [
+                                        {
+                                            "sku": "595-SN65HVD230DR",
+                                            "inventoryLevel": 4000,
+                                            "prices": [{"price": 1.15}],
+                                        }
+                                    ],
+                                }
+                            ],
+                        }
+                    }
+                ]
+            }
+        }
+    }
+    with patch(
+        "prompt2gerber.component_providers.urllib.request.urlopen",
+        side_effect=[
+            _FakeHttpResp(json.dumps(nx_token).encode("utf-8")),
+            _FakeHttpResp(json.dumps(nx_payload).encode("utf-8")),
+        ],
+    ):
+        nx_res = NexarProvider(client_id="id", client_secret="sec").search("SN65HVD230")
+    assert len(nx_res) == 1
+    assert nx_res[0].mpn == "SN65HVD230DR"
+    assert nx_res[0].offers[0].stock == 4000
+
+    # 4. LCSC official configured
+    lcsc_payload = {
+        "result": {
+            "productList": [
+                {
+                    "productModel": "AMS1117-3.3",
+                    "brandNameEn": "AMS",
+                    "productIntroEn": "1A 3.3V LDO Regulator",
+                    "encapStandard": "SOT-223",
+                    "stockNumber": 50000,
+                    "productPriceList": [{"productPrice": "0.06"}],
+                    "pdfUrl": "https://datasheet.lcsc.com/ams1117.pdf",
+                    "productCode": "C6186",
+                }
+            ]
+        }
+    }
+    with patch(
+        "prompt2gerber.component_providers.urllib.request.urlopen",
+        return_value=_FakeHttpResp(json.dumps(lcsc_payload).encode("utf-8")),
+    ):
+        lcsc_res = LcscOfficialProvider(api_key="key").search("AMS1117-3.3")
+    assert len(lcsc_res) == 1
+    assert lcsc_res[0].offers[0].sku == "C6186"
+    assert lcsc_res[0].offers[0].unit_price_usd == 0.06
+
+
+

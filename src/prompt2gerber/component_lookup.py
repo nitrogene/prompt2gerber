@@ -793,18 +793,40 @@ def lookup_components(
 ) -> ComponentLookupResponse:
     """Query configured providers, merge by MPN, resolve footprints, and rank results."""
     active_providers: list[ComponentProvider] = []
+    provider_warnings: list[str] = []
     if custom_providers is not None:
         active_providers = list(custom_providers)
     else:
-        wanted = providers if providers is not None else ["local", "jlcsearch"]
+        from prompt2gerber.component_providers import build_optional_providers
+
+        optional_registry = build_optional_providers()
         registry: dict[str, ComponentProvider] = {
             "local": LocalCatalogProvider(workspace_dir=workspace_dir),
             "jlcsearch": JlcSearchPublicProvider(),
+            **optional_registry,
         }
-        for name in wanted:
-            key = name.strip().lower()
-            if key in registry:
-                active_providers.append(registry[key])
+        if providers is not None:
+            seen_names: set[str] = set()
+            for name in providers:
+                key = name.strip().lower()
+                opt_prov = optional_registry.get(key)
+                if opt_prov is not None and not opt_prov.is_configured():
+                    env_hint = ", ".join(opt_prov.required_env_vars)
+                    provider_warnings.append(
+                        f"{opt_prov.name}: skipped (set {env_hint} to enable)"
+                    )
+                    continue
+                prov = registry.get(key)
+                if prov is not None and prov.name not in seen_names:
+                    active_providers.append(prov)
+                    seen_names.add(prov.name)
+        else:
+            active_providers.extend([registry["local"], registry["jlcsearch"]])
+            seen_names = {"local", "jlcsearch"}
+            for opt_prov in optional_registry.values():
+                if opt_prov.is_configured() and opt_prov.name not in seen_names:
+                    active_providers.append(opt_prov)
+                    seen_names.add(opt_prov.name)
 
     effective_fab_hint = (
         fabricator_hint.strip().lower()
@@ -814,7 +836,6 @@ def lookup_components(
     resolved_cache_path = cache_path or get_default_lookup_cache_path()
 
     providers_queried: list[str] = []
-    provider_warnings: list[str] = []
     merged_by_mpn: dict[str, ComponentLookupResult] = {}
 
     for provider in active_providers:

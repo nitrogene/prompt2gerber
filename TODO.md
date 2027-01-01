@@ -5,9 +5,8 @@ See [README.md](README.md) for current capabilities and [CHANGELOG.md](CHANGELOG
 ## Active Backlog
 
 ### Component Catalog & Verification
-- [ ] **Optional LLM PDF cross-check in `components verify`:** Extend the deterministic `prompt2gerber components verify` pipeline (Green/Amber/Red) with an optional independent LLM PDF cross-check that extracts page citations for Amber components.
 - [ ] **Verification-status default policy (`--strict-reviewed` / `--allow-unreviewed`):** Switch `--strict-reviewed` (now available as opt-in alongside `build_report.md` / `build_report.json` unreviewed listings) to default-on with `--allow-unreviewed` once catalog definitions and reference blocks are validated via `components verify`.
-- [ ] **Optional API-key supplier providers v2 (`component_lookup.py`):** Add optional env-var-configured `ComponentProvider` implementations for official DigiKey, Mouser, Nexar/Octopart, and LCSC APIs (graceful no-op when unconfigured).
+- [ ] **Live integration test with free-tier supplier providers (`component_providers.py`):** Validate the optional v2 supplier adapters end-to-end against live free-tier/sandbox API keys (Mouser Search API, DigiKey Sandbox `DIGIKEY_SANDBOX=1`, Nexar free tier) and verify real-world pagination, rate limits, and package normalization.
 - [ ] **GitHub PR contribution workflow (`components contribute` / `approve --pr`):** Optional contribution flow via `gh` CLI for approved components and missing `.kicad_mod` / `.step` assets from `libs/footprints/` into `data/footprints/`, with official KiCad footprints taking precedence and marking superseded community footprints `deprecated`.
 
 ### Routing & Reference Blocks
@@ -17,5 +16,4 @@ See [README.md](README.md) for current capabilities and [CHANGELOG.md](CHANGELOG
 - [ ] **Reference circuit blocks catalog expansion & PCB snippet extraction (`data/blocks/`):** Expand the library of validated pre-placed/pre-routed blocks (e.g., LDO, USB-C + CC + inline ESD, crystal + load caps, CAN/RS485 transceiver + TVS) on top of the existing `data/blocks/` engine, and add a helper to extract validated sub-circuits from `.kicad_pcb` boards into reusable block definitions (`data/blocks/` or `libs/blocks/`).
 
 ### Maintainability & CI
-- [ ] **Large-module decomposition (`pipeline2.py`, `annealer.py`):** Continue splitting `run_pipeline2()` (~700 lines) and `annealer.py` (~1 600 lines) into cohesive, unit-testable sub-modules.
 - [ ] **CI KiCad E2E smoke test (`.github/workflows/ci.yml`):** Evaluate running a headless KiCad end-to-end smoke test on pull requests.

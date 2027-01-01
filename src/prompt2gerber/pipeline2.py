@@ -62,9 +62,18 @@ from prompt2gerber.kicad.pcb_adapter import (
 from prompt2gerber.migration_audit import audit_workspace_migration
 from prompt2gerber.pipeline2_helpers import (
     backoff_margins_on_overlap,
+    build_stage_timings_summary,
+    compute_attempt_rank,
     extract_component_near_map,
+    format_emc_summary_messages,
     select_congestion_rip_nets,
     update_margins_from_diagnosis,
+)
+from prompt2gerber.pipeline2_helpers import (
+    is_complex_board as _is_complex_board,
+)
+from prompt2gerber.pipeline2_helpers import (
+    resolve_attempt_routing_budget as _resolve_attempt_routing_budget,
 )
 from prompt2gerber.schemas import BoardConstraints, Netlist, PcbManifest
 
@@ -91,49 +100,6 @@ class Pipeline2Result:
     render_3d_files: list[Path] = field(default_factory=list)
     stage_timings_sec: dict[str, Any] = field(default_factory=dict)
     emc_metrics: dict[str, Any] = field(default_factory=dict)
-
-
-def _is_complex_board(
-    nets_count: int,
-    constraints: BoardConstraints,
-    *,
-    fanout_enabled: bool,
-) -> bool:
-    """Return True when board density or SI constraints warrant a higher initial routing effort."""
-    return bool(
-        fanout_enabled
-        or nets_count >= 40
-        or constraints.differential_pairs
-        or constraints.length_matching_groups
-    )
-
-
-def _resolve_attempt_routing_budget(
-    attempt: int,
-    *,
-    is_complex: bool,
-    explicit_multi_start: int | None,
-    explicit_max_time_sec: int | None,
-    adaptive_max_time_sec: int,
-) -> tuple[int, int | None]:
-    """Scale `multi_start` and FastRoute wall-clock cap from board difficulty and retry index."""
-    if explicit_multi_start is not None:
-        attempt_multi_start = explicit_multi_start
-    elif attempt == 0:
-        attempt_multi_start = 2 if is_complex else 1
-    else:
-        attempt_multi_start = 4
-
-    if explicit_max_time_sec == 0:
-        attempt_max_time: int | None = None
-    elif explicit_max_time_sec is not None:
-        attempt_max_time = explicit_max_time_sec
-    elif attempt == 0:
-        attempt_max_time = min(240 if is_complex else 180, adaptive_max_time_sec)
-    else:
-        attempt_max_time = adaptive_max_time_sec
-
-    return attempt_multi_start, attempt_max_time
 
 
 def run_pipeline2(
@@ -582,30 +548,13 @@ def run_pipeline2(
                         viols = c_viol
                 cong_seed_ses.unlink(missing_ok=True)
                 cong_out_ses.unlink(missing_ok=True)
-        emc_tiebreak = 0.0
-        if manifest is not None and manifest.rigid_groups:
-            for grp in manifest.rigid_groups:
-                if not isinstance(grp, dict):
-                    continue
-                raw_m = grp.get("components") or grp.get("members") or grp.get("refs") or []
-                pts = [
-                    (float(placement.placements[str(r)]["x_mm"]), float(placement.placements[str(r)]["y_mm"]))
-                    for r in raw_m
-                    if str(r) in placement.placements
-                ]
-                if len(pts) >= 2:
-                    span = max(
-                        max(p[0] for p in pts) - min(p[0] for p in pts),
-                        max(p[1] for p in pts) - min(p[1] for p in pts),
-                    )
-                    max_span = float(grp.get("max_span_mm") or max(6.0, 2.5 * len(pts)))
-                    emc_tiebreak += span + (10.0 * (span - max_span) if span > max_span else 0.0)
-        rank = (
-            placement.overlaps,
-            int(unrouted) if unrouted is not None else 999999,
-            int(viols) if viols is not None else 999999,
-            placement.oob_free,
-            round(emc_tiebreak, 2),
+        rank = compute_attempt_rank(
+            overlaps=placement.overlaps,
+            unrouted=unrouted,
+            viols=viols,
+            oob_free=placement.oob_free,
+            placements=placement.placements,
+            rigid_groups=manifest.rigid_groups if manifest is not None else None,
         )
         if best_placement is None or rank < best_rank:
             best_placement = placement
@@ -695,31 +644,8 @@ def run_pipeline2(
         component_near=post_component_near or None,
         component_values=post_component_values or None,
     )
-    dec_over = emc_metrics.get("decoupling_over_limit", [])
-    esd_offline = [e for e in emc_metrics.get("esd_inline", []) if not e.get("is_ordered", True)]
-    smps_loops = emc_metrics.get("smps_loops", [])
-    max_dec_mm = max(
-        (float(d.get("dist_mm", 0.0)) for d in dec_over),
-        default=float(
-            emc_metrics.get("max_decoupling_dist_mm", emc_metrics.get("max_decoupling_mm", 0.0)) or 0.0
-        ),
-    )
-    max_smps_nh = max((float(s.get("loop_inductance_nh", 0.0)) for s in smps_loops), default=0.0)
-    if dec_over or esd_offline or smps_loops or max_dec_mm > 0.0:
-        _emit(
-            f"      [EMC] max_decoupling={max_dec_mm:.1f}mm ({len(dec_over)} > 3mm), "
-            f"esd_offline={len(esd_offline)}, max_smps_loop={max_smps_nh:.2f}nH"
-        )
-    for over in dec_over[:3]:
-        _emit(
-            f"      [Hint] (power-001) Decoupling {over['pair']} distance is {over['dist_mm']}mm "
-            f"({over['inductance_nh']} nH); keep <= 3.0mm where possible."
-        )
-    for esd in esd_offline:
-        _emit(
-            f"      [Hint] (if-002) ESD {esd['esd']} on {esd['net']} is off-line "
-            f"(detour={esd['detour_mm']}mm)."
-        )
+    for msg in format_emc_summary_messages(emc_metrics):
+        _emit(msg)
     vias = compute_stitching_vias(post_snapshot, constraints)
     stitching_vias_added = add_stitching_vias(pcb_file, [asdict(v) for v in vias])
     polish_board_dfm(pcb_file)
@@ -864,25 +790,16 @@ def run_pipeline2(
     export_sec = round(time.monotonic() - t_export, 3)
 
     total_sec = round(time.monotonic() - t_pipeline_start, 3)
-    place_total = round(sum(float(a.get("placement_sec", 0.0)) for a in attempt_timings), 3)
-    route_total = round(sum(float(a.get("fastroute_sec", 0.0)) for a in attempt_timings), 3)
-    stage_timings_sec: dict[str, Any] = {
-        "init_pcb_sec": init_pcb_sec,
-        "placement_total_sec": place_total,
-        "fastroute_total_sec": route_total,
-        "ses_import_sec": ses_import_sec,
-        "stitching_sec": stitching_sec,
-        "drc_sec": drc_sec,
-        "export_sec": export_sec,
-        "total_sec": total_sec,
-        "attempts": attempt_timings,
-    }
-    _emit(
-        f"      [Timing] total={total_sec:.1f}s (init={init_pcb_sec:.1f}s, "
-        f"place={place_total:.1f}s, route={route_total:.1f}s, "
-        f"ses={ses_import_sec:.1f}s, stitch={stitching_sec:.1f}s, "
-        f"drc={drc_sec:.1f}s, export={export_sec:.1f}s)"
+    stage_timings_sec, timing_line = build_stage_timings_summary(
+        init_pcb_sec=init_pcb_sec,
+        ses_import_sec=ses_import_sec,
+        stitching_sec=stitching_sec,
+        drc_sec=drc_sec,
+        export_sec=export_sec,
+        total_sec=total_sec,
+        attempt_timings=attempt_timings,
     )
+    _emit(timing_line)
 
     return Pipeline2Result(
         workspace=ws,
