@@ -41,6 +41,7 @@ def test_fastroute_runner_build_command(tmp_path: Path) -> None:
         "--router.min_trace_width_um=200",
         "--router.copper_to_edge_clearance_um=500",
         f"--report={ses.resolve().with_suffix('.fastroute.json')}",
+        "--router.fanout.enabled=false",
     ]
 
 

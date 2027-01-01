@@ -271,6 +271,8 @@ class FastRouteRunner:
             cmd.append(f"--router.max_bend_angle={self.max_bend_angle}")
         if self.fanout_enabled:
             cmd.append("--router.fanout.enabled=true")
+        else:
+            cmd.append("--router.fanout.enabled=false")
         if self.optimizer_mode:
             cmd.append(f"--optimizer-mode={self.optimizer_mode}")
         if self.layer_heights_mm:
