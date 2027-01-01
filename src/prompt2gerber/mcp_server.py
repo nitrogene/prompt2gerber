@@ -136,6 +136,40 @@ def _tool_component_verify(args: dict[str, Any]) -> dict[str, Any]:
     return report.model_dump(mode="json")
 
 
+def _tool_datasheet_extract(args: dict[str, Any]) -> dict[str, Any]:
+    from prompt2gerber.datasheet_extract import extract_datasheet_info, resolve_datasheet_pdf
+
+    workspace = _resolve_mcp_workspace(args["workspace"]) if args.get("workspace") else None
+    pdf_arg = _resolve_mcp_workspace(str(args["pdf_path"])) if args.get("pdf_path") else None
+    mpn_arg = str(args["mpn"]) if args.get("mpn") else None
+    raw_pages = args.get("pages")
+    pages: list[int] | None = (
+        [int(p) for p in raw_pages] if isinstance(raw_pages, list) and raw_pages else None
+    )
+    pdf_path, resolved_mpn = resolve_datasheet_pdf(
+        mpn=mpn_arg, pdf_path=pdf_arg, workspace_dir=workspace
+    )
+    report = extract_datasheet_info(pdf_path, mpn=resolved_mpn, pages=pages)
+    return report.model_dump(mode="json")
+
+
+def _tool_datasheet_render_page(args: dict[str, Any]) -> dict[str, Any]:
+    from prompt2gerber.datasheet_extract import (
+        DEFAULT_RENDER_DPI,
+        render_datasheet_page_png,
+        resolve_datasheet_pdf,
+    )
+
+    workspace = _resolve_mcp_workspace(args["workspace"]) if args.get("workspace") else None
+    pdf_arg = _resolve_mcp_workspace(str(args["pdf_path"])) if args.get("pdf_path") else None
+    mpn_arg = str(args["mpn"]) if args.get("mpn") else None
+    page = int(args["page"])
+    dpi = int(args.get("dpi", DEFAULT_RENDER_DPI))
+    pdf_path, _ = resolve_datasheet_pdf(mpn=mpn_arg, pdf_path=pdf_arg, workspace_dir=workspace)
+    res = render_datasheet_page_png(pdf_path, page, dpi=dpi)
+    return res.model_dump(mode="json")
+
+
 def _tool_pins(args: dict[str, Any]) -> dict[str, Any]:
     symbol = str(args["symbol"])
     rebuild = bool(args.get("rebuild", False))
@@ -476,6 +510,40 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "datasheet_extract",
+        "description": (
+            "Deterministically locate datasheet sections (pinout, package, abs_max, operating, typical_app, ordering), "
+            "extract tables, and parse cited pin candidates from a cached MPN or local PDF datasheet."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "mpn": {"type": "string"},
+                "pdf_path": {"type": "string"},
+                "pages": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+                "workspace": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "datasheet_render_page",
+        "description": (
+            "Render a single 1-indexed datasheet PDF page locally to a PNG in the user cache (outside git) "
+            "so the calling multimodal agent can visually inspect pinout/package/application figures natively."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "mpn": {"type": "string"},
+                "pdf_path": {"type": "string"},
+                "page": {"type": "integer", "minimum": 1},
+                "dpi": {"type": "integer", "minimum": 72, "maximum": 300},
+                "workspace": {"type": "string"},
+            },
+            "required": ["page"],
+        },
+    },
+    {
         "name": "pins",
         "description": "List exact pin numbers, names, and electrical types for a KiCad symbol.",
         "inputSchema": {
@@ -605,6 +673,8 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "component_lookup": _tool_component_lookup,
     "component_fetch_datasheet": _tool_component_fetch_datasheet,
     "component_verify": _tool_component_verify,
+    "datasheet_extract": _tool_datasheet_extract,
+    "datasheet_render_page": _tool_datasheet_render_page,
     "pins": _tool_pins,
     "sch_build": _tool_sch_build,
     "pcb_build": _tool_pcb_build,

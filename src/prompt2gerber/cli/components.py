@@ -330,3 +330,99 @@ def components_verify(
 
     if report.red > 0 or (strict and report.amber > 0):
         raise typer.Exit(code=1)
+
+
+@components_app.command("extract")
+def components_extract(
+    mpn: Annotated[
+        str | None,
+        typer.Option("--mpn", help="Component MPN (uses cached/DB datasheet PDF)."),
+    ] = None,
+    pdf: Annotated[
+        Path | None,
+        typer.Option("--pdf", help="Path to a local PDF datasheet."),
+    ] = None,
+    pages: Annotated[
+        str | None,
+        typer.Option("--pages", help="Optional comma-separated 1-indexed pages for table extraction (e.g. '3,4')."),
+    ] = None,
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit the full deterministic extraction report as JSON."),
+    ] = False,
+) -> None:
+    """Deterministically locate datasheet sections, extract tables, and parse pin candidates."""
+    from prompt2gerber.datasheet_extract import extract_datasheet_info, resolve_datasheet_pdf
+
+    parsed_pages: list[int] | None = None
+    if pages:
+        try:
+            parsed_pages = [int(tok.strip()) for tok in pages.split(",") if tok.strip()]
+        except ValueError as exc:
+            typer.echo(f"Error: invalid --pages '{pages}' (expected comma-separated integers).", err=True)
+            raise typer.Exit(code=1) from exc
+
+    try:
+        pdf_path, resolved_mpn = resolve_datasheet_pdf(mpn=mpn, pdf_path=pdf, workspace_dir=Path.cwd())
+        report = extract_datasheet_info(pdf_path, mpn=resolved_mpn, pages=parsed_pages)
+    except Exception as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if json_output:
+        typer.echo(json.dumps(report.model_dump(mode="json"), indent=2))
+        return
+
+    typer.echo(
+        f"Datasheet: {report.pdf_path} ({report.page_count} pages, sha256={report.sha256[:12]}...)"
+    )
+    if report.scanned_warning:
+        typer.echo("  [WARN] Low text density: PDF appears scanned/image-only.", err=True)
+    for warn in report.warnings:
+        typer.echo(f"  [WARN] {warn}", err=True)
+    for sec, hits in report.page_map.sections.items():
+        if hits:
+            page_list = ", ".join(f"p.{h.page}(score={h.score})" for h in hits[:3])
+            typer.echo(f"  Section {sec:11s}: {page_list}")
+    typer.echo(f"  Tables extracted   : {len(report.tables)}")
+    typer.echo(f"  Pin candidates     : {len(report.pin_candidates)}")
+    for pin in report.pin_candidates[:20]:
+        typer.echo(f"    - Pin {pin.number:>4s} : {pin.name} (p.{pin.cite.page})")
+
+
+@components_app.command("render-page")
+def components_render_page(
+    page: Annotated[int, typer.Option("--page", "-p", min=1, help="1-indexed PDF page number to render.")],
+    mpn: Annotated[
+        str | None,
+        typer.Option("--mpn", help="Component MPN (uses cached/DB datasheet PDF)."),
+    ] = None,
+    pdf: Annotated[
+        Path | None,
+        typer.Option("--pdf", help="Path to a local PDF datasheet."),
+    ] = None,
+    dpi: Annotated[
+        int,
+        typer.Option("--dpi", help="Render resolution in DPI (72..300, default 150)."),
+    ] = 150,
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit rendered PNG metadata as JSON."),
+    ] = False,
+) -> None:
+    """Render a single datasheet PDF page locally to PNG (in user cache, outside git) for visual inspection."""
+    from prompt2gerber.datasheet_extract import render_datasheet_page_png, resolve_datasheet_pdf
+
+    try:
+        pdf_path, _ = resolve_datasheet_pdf(mpn=mpn, pdf_path=pdf, workspace_dir=Path.cwd())
+        res = render_datasheet_page_png(pdf_path, page, dpi=dpi)
+    except Exception as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if json_output:
+        typer.echo(json.dumps(res.model_dump(mode="json"), indent=2))
+        return
+    dims = f" ({res.width_px}x{res.height_px}px)" if res.width_px and res.height_px else ""
+    typer.echo(f"[rendered p.{res.page} @ {res.dpi} DPI{dims}] {res.image_path}")
+

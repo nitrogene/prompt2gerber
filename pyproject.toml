@@ -31,6 +31,13 @@ dependencies = [
     "typer>=0.12.0",
 ]
 
+[project.optional-dependencies]
+extract = [
+    "pypdf>=5.0.0",
+    "pdfplumber>=0.11.0",
+    "pypdfium2>=4.30.0",
+]
+
 [project.urls]
 Homepage = "https://github.com/nitrogene/prompt2gerber"
 Repository = "https://github.com/nitrogene/prompt2gerber"

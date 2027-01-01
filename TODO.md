@@ -15,7 +15,7 @@ See [README.md](README.md) for current capabilities and [CHANGELOG.md](CHANGELOG
   - Add citation proofs (`cite: {page, quote}` / `{page, figure}`) and `datasheet_sha256` to `ComponentDefinition` (`DatasheetCitation`, `ordering_code`, `package_cite`, `ComponentPin.cite`).
   - Verify citations deterministically in `component_verify.py` (quote exists on cited page when `pypdf` is available, pin citation contains both pin number and name), add KiCad symbol pin-name cross-check with alias table (`VI`/`VIN`/`IN`, etc.), and validate pin count against package (thermal pad handled separately).
   - Make `components approve` run `verify_component` and refuse `red` status, require interactive human confirmation (remove `--yes` from `datasheet_extract_skill.md.tmpl`), and expose `component_verify` as an MCP tool in `mcp_server.py`.
-- [ ] **Lot 2 — Deterministic PDF extraction helpers (`components extract` & MCP primitives):**
+- [x] **Lot 2 — Deterministic PDF extraction helpers (`components extract` & MCP primitives):**
   - Add optional `[extract]` dependency group (`pypdf` / `pdfplumber`, optional `pypdfium2` for local page-to-PNG rendering).
   - Implement deterministic page locator (pinout, package, abs-max/operating limits, typical application), table extraction without AI (`pdfplumber`), OCR warning on scanned PDFs, and local `datasheet_render_page(mpn, page)` PNG export so the calling multimodal agent inspects figures natively (zero external vision API, no copyrighted figure images committed to git).
   - Optional cross-check against external `easyeda2kicad` (AGPL-3.0, invoked externally as cross-check only, never as proof).
