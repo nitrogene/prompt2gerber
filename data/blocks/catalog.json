@@ -1,7 +1,153 @@
 {
   "schema_version": 1,
-  "count": 1,
+  "count": 5,
   "blocks": [
+    {
+      "id": "clock/crystal_osc",
+      "family": "clock",
+      "name": "crystal_osc",
+      "description": "4-Pin 3225 SMD Crystal Oscillator (Y1) with symmetric load capacitors (C_L1, C_L2), GND guard vias, and REF_GND keepout beneath crystal",
+      "keywords": [
+        "crystal",
+        "oscillator",
+        "xtal",
+        "clock",
+        "hse",
+        "3225",
+        "load-cap"
+      ],
+      "min_layers": 2,
+      "variants": [
+        "default"
+      ],
+      "ports": [
+        "XTAL_IN",
+        "XTAL_OUT",
+        "GND"
+      ],
+      "params": [],
+      "bbox_mm": [
+        9.0,
+        7.0
+      ],
+      "kb_rules": [
+        "clk-001",
+        "stackup-003"
+      ],
+      "reviewed_by_human": true
+    },
+    {
+      "id": "interfaces/can_tja1051_tvs",
+      "family": "interfaces",
+      "name": "can_tja1051_tvs",
+      "description": "High-Speed CAN Transceiver (TJA1051T/3/1J, SOIC-8, 5V/3.3V VIO) with 100nF VCC/VIO decoupling, 120R bus termination, and NUP2105LT1G dual-line CAN TVS",
+      "keywords": [
+        "can",
+        "can-fd",
+        "transceiver",
+        "tja1051",
+        "tvs",
+        "nup2105",
+        "termination",
+        "120r",
+        "interface"
+      ],
+      "min_layers": 2,
+      "variants": [
+        "default"
+      ],
+      "ports": [
+        "VCC_5V",
+        "VIO",
+        "CAN_TX",
+        "CAN_RX",
+        "CANH",
+        "CANL",
+        "GND"
+      ],
+      "params": [],
+      "bbox_mm": [
+        16.0,
+        11.0
+      ],
+      "kb_rules": [
+        "if-003",
+        "power-001",
+        "stackup-003"
+      ],
+      "reviewed_by_human": true
+    },
+    {
+      "id": "interfaces/usbc_esd",
+      "family": "interfaces",
+      "name": "usbc_esd",
+      "description": "USB-C 2.0 Power/Data Interface (USB_C_Receptacle_USB2.0_16P) with 5.1k CC1/CC2 UFP pull-downs, inline USBLC6-2SC6 ESD protection, and 100nF VBUS decoupling",
+      "keywords": [
+        "usb",
+        "usb-c",
+        "type-c",
+        "esd",
+        "usblc6",
+        "cc",
+        "5.1k",
+        "interface"
+      ],
+      "min_layers": 2,
+      "variants": [
+        "default"
+      ],
+      "ports": [
+        "VBUS",
+        "USB_DP",
+        "USB_DM",
+        "GND"
+      ],
+      "params": [],
+      "bbox_mm": [
+        16.0,
+        14.0
+      ],
+      "kb_rules": [
+        "if-001",
+        "if-002",
+        "stackup-003"
+      ],
+      "reviewed_by_human": true
+    },
+    {
+      "id": "power/ams1117_ldo",
+      "family": "power",
+      "name": "ams1117_ldo",
+      "description": "1A 3.3V Low-Dropout Linear Regulator (AMS1117-3.3, SOT-223-3) with 10uF input, 22uF bulk + 100nF HF output decoupling, and thermal GND vias",
+      "keywords": [
+        "ldo",
+        "linear",
+        "regulator",
+        "3.3v",
+        "ams1117",
+        "power",
+        "1a"
+      ],
+      "min_layers": 2,
+      "variants": [
+        "default"
+      ],
+      "ports": [
+        "VIN",
+        "VOUT",
+        "GND"
+      ],
+      "params": [],
+      "bbox_mm": [
+        14.0,
+        10.0
+      ],
+      "kb_rules": [
+        "power-001",
+        "stackup-003"
+      ],
+      "reviewed_by_human": true
+    },
     {
       "id": "power/tps54331_buck",
       "family": "power",

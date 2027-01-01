@@ -1,0 +1,130 @@
+{
+  "id": "power/ams1117_ldo",
+  "family": "power",
+  "name": "ams1117_ldo",
+  "description": "1A 3.3V Low-Dropout Linear Regulator (AMS1117-3.3, SOT-223-3) with 10uF input, 22uF bulk + 100nF HF output decoupling, and thermal GND vias",
+  "keywords": [
+    "ldo",
+    "linear",
+    "regulator",
+    "3.3v",
+    "ams1117",
+    "power",
+    "1a"
+  ],
+  "fields": {
+    "ic_mpn": "AMS1117-3.3",
+    "topology": "ldo"
+  },
+  "source": "AMS1117 Datasheet Typical Application (SOT-223-3)",
+  "kb_rules": [
+    "power-001",
+    "stackup-003"
+  ],
+  "reviewed_by_human": true,
+  "bbox_mm": [14.0, 10.0],
+  "ports": [
+    {
+      "name": "VIN",
+      "description": "Unregulated DC input supply (4.5V to 12V)",
+      "required": true,
+      "direction": "power_in",
+      "net_class": "Power"
+    },
+    {
+      "name": "VOUT",
+      "description": "Regulated 3.3V output rail (up to 1A)",
+      "required": true,
+      "direction": "power_out",
+      "net_class": "Power"
+    },
+    {
+      "name": "GND",
+      "description": "Ground reference",
+      "required": true,
+      "direction": "power_in",
+      "default_net": "GND"
+    }
+  ],
+  "components": [
+    {
+      "local_ref": "U1",
+      "symbol": "Regulator_Linear:AMS1117-3.3",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "value": "AMS1117-3.3",
+      "mpn": "AMS1117-3.3",
+      "package": "SOT-223-3",
+      "role": "ldo"
+    },
+    {
+      "local_ref": "C_IN",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "value": "10uF/16V",
+      "package": "0805",
+      "role": "decoupling"
+    },
+    {
+      "local_ref": "C_OUT",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "value": "22uF/10V",
+      "package": "0805",
+      "role": "decoupling"
+    },
+    {
+      "local_ref": "C_OUT_HF",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100nF",
+      "package": "0603",
+      "role": "decoupling"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VIN",
+      "port": "VIN",
+      "net_class": "Power",
+      "connections": [
+        {"ref": "U1", "pin": "3"},
+        {"ref": "C_IN", "pin": "1"}
+      ]
+    },
+    {
+      "name": "VOUT",
+      "port": "VOUT",
+      "net_class": "Power",
+      "connections": [
+        {"ref": "U1", "pin": "2"},
+        {"ref": "C_OUT", "pin": "1"},
+        {"ref": "C_OUT_HF", "pin": "1"}
+      ]
+    },
+    {
+      "name": "GND",
+      "port": "GND",
+      "connections": [
+        {"ref": "U1", "pin": "1"},
+        {"ref": "C_IN", "pin": "2"},
+        {"ref": "C_OUT", "pin": "2"},
+        {"ref": "C_OUT_HF", "pin": "2"}
+      ]
+    }
+  ],
+  "variants": {
+    "default": {
+      "pcb_file": "default.kicad_pcb",
+      "min_layers": 2,
+      "preferred_layers": [2, 4],
+      "layer_roles": {
+        "F.Cu": "TOP_SIG",
+        "B.Cu": "BOT_SIG"
+      },
+      "require_adjacent_gnd": true,
+      "impedance_controlled": false,
+      "allow_bottom_flip": true,
+      "description": "Compact 2L/4L LDO layout with wide VIN/VOUT copper and GND via stitching"
+    }
+  }
+}

@@ -86,8 +86,9 @@ jobs:
         run: uv run pytest -v
 
   e2e-kicad:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       UV_PYTHON: "3.13"
     steps:
@@ -112,6 +113,11 @@ jobs:
 
       - name: Verify toolchain and download FastRoute
         run: uv run prompt2gerber doctor --setup
+
+      - name: Verify reference blocks and KiCad-backed component catalog checks
+        run: |
+          uv run prompt2gerber blocks list
+          uv run prompt2gerber components verify --mpn TPS54331DR
 
       - name: Run KiCad smoke test and minimal unmocked build
         run: |

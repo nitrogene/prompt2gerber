@@ -1,0 +1,190 @@
+{
+  "id": "interfaces/usbc_esd",
+  "family": "interfaces",
+  "name": "usbc_esd",
+  "description": "USB-C 2.0 Power/Data Interface (USB_C_Receptacle_USB2.0_16P) with 5.1k CC1/CC2 UFP pull-downs, inline USBLC6-2SC6 ESD protection, and 100nF VBUS decoupling",
+  "keywords": [
+    "usb",
+    "usb-c",
+    "type-c",
+    "esd",
+    "usblc6",
+    "cc",
+    "5.1k",
+    "interface"
+  ],
+  "fields": {
+    "esd_mpn": "USBLC6-2SC6",
+    "topology": "usb2_ufp_esd"
+  },
+  "source": "USB Type-C Spec + ST USBLC6-2SC6 Datasheet (inline ESD)",
+  "kb_rules": [
+    "if-001",
+    "if-002",
+    "stackup-003"
+  ],
+  "reviewed_by_human": true,
+  "bbox_mm": [16.0, 14.0],
+  "ports": [
+    {
+      "name": "VBUS",
+      "description": "USB 5V power rail",
+      "required": true,
+      "direction": "power_out",
+      "net_class": "Power"
+    },
+    {
+      "name": "USB_DP",
+      "description": "Protected USB D+ differential line to host/MCU",
+      "required": true,
+      "direction": "bidirectional",
+      "net_class": "USB_Diff"
+    },
+    {
+      "name": "USB_DM",
+      "description": "Protected USB D- differential line to host/MCU",
+      "required": true,
+      "direction": "bidirectional",
+      "net_class": "USB_Diff"
+    },
+    {
+      "name": "GND",
+      "description": "Ground reference",
+      "required": true,
+      "direction": "power_in",
+      "default_net": "GND"
+    }
+  ],
+  "components": [
+    {
+      "local_ref": "J1",
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "footprint": "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
+      "value": "USB-C_2.0",
+      "package": "USB-C-16P",
+      "role": "connector"
+    },
+    {
+      "local_ref": "U_ESD",
+      "symbol": "Power_Protection:USBLC6-2SC6",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "value": "USBLC6-2SC6",
+      "mpn": "USBLC6-2SC6",
+      "package": "SOT-23-6",
+      "role": "esd"
+    },
+    {
+      "local_ref": "R_CC1",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "5.1k",
+      "package": "0603",
+      "role": "pulldown"
+    },
+    {
+      "local_ref": "R_CC2",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "5.1k",
+      "package": "0603",
+      "role": "pulldown"
+    },
+    {
+      "local_ref": "C_VBUS",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100nF",
+      "package": "0603",
+      "role": "decoupling"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VBUS",
+      "port": "VBUS",
+      "net_class": "Power",
+      "connections": [
+        {"ref": "J1", "pin": "A4"},
+        {"ref": "J1", "pin": "B4"},
+        {"ref": "U_ESD", "pin": "5"},
+        {"ref": "C_VBUS", "pin": "1"}
+      ]
+    },
+    {
+      "name": "USB_DP_RAW",
+      "net_class": "USB_Diff",
+      "connections": [
+        {"ref": "J1", "pin": "A6"},
+        {"ref": "J1", "pin": "B6"},
+        {"ref": "U_ESD", "pin": "1"}
+      ]
+    },
+    {
+      "name": "USB_DM_RAW",
+      "net_class": "USB_Diff",
+      "connections": [
+        {"ref": "J1", "pin": "A7"},
+        {"ref": "J1", "pin": "B7"},
+        {"ref": "U_ESD", "pin": "3"}
+      ]
+    },
+    {
+      "name": "USB_DP",
+      "port": "USB_DP",
+      "net_class": "USB_Diff",
+      "connections": [
+        {"ref": "U_ESD", "pin": "6"}
+      ]
+    },
+    {
+      "name": "USB_DM",
+      "port": "USB_DM",
+      "net_class": "USB_Diff",
+      "connections": [
+        {"ref": "U_ESD", "pin": "4"}
+      ]
+    },
+    {
+      "name": "CC1",
+      "connections": [
+        {"ref": "J1", "pin": "A5"},
+        {"ref": "R_CC1", "pin": "1"}
+      ]
+    },
+    {
+      "name": "CC2",
+      "connections": [
+        {"ref": "J1", "pin": "B5"},
+        {"ref": "R_CC2", "pin": "1"}
+      ]
+    },
+    {
+      "name": "GND",
+      "port": "GND",
+      "connections": [
+        {"ref": "J1", "pin": "A1"},
+        {"ref": "J1", "pin": "B1"},
+        {"ref": "J1", "pin": "S1"},
+        {"ref": "U_ESD", "pin": "2"},
+        {"ref": "R_CC1", "pin": "2"},
+        {"ref": "R_CC2", "pin": "2"},
+        {"ref": "C_VBUS", "pin": "2"}
+      ]
+    }
+  ],
+  "variants": {
+    "default": {
+      "pcb_file": "default.kicad_pcb",
+      "min_layers": 2,
+      "preferred_layers": [2, 4],
+      "layer_roles": {
+        "F.Cu": "TOP_SIG",
+        "B.Cu": "BOT_SIG"
+      },
+      "require_adjacent_gnd": true,
+      "impedance_controlled": true,
+      "allow_bottom_flip": false,
+      "description": "Edge-mounted USB-C with inline USBLC6-2SC6 ESD and symmetric 5.1k CC pull-downs"
+    }
+  }
+}

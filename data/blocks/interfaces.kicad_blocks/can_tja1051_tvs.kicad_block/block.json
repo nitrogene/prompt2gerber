@@ -1,0 +1,203 @@
+{
+  "id": "interfaces/can_tja1051_tvs",
+  "family": "interfaces",
+  "name": "can_tja1051_tvs",
+  "description": "High-Speed CAN Transceiver (TJA1051T/3/1J, SOIC-8, 5V/3.3V VIO) with 100nF VCC/VIO decoupling, 120R bus termination, and NUP2105LT1G dual-line CAN TVS",
+  "keywords": [
+    "can",
+    "can-fd",
+    "transceiver",
+    "tja1051",
+    "tvs",
+    "nup2105",
+    "termination",
+    "120r",
+    "interface"
+  ],
+  "fields": {
+    "ic_mpn": "TJA1051T/3/1J",
+    "tvs_mpn": "NUP2105LT1G",
+    "topology": "can_transceiver_tvs"
+  },
+  "source": "NXP TJA1051T/3 Datasheet + ON Semi NUP2105LT1G CAN Bus Protection",
+  "kb_rules": [
+    "if-003",
+    "power-001",
+    "stackup-003"
+  ],
+  "reviewed_by_human": true,
+  "bbox_mm": [16.0, 11.0],
+  "ports": [
+    {
+      "name": "VCC_5V",
+      "description": "5V CAN bus transceiver supply",
+      "required": true,
+      "direction": "power_in",
+      "net_class": "Power"
+    },
+    {
+      "name": "VIO",
+      "description": "3.3V or 5V MCU logic I/O reference supply",
+      "required": true,
+      "direction": "power_in",
+      "net_class": "Power"
+    },
+    {
+      "name": "CAN_TX",
+      "description": "Transmit data input from MCU CAN controller",
+      "required": true,
+      "direction": "input"
+    },
+    {
+      "name": "CAN_RX",
+      "description": "Receive data output to MCU CAN controller",
+      "required": true,
+      "direction": "output"
+    },
+    {
+      "name": "CANH",
+      "description": "Protected CAN High differential bus line",
+      "required": true,
+      "direction": "bidirectional",
+      "net_class": "CAN_Diff"
+    },
+    {
+      "name": "CANL",
+      "description": "Protected CAN Low differential bus line",
+      "required": true,
+      "direction": "bidirectional",
+      "net_class": "CAN_Diff"
+    },
+    {
+      "name": "GND",
+      "description": "Ground reference",
+      "required": true,
+      "direction": "power_in",
+      "default_net": "GND"
+    }
+  ],
+  "components": [
+    {
+      "local_ref": "U1",
+      "symbol": "Interface_CAN_LIN:TJA1051T-3",
+      "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+      "value": "TJA1051T/3/1J",
+      "mpn": "TJA1051T/3/1J",
+      "package": "SOIC-8",
+      "role": "transceiver"
+    },
+    {
+      "local_ref": "D_TVS",
+      "symbol": "Power_Protection:NUP2105L",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "value": "NUP2105LT1G",
+      "mpn": "NUP2105LT1G",
+      "package": "SOT-23",
+      "role": "tvs"
+    },
+    {
+      "local_ref": "R_TERM",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "120",
+      "package": "0603",
+      "role": "termination"
+    },
+    {
+      "local_ref": "C_VCC",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100nF",
+      "package": "0603",
+      "role": "decoupling"
+    },
+    {
+      "local_ref": "C_VIO",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100nF",
+      "package": "0603",
+      "role": "decoupling"
+    }
+  ],
+  "nets": [
+    {
+      "name": "VCC_5V",
+      "port": "VCC_5V",
+      "net_class": "Power",
+      "connections": [
+        {"ref": "U1", "pin": "3"},
+        {"ref": "C_VCC", "pin": "1"}
+      ]
+    },
+    {
+      "name": "VIO",
+      "port": "VIO",
+      "net_class": "Power",
+      "connections": [
+        {"ref": "U1", "pin": "5"},
+        {"ref": "C_VIO", "pin": "1"}
+      ]
+    },
+    {
+      "name": "CAN_TX",
+      "port": "CAN_TX",
+      "connections": [
+        {"ref": "U1", "pin": "1"}
+      ]
+    },
+    {
+      "name": "CAN_RX",
+      "port": "CAN_RX",
+      "connections": [
+        {"ref": "U1", "pin": "4"}
+      ]
+    },
+    {
+      "name": "CANH",
+      "port": "CANH",
+      "net_class": "CAN_Diff",
+      "connections": [
+        {"ref": "U1", "pin": "7"},
+        {"ref": "R_TERM", "pin": "1"},
+        {"ref": "D_TVS", "pin": "1"}
+      ]
+    },
+    {
+      "name": "CANL",
+      "port": "CANL",
+      "net_class": "CAN_Diff",
+      "connections": [
+        {"ref": "U1", "pin": "6"},
+        {"ref": "R_TERM", "pin": "2"},
+        {"ref": "D_TVS", "pin": "2"}
+      ]
+    },
+    {
+      "name": "GND",
+      "port": "GND",
+      "connections": [
+        {"ref": "U1", "pin": "2"},
+        {"ref": "U1", "pin": "8"},
+        {"ref": "D_TVS", "pin": "3"},
+        {"ref": "C_VCC", "pin": "2"},
+        {"ref": "C_VIO", "pin": "2"}
+      ]
+    }
+  ],
+  "variants": {
+    "default": {
+      "pcb_file": "default.kicad_pcb",
+      "min_layers": 2,
+      "preferred_layers": [2, 4],
+      "layer_roles": {
+        "F.Cu": "TOP_SIG",
+        "B.Cu": "BOT_SIG"
+      },
+      "require_adjacent_gnd": true,
+      "impedance_controlled": true,
+      "allow_bottom_flip": true,
+      "description": "Tightly coupled CANH/CANL differential exit with local 120R termination and NUP2105 TVS"
+    }
+  }
+}

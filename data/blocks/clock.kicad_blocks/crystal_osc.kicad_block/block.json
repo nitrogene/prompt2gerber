@@ -1,0 +1,128 @@
+{
+  "id": "clock/crystal_osc",
+  "family": "clock",
+  "name": "crystal_osc",
+  "description": "4-Pin 3225 SMD Crystal Oscillator (Y1) with symmetric load capacitors (C_L1, C_L2), GND guard vias, and REF_GND keepout beneath crystal",
+  "keywords": [
+    "crystal",
+    "oscillator",
+    "xtal",
+    "clock",
+    "hse",
+    "3225",
+    "load-cap"
+  ],
+  "fields": {
+    "topology": "pierce_crystal"
+  },
+  "source": "ST AN2867 Oscillator Design Guide (symmetric load caps + guard ground)",
+  "kb_rules": [
+    "clk-001",
+    "stackup-003"
+  ],
+  "reviewed_by_human": true,
+  "bbox_mm": [9.0, 7.0],
+  "ports": [
+    {
+      "name": "XTAL_IN",
+      "description": "Crystal input (OSC_IN / XI) to MCU",
+      "required": true,
+      "direction": "bidirectional"
+    },
+    {
+      "name": "XTAL_OUT",
+      "description": "Crystal output (OSC_OUT / XO) to MCU",
+      "required": true,
+      "direction": "bidirectional"
+    },
+    {
+      "name": "GND",
+      "description": "Ground reference for load caps and crystal metallic case",
+      "required": true,
+      "direction": "power_in",
+      "default_net": "GND"
+    }
+  ],
+  "components": [
+    {
+      "local_ref": "Y1",
+      "symbol": "Device:Crystal_GND24",
+      "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+      "value": "8MHz",
+      "package": "3225-4Pin",
+      "role": "crystal"
+    },
+    {
+      "local_ref": "C_L1",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "18pF",
+      "package": "0603",
+      "role": "capacitor"
+    },
+    {
+      "local_ref": "C_L2",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "18pF",
+      "package": "0603",
+      "role": "capacitor"
+    }
+  ],
+  "nets": [
+    {
+      "name": "XTAL_IN",
+      "port": "XTAL_IN",
+      "connections": [
+        {"ref": "Y1", "pin": "1"},
+        {"ref": "C_L1", "pin": "1"}
+      ]
+    },
+    {
+      "name": "XTAL_OUT",
+      "port": "XTAL_OUT",
+      "connections": [
+        {"ref": "Y1", "pin": "3"},
+        {"ref": "C_L2", "pin": "1"}
+      ]
+    },
+    {
+      "name": "GND",
+      "port": "GND",
+      "connections": [
+        {"ref": "Y1", "pin": "2"},
+        {"ref": "Y1", "pin": "4"},
+        {"ref": "C_L1", "pin": "2"},
+        {"ref": "C_L2", "pin": "2"}
+      ]
+    }
+  ],
+  "keepouts": [
+    {
+      "layer_role": "REF_GND",
+      "x_min_mm": -3.5,
+      "y_min_mm": -2.5,
+      "x_max_mm": 3.5,
+      "y_max_mm": 2.5,
+      "no_tracks": true,
+      "no_vias": false,
+      "no_pour": false,
+      "description": "Keep unrelated digital traces out of the crystal return-path area (clk-001)"
+    }
+  ],
+  "variants": {
+    "default": {
+      "pcb_file": "default.kicad_pcb",
+      "min_layers": 2,
+      "preferred_layers": [2, 4],
+      "layer_roles": {
+        "F.Cu": "TOP_SIG",
+        "B.Cu": "BOT_SIG"
+      },
+      "require_adjacent_gnd": true,
+      "impedance_controlled": false,
+      "allow_bottom_flip": true,
+      "description": "Compact symmetric 3225 crystal + 0603 load caps with short local GND vias"
+    }
+  }
+}

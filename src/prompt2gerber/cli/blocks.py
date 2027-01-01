@@ -161,3 +161,61 @@ def blocks_show(
             typer.echo(f"  - {prm.name} = {prm.default}{unit}{bounds}: {prm.description}")
     typer.echo("\nExample netlist.json `blocks` entry:")
     typer.echo(json.dumps(payload["example_netlist_entry"], indent=2))
+
+
+@blocks_app.command("extract")
+def blocks_extract(
+    pcb_path: Annotated[Path, typer.Argument(help="Path to the source `.kicad_pcb` board.")],
+    refs: Annotated[
+        str,
+        typer.Option("--refs", "-r", help="Comma-separated component designators to extract (e.g. 'U1,C1,C2')."),
+    ],
+    block_id: Annotated[
+        str,
+        typer.Option("--id", help="Target block ID in '<family>/<name>' format (e.g. 'power/my_ldo')."),
+    ],
+    netlist: Annotated[
+        Path | None,
+        typer.Option("--netlist", "-n", help="Optional `netlist.json` to preserve exact symbols, MPNs, and ports."),
+    ] = None,
+    ports: Annotated[
+        str | None,
+        typer.Option("--ports", help="Optional comma-separated external port net names (auto-detected if omitted)."),
+    ] = None,
+    dest: Annotated[
+        Path,
+        typer.Option("--dest", "-d", help="Destination blocks directory (e.g. 'libs/blocks' or 'data/blocks')."),
+    ] = Path("libs/blocks"),
+    description: Annotated[
+        str | None,
+        typer.Option("--description", help="Optional human-readable block description."),
+    ] = None,
+    as_json: Annotated[bool, typer.Option("--json", help="Emit extraction summary as JSON.")] = False,
+) -> None:
+    """Extract a pre-placed, pre-routed sub-circuit from a `.kicad_pcb` into a reusable `.kicad_block`."""
+    from prompt2gerber.engines.block_extractor import extract_block_from_pcb
+
+    ref_list = [r.strip() for r in refs.split(",") if r.strip()]
+    port_list = [p.strip() for p in ports.split(",") if p.strip()] if ports else None
+    try:
+        res = extract_block_from_pcb(
+            pcb_path,
+            refs=ref_list,
+            block_id=block_id,
+            dest_dir=dest,
+            netlist_path=netlist,
+            ports=port_list,
+            description=description,
+        )
+    except Exception as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(json.dumps(res.model_dump(mode="json"), indent=2))
+        return
+    typer.echo(
+        f"Extracted block '{res.block_id}' -> {res.block_dir} "
+        f"({res.components_count} comps, {res.segments_count} tracks, {res.vias_count} vias, "
+        f"ports={', '.join(res.ports) or '-'})"
+    )
