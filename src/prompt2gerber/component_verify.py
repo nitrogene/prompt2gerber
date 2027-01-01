@@ -15,6 +15,7 @@ Classifies each component as:
 
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 import json
 import re
@@ -37,6 +38,40 @@ from prompt2gerber.schemas import ComponentDefinition, load_component_db
 from prompt2gerber.schemas.component_db import _safe_filename, get_cached_datasheets_dir
 
 _MECHANICAL_PAD_NAMES = {"MP", "MH", "SH", "SHIELD", ""}
+_THERMAL_PAD_LABELS = {"EP", "EPAD", "PAD", "TAB", "THERMAL", "EXP", "DAP", "GND_EP", "0"}
+_SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+_PACKAGE_PIN_COUNT_RE = re.compile(
+    r"(?:^|[\s_/])"
+    r"(?:SOIC|SOP|SSOP|TSSOP|MSOP|VSSOP|QSOP|HTSSOP|HSOIC|PSOP|"
+    r"QFN|WQFN|VQFN|UQFN|VQFN-HR|DFN|WDFN|UDFN|WSON|SON|"
+    r"LQFP|TQFP|QFP|DIP|PDIP|"
+    r"SOT-23|SOT-223|SOT-323|SOT-363|SOT-563|SC-70|TO-252|TO-263|"
+    r"BGA|FBGA|TFBGA|UFBGA|CSFBGA|WLCSP)"
+    r"-(\d+)(?:-?(\d*)EP)?(?=$|[\s_/(,])",
+    re.IGNORECASE,
+)
+_PIN_ALIAS_GROUPS: tuple[frozenset[str], ...] = (
+    frozenset({"GND", "VSS", "AGND", "DGND", "PGND", "SGND", "GND_EP", "EP", "EPAD", "THERMAL", "TAB", "COM", "0V"}),
+    frozenset({"VIN", "VI", "IN", "V_IN", "VDD", "VCC", "VS", "V+", "VP", "PVIN", "AVIN", "AVDD", "DVDD", "VDDIO", "VBAT", "VBUS", "VSUP", "VREG"}),
+    frozenset({"VOUT", "VO", "OUT", "V_OUT", "REG_OUT"}),
+    frozenset({"EN", "ENABLE", "SHDN", "SD", "CE", "RUN", "ON", "ON_OFF", "VEN"}),
+    frozenset({"RST", "RESET", "NRST", "NRESET", "MR", "MCLR", "XRES"}),
+    frozenset({"FB", "ADJ", "VSENSE", "SENSE", "VFB"}),
+    frozenset({"PG", "PGOOD", "POK", "PWRGD", "NPG"}),
+    frozenset({"NC", "DNC", "NU", "RESERVED"}),
+    frozenset({"SW", "LX", "PH", "PHASE", "OUT"}),
+    frozenset({"BOOT", "BST", "CB", "VBST"}),
+    frozenset({"CS", "CSB", "NSS", "SS", "CE"}),
+    frozenset({"SCL", "SCK", "SCLK", "CLK"}),
+    frozenset({"SDA", "SDI", "MOSI"}),
+    frozenset({"SDO", "MISO"}),
+    frozenset({"TX", "TXD", "DOUT"}),
+    frozenset({"RX", "RXD", "DIN"}),
+    frozenset({"D+", "DP", "USB_DP", "UD+"}),
+    frozenset({"D-", "DM", "USB_DM", "UD-"}),
+    frozenset({"CANH", "CAN_H"}),
+    frozenset({"CANL", "CAN_L"}),
+)
 _POSITIVE_RATING_PREFIXES = (
     "iout_",
     "imax_",
@@ -80,6 +115,7 @@ class ComponentVerificationResult(BaseModel):
     footprint_checked: bool = False
     symbol_checked: bool = False
     datasheet_checked: bool = False
+    citations_checked: bool = False
     llm_checked: bool = False
     llm_summary: str | None = None
     findings: list[VerificationFinding] = Field(default_factory=list)
@@ -94,6 +130,190 @@ class CatalogVerificationReport(BaseModel):
     red: int
     kicad_available: bool
     results: list[ComponentVerificationResult] = Field(default_factory=list)
+
+
+def _normalize_pin_tokens(name: str) -> set[str]:
+    """Normalize a KiCad or datasheet pin name into comparable uppercase tokens."""
+    cleaned = re.sub(r"~\{([^}]+)\}", r"\1", (name or "").strip())
+    raw_parts = re.split(r"[/,\s|]+", cleaned.upper())
+    tokens: set[str] = set()
+    for part in raw_parts:
+        tok = part.strip("~!*#()")
+        if tok:
+            tokens.add(tok)
+            if tok.startswith("N") and len(tok) >= 3 and tok[1:] in {"RST", "RESET", "CS", "EN", "SHDN", "PG", "INT", "IRQ", "WE", "OE", "WP"}:
+                tokens.add(tok[1:])
+    return tokens
+
+
+def _pin_names_compatible(db_name: str, sym_name: str) -> bool:
+    """Return True if two pin names match directly, by token overlap, or by standard alias."""
+    t1 = _normalize_pin_tokens(db_name)
+    t2 = _normalize_pin_tokens(sym_name)
+    if not t1 or not t2:
+        return True
+    if t1 & t2:
+        return True
+    for a in t1:
+        for b in t2:
+            if (len(a) >= 2 and a in b) or (len(b) >= 2 and b in a):
+                return True
+            for group in _PIN_ALIAS_GROUPS:
+                if a in group and b in group:
+                    return True
+    return False
+
+
+def _parse_expected_package_pins(package: str) -> int | None:
+    """Extract expected signal pin count from standard JEDEC/IEC package names."""
+    match = _PACKAGE_PIN_COUNT_RE.search((package or "").strip())
+    if not match:
+        return None
+    count = int(match.group(1))
+    return count if count > 0 else None
+
+
+def _check_package_pin_count(comp: ComponentDefinition) -> list[VerificationFinding]:
+    """Cross-check declared pin count against package name (handling exposed thermal pads)."""
+    if not comp.pins:
+        return []
+    expected = _parse_expected_package_pins(comp.package)
+    if expected is None:
+        return []
+    total_pins = len(comp.pins)
+    signal_pins = [
+        p
+        for p in comp.pins
+        if str(p.number).strip().upper() not in _THERMAL_PAD_LABELS
+        and not (_normalize_pin_tokens(p.name) <= _THERMAL_PAD_LABELS)
+    ]
+    if total_pins == expected or len(signal_pins) == expected or total_pins == expected + 1:
+        return []
+    return [
+        VerificationFinding(
+            severity="warning",
+            check="package",
+            message=(
+                f"Package '{comp.package}' implies {expected} pins, but component defines "
+                f"{total_pins} pin(s) ({len(signal_pins)} non-thermal)."
+            ),
+        )
+    ]
+
+
+def _normalize_ws(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def _extract_pdf_pages_text(pdf_path: Path) -> list[str] | None:
+    """Extract 0-indexed page texts using optional `pypdf` if installed."""
+    try:
+        from pypdf import PdfReader  # type: ignore[import-not-found]
+    except ImportError:
+        return None
+    try:
+        reader = PdfReader(str(pdf_path))
+        return [(page.extract_text() or "") for page in reader.pages]
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _check_citations(
+    comp: ComponentDefinition,
+    pdf_path: Path | None,
+) -> tuple[bool, list[VerificationFinding]]:
+    """Deterministically verify pin/package datasheet citations (structure + optional PDF text)."""
+    findings: list[VerificationFinding] = []
+    cited_items: list[tuple[str, Any, str | None, str | None]] = []
+    if comp.package_cite is not None:
+        cited_items.append(("package", comp.package_cite, None, comp.package))
+    for pin in comp.pins:
+        if pin.cite is not None:
+            cited_items.append((f"pin {pin.number} ({pin.name})", pin.cite, str(pin.number).strip(), pin.name.strip()))
+
+    if not cited_items:
+        return False, findings
+
+    pages_text: list[str] | None = (
+        _extract_pdf_pages_text(pdf_path)
+        if pdf_path is not None and pdf_path.is_file()
+        else None
+    )
+    if pdf_path is not None and pdf_path.is_file() and pages_text is None:
+        findings.append(
+            VerificationFinding(
+                severity="info",
+                check="citation",
+                message="Install optional PDF reader (`pypdf`) to verify citation quotes against PDF pages.",
+            )
+        )
+
+    for label, cite, pin_num, pin_name in cited_items:
+        quote = (cite.quote or "").strip()
+        figure = (cite.figure or "").strip()
+        if not quote and not figure:
+            findings.append(
+                VerificationFinding(
+                    severity="warning",
+                    check="citation",
+                    message=f"Citation for {label} (page {cite.page}) has neither `quote` nor `figure`.",
+                )
+            )
+        if quote and pin_num is not None and pin_name is not None:
+            q_low = quote.lower()
+            has_num = bool(re.search(rf"(?<![A-Za-z0-9]){re.escape(pin_num.lower())}(?![A-Za-z0-9])", q_low))
+            name_tokens = _normalize_pin_tokens(pin_name)
+            has_name = any(tok.lower() in q_low for tok in name_tokens) if name_tokens else True
+            if not has_num and not has_name:
+                findings.append(
+                    VerificationFinding(
+                        severity="error",
+                        check="citation",
+                        message=(
+                            f"Citation quote for {label} (page {cite.page}) contains neither "
+                            f"pin number '{pin_num}' nor pin name '{pin_name}'."
+                        ),
+                    )
+                )
+            elif not has_num or not has_name:
+                findings.append(
+                    VerificationFinding(
+                        severity="warning",
+                        check="citation",
+                        message=(
+                            f"Citation quote for {label} (page {cite.page}) should include both "
+                            f"pin number '{pin_num}' and pin name '{pin_name}'."
+                        ),
+                    )
+                )
+
+        if pages_text is not None:
+            if cite.page > len(pages_text):
+                findings.append(
+                    VerificationFinding(
+                        severity="error",
+                        check="citation",
+                        message=(
+                            f"Citation for {label} references page {cite.page}, "
+                            f"but PDF only has {len(pages_text)} page(s)."
+                        ),
+                    )
+                )
+            elif quote:
+                page_norm = _normalize_ws(pages_text[cite.page - 1])
+                quote_norm = _normalize_ws(quote)
+                if quote_norm and quote_norm not in page_norm:
+                    findings.append(
+                        VerificationFinding(
+                            severity="error",
+                            check="citation",
+                            message=(
+                                f"Citation quote for {label} not found verbatim on PDF page {cite.page}."
+                            ),
+                        )
+                    )
+
+    return True, findings
 
 
 def _check_ratings(ratings: dict[str, Any]) -> list[VerificationFinding]:
@@ -173,6 +393,7 @@ def verify_component(
     has_kicad_libs: bool,
     workspace_dir: Path | None = None,
     check_urls: bool = False,
+    datasheet_path: Path | None = None,
     timeout_sec: int = 12,
 ) -> ComponentVerificationResult:
     """Run all deterministic verification checks on a single `ComponentDefinition`."""
@@ -180,8 +401,9 @@ def verify_component(
     footprint_checked = False
     symbol_checked = False
     datasheet_checked = False
+    citations_checked = False
 
-    # 1. Pin list integrity
+    # 1. Pin list integrity & package pin-count check
     pin_nums = [str(p.number).strip() for p in comp.pins]
     if not pin_nums:
         findings.append(
@@ -207,6 +429,8 @@ def verify_component(
                 )
             )
     db_pin_set = set(pin_nums)
+    db_pins_by_num = {str(p.number).strip(): p for p in comp.pins}
+    findings.extend(_check_package_pin_count(comp))
 
     # 2. Footprint `.kicad_mod` cross-check
     fp_id = (comp.footprint or "").strip()
@@ -273,7 +497,7 @@ def verify_component(
                 )
             )
 
-    # 3. KiCad symbol pinout cross-check (when symbol library is available)
+    # 3. KiCad symbol pinout & pin-name cross-check (when symbol library is available)
     if comp.symbol:
         if ":" not in comp.symbol:
             findings.append(
@@ -297,7 +521,8 @@ def verify_component(
             else:
                 if sym_pins:
                     symbol_checked = True
-                    sym_pin_nums = {str(p.number).strip() for p in sym_pins}
+                    sym_pins_by_num = {str(p.number).strip(): p for p in sym_pins}
+                    sym_pin_nums = set(sym_pins_by_num)
                     if db_pin_set:
                         missing_in_sym = sorted(db_pin_set - sym_pin_nums)
                         if missing_in_sym:
@@ -323,12 +548,32 @@ def verify_component(
                                     ),
                                 )
                             )
+                        for pnum in sorted(db_pin_set & sym_pin_nums):
+                            db_pin = db_pins_by_num[pnum]
+                            sym_pin = sym_pins_by_num[pnum]
+                            if not _pin_names_compatible(db_pin.name, sym_pin.name):
+                                findings.append(
+                                    VerificationFinding(
+                                        severity="warning",
+                                        check="symbol",
+                                        message=(
+                                            f"Pin {pnum} name mismatch vs symbol '{comp.symbol}': "
+                                            f"DB='{db_pin.name}' vs symbol='{sym_pin.name}'."
+                                        ),
+                                    )
+                                )
 
     # 4. Ratings sanity
     findings.extend(_check_ratings(comp.ratings))
 
-    # 5. Datasheet URL static & optional live SSRF-safe PDF check
+    # 5. Datasheet URL static, SHA-256 revision-drift & optional live SSRF-safe PDF check
     findings.extend(_check_datasheet_url_static(comp.datasheet_url))
+    resolved_pdf: Path | None = (
+        datasheet_path
+        if datasheet_path is not None and datasheet_path.is_file()
+        else None
+    )
+    actual_sha256: str | None = None
     if check_urls:
         try:
             ds_res = fetch_datasheet_secure(
@@ -338,6 +583,8 @@ def verify_component(
                 timeout_sec=timeout_sec,
             )
             datasheet_checked = ds_res.valid_pdf
+            resolved_pdf = Path(ds_res.local_path)
+            actual_sha256 = ds_res.sha256
         except Exception as exc:  # noqa: BLE001
             findings.append(
                 VerificationFinding(
@@ -346,8 +593,46 @@ def verify_component(
                     message=f"Datasheet fetch/PDF validation failed: {exc}",
                 )
             )
+    elif resolved_pdf is None:
+        cached_candidate = get_cached_datasheets_dir() / f"{_safe_filename(comp.mpn)}.pdf"
+        if cached_candidate.is_file() and cached_candidate.stat().st_size > 0:
+            resolved_pdf = cached_candidate
 
-    # 6. Human review status
+    if comp.datasheet_sha256 is not None:
+        expected_hash = comp.datasheet_sha256.strip().lower()
+        if not _SHA256_RE.match(expected_hash):
+            findings.append(
+                VerificationFinding(
+                    severity="error",
+                    check="datasheet",
+                    message=f"Invalid datasheet_sha256 format '{comp.datasheet_sha256}' (expected 64 hex chars).",
+                )
+            )
+        else:
+            if actual_sha256 is None and resolved_pdf is not None and resolved_pdf.is_file():
+                try:
+                    actual_sha256 = hashlib.sha256(resolved_pdf.read_bytes()).hexdigest()
+                except OSError:
+                    actual_sha256 = None
+            if actual_sha256 is not None:
+                datasheet_checked = True
+                if actual_sha256.lower() != expected_hash:
+                    findings.append(
+                        VerificationFinding(
+                            severity="warning",
+                            check="datasheet",
+                            message=(
+                                f"Datasheet SHA-256 drift detected (expected {expected_hash[:12]}..., "
+                                f"got {actual_sha256[:12]}...); PDF revision may have changed."
+                            ),
+                        )
+                    )
+
+    # 6. Citation provenance verification
+    citations_checked, cite_findings = _check_citations(comp, resolved_pdf)
+    findings.extend(cite_findings)
+
+    # 7. Human review status
     if not comp.reviewed_by_human:
         findings.append(
             VerificationFinding(
@@ -369,6 +654,7 @@ def verify_component(
         footprint_checked=footprint_checked,
         symbol_checked=symbol_checked,
         datasheet_checked=datasheet_checked,
+        citations_checked=citations_checked,
         findings=findings,
     )
 
@@ -471,6 +757,32 @@ def cross_check_component_with_llm(
             "findings": findings,
         }
     )
+
+
+def verify_component_file(
+    file_path: Path,
+    *,
+    workspace_dir: Path | None = None,
+    check_urls: bool = False,
+    datasheet_path: Path | None = None,
+    timeout_sec: int = 12,
+) -> tuple[ComponentDefinition, ComponentVerificationResult]:
+    """Validate and deterministically verify a single component JSON file."""
+    comp = ComponentDefinition.model_validate(json.loads(file_path.read_text(encoding="utf-8")))
+    ws = Path(workspace_dir).resolve() if workspace_dir is not None else Path.cwd()
+    fp_dirs = _iter_footprint_dirs(ws)
+    libs = find_kicad_libraries(find_kicad_cli())
+    has_kicad_libs = libs.footprints_dir is not None and libs.footprints_dir.is_dir()
+    res = verify_component(
+        comp,
+        fp_dirs=fp_dirs,
+        has_kicad_libs=has_kicad_libs,
+        workspace_dir=ws,
+        check_urls=check_urls,
+        datasheet_path=datasheet_path,
+        timeout_sec=timeout_sec,
+    )
+    return comp, res
 
 
 def verify_component_catalog(

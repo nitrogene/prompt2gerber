@@ -95,6 +95,7 @@ class DatasheetFetchResult(BaseModel):
     url: str
     local_path: str
     size_bytes: int
+    sha256: str
     cached: bool
     valid_pdf: bool
     page_count: int | None = None
@@ -1143,6 +1144,7 @@ def fetch_datasheet_secure(
                     url=safe_url,
                     local_path=str(pdf_path),
                     size_bytes=len(existing_bytes),
+                    sha256=hashlib.sha256(existing_bytes).hexdigest(),
                     cached=True,
                     valid_pdf=True,
                     page_count=_estimate_pdf_pages(existing_bytes),
@@ -1170,6 +1172,7 @@ def fetch_datasheet_secure(
         url=safe_url,
         local_path=str(pdf_path),
         size_bytes=len(data),
+        sha256=hashlib.sha256(data).hexdigest(),
         cached=False,
         valid_pdf=True,
         page_count=_estimate_pdf_pages(data),

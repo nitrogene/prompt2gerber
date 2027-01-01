@@ -47,6 +47,7 @@ def test_mcp_initialize_list_and_stdio_loop() -> None:
         "search",
         "component_lookup",
         "component_fetch_datasheet",
+        "component_verify",
         "pins",
         "sch_build",
         "pcb_build",

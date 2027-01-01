@@ -9,7 +9,7 @@ from typing import Annotated
 import typer
 
 from prompt2gerber.component_lookup import fetch_datasheet_secure, lookup_components
-from prompt2gerber.component_verify import verify_component_catalog
+from prompt2gerber.component_verify import verify_component_catalog, verify_component_file
 from prompt2gerber.schemas import ComponentDefinition, load_component_db
 from prompt2gerber.schemas.component_db import (
     DEFAULT_GITHUB_BRANCH,
@@ -182,7 +182,7 @@ def components_fetch_datasheet(
         return
     status = "cached" if res.cached else "downloaded"
     pages = f", pages~{res.page_count}" if res.page_count else ""
-    typer.echo(f"[{status}] {res.local_path} ({res.size_bytes} bytes{pages})")
+    typer.echo(f"[{status}] {res.local_path} ({res.size_bytes} bytes{pages}, sha256={res.sha256[:12]}...)")
 
 
 @components_app.command("approve")
@@ -194,20 +194,34 @@ def components_approve(
     ] = None,
     yes: Annotated[
         bool,
-        typer.Option("--yes", "-y", help="Skip interactive confirmation prompt."),
+        typer.Option("--yes", "-y", help="Skip interactive confirmation prompt (still blocked on Red verification errors)."),
     ] = False,
 ) -> None:
-    """Validate, mark `reviewed_by_human=true`, and install a component into the DB."""
+    """Deterministically verify, mark `reviewed_by_human=true`, and install a component into the DB."""
     if not draft_path.is_file():
         typer.echo(f"Error: draft file not found: {draft_path}", err=True)
         raise typer.Exit(code=1)
 
-    preview = ComponentDefinition.model_validate(json.loads(draft_path.read_text(encoding="utf-8")))
+    preview, verify_res = verify_component_file(draft_path, workspace_dir=Path.cwd())
     typer.echo(f"Component : {preview.mpn} ({preview.manufacturer})")
     typer.echo(f"Role      : {preview.role}")
+    typer.echo(f"Package   : {preview.package}")
     typer.echo(f"Footprint : {preview.footprint}")
     typer.echo(f"Pins      : {len(preview.pins)}")
     typer.echo(f"Datasheet : {preview.datasheet_url}")
+    typer.echo(f"Verify    : {verify_res.status.upper()}")
+    for finding in verify_res.findings:
+        if finding.check == "review_status":
+            continue
+        if finding.severity != "info":
+            typer.echo(f"  - ({finding.severity}/{finding.check}) {finding.message}", err=(finding.severity == "error"))
+
+    if verify_res.status == "red":
+        typer.echo(
+            "Error: refusing to approve component with RED verification errors. Fix all errors and re-run.",
+            err=True,
+        )
+        raise typer.Exit(code=1)
 
     if not yes and not typer.confirm("Approve and install this component definition?"):
         typer.echo("Aborted.")
@@ -301,6 +315,8 @@ def components_verify(
                 checks.append("sym")
             if item.datasheet_checked:
                 checks.append("pdf")
+            if item.citations_checked:
+                checks.append("cite")
             if item.llm_checked:
                 checks.append("llm")
             checks_str = f" [{','.join(checks)}]" if checks else ""

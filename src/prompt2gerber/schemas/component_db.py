@@ -5,7 +5,6 @@ from __future__ import annotations
 import importlib.resources
 import json
 import re
-import shutil
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -18,6 +17,15 @@ DEFAULT_GITHUB_REPO = "nitrogene/prompt2gerber"
 DEFAULT_GITHUB_BRANCH = "master"
 
 
+class DatasheetCitation(BaseModel):
+    """Verifiable datasheet provenance pointer (page + verbatim quote or figure reference)."""
+
+    page: int = Field(ge=1)
+    quote: str | None = None
+    figure: str | None = None
+    section: str | None = None
+
+
 class ComponentPin(BaseModel):
     """Pin definition extracted from a manufacturer datasheet."""
 
@@ -25,6 +33,7 @@ class ComponentPin(BaseModel):
     name: str
     type: str = "passive"
     description: str | None = None
+    cite: DatasheetCitation | None = None
 
 
 class ComponentDefinition(BaseModel):
@@ -37,10 +46,13 @@ class ComponentDefinition(BaseModel):
     family: str | None = None
     role: str
     package: str
+    ordering_code: str | None = None
+    package_cite: DatasheetCitation | None = None
     footprint: str
     symbol: str | None = None
     datasheet_url: str
     datasheet_revision: str | None = None
+    datasheet_sha256: str | None = None
     reviewed_by_human: bool = False
     ratings: dict[str, Any] = Field(default_factory=dict)
     pins: list[ComponentPin] = Field(default_factory=list)
@@ -97,25 +109,15 @@ def ensure_datasheet(
     comp: ComponentDefinition,
     datasheets_dir: Path | None = None,
 ) -> Path:
-    """Lazily download and cache a component's PDF datasheet from `datasheet_url`."""
-    dest_dir = datasheets_dir or get_cached_datasheets_dir()
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    pdf_path = dest_dir / f"{_safe_filename(comp.mpn)}.pdf"
-    if pdf_path.is_file() and pdf_path.stat().st_size > 0:
-        return pdf_path
+    """Lazily download and cache a component's PDF datasheet via SSRF-safe `fetch_datasheet_secure`."""
+    from prompt2gerber.component_lookup import fetch_datasheet_secure
 
-    tmp_path = pdf_path.with_suffix(".pdf.tmp")
-    req = urllib.request.Request(
-        comp.datasheet_url,
-        headers={"User-Agent": "Mozilla/5.0 (compatible; prompt2gerber/0.1.0)"},
+    res = fetch_datasheet_secure(
+        mpn=comp.mpn,
+        url=comp.datasheet_url,
+        datasheets_dir=datasheets_dir,
     )
-    with urllib.request.urlopen(req, timeout=30) as resp, open(tmp_path, "wb") as out_file:
-        shutil.copyfileobj(resp, out_file, length=64 * 1024)
-
-    if pdf_path.exists():
-        pdf_path.unlink()
-    tmp_path.rename(pdf_path)
-    return pdf_path
+    return Path(res.local_path)
 
 
 def download_datasheets_parallel(

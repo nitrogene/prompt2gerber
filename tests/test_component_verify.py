@@ -115,6 +115,7 @@ def test_verify_component_symbol_and_live_url_checks(tmp_path: Path) -> None:
         url="https://example.com/sym1.pdf",
         local_path=str(tmp_path / "sym1.pdf"),
         size_bytes=1024,
+        sha256="a" * 64,
         cached=False,
         valid_pdf=True,
         page_count=4,
@@ -238,4 +239,232 @@ def test_verify_component_llm_crosscheck_amber_and_mismatch(tmp_path: Path) -> N
     assert "Pin 2 GND missing" in (checked.llm_summary or "")
     assert any("Page 4" in f.message and f.check == "llm_crosscheck" for f in checked.findings)
     assert "LLM-CHECK-1 Pin 1 VIN" in seen_prompts[0]
+
+
+def test_verify_component_sha256_drift_and_invalid_hash(tmp_path: Path) -> None:
+    """`verify_component` validates `datasheet_sha256` format and detects PDF revision drift."""
+    import hashlib
+
+    _write_mod(tmp_path, "Local", "SOIC-2", ["1", "2"])
+    pdf_bytes = b"%PDF-1.7\nrevision 1\n%%EOF"
+    pdf_path = tmp_path / "HASH-IC.pdf"
+    pdf_path.write_bytes(pdf_bytes)
+    good_hash = hashlib.sha256(pdf_bytes).hexdigest()
+
+    base = ComponentDefinition(
+        mpn="HASH-IC",
+        manufacturer="Acme",
+        role="ic",
+        package="SOIC-2",
+        footprint="Local:SOIC-2",
+        datasheet_url="https://example.com/hash.pdf",
+        datasheet_sha256=good_hash,
+        reviewed_by_human=True,
+        pins=[
+            ComponentPin(number="1", name="VIN", type="power_in"),
+            ComponentPin(number="2", name="GND", type="power_in"),
+        ],
+    )
+    res_ok = verify_component(base, fp_dirs=[tmp_path], has_kicad_libs=False, datasheet_path=pdf_path)
+    assert res_ok.status == "green"
+    assert res_ok.datasheet_checked is True
+
+    # Simulate PDF revision drift -> Amber warning
+    drifted = base.model_copy(update={"datasheet_sha256": "0" * 64})
+    res_drift = verify_component(drifted, fp_dirs=[tmp_path], has_kicad_libs=False, datasheet_path=pdf_path)
+    assert res_drift.status == "amber"
+    assert any(f.check == "datasheet" and "drift" in f.message.lower() for f in res_drift.findings)
+
+    # Malformed hash -> Red error
+    bad_hash = base.model_copy(update={"datasheet_sha256": "not-a-sha256"})
+    res_bad = verify_component(bad_hash, fp_dirs=[tmp_path], has_kicad_libs=False, datasheet_path=pdf_path)
+    assert res_bad.status == "red"
+    assert any(f.check == "datasheet" and f.severity == "error" for f in res_bad.findings)
+
+
+def test_verify_component_symbol_pin_name_aliases_and_package_count(tmp_path: Path) -> None:
+    """Symbol pin-name check accepts aliases (`VI`/`VIN`) and flags swaps (`GND` vs `VIN`), plus package count."""
+    _write_mod(tmp_path, "Local", "SOT-223-3", ["1", "2", "3", "4"])
+    comp = ComponentDefinition(
+        mpn="LDO-ALIAS-1",
+        manufacturer="Acme",
+        role="ldo",
+        package="SOT-223-3",
+        footprint="Local:SOT-223-3",
+        symbol="Regulator_Linear:LDO1",
+        datasheet_url="https://example.com/ldo1.pdf",
+        reviewed_by_human=True,
+        pins=[
+            ComponentPin(number="1", name="GND", type="power_in"),
+            ComponentPin(number="2", name="VOUT", type="power_out"),
+            ComponentPin(number="3", name="VIN", type="power_in"),
+            ComponentPin(number="4", name="TAB", type="power_out"),
+        ],
+    )
+    alias_sym_pins = [
+        type("Pin", (), {"number": "1", "name": "VSS"})(),
+        type("Pin", (), {"number": "2", "name": "VO"})(),
+        type("Pin", (), {"number": "3", "name": "VI"})(),
+        type("Pin", (), {"number": "4", "name": "VOUT"})(),
+    ]
+    with patch("prompt2gerber.component_verify.get_symbol_pins", return_value=alias_sym_pins):
+        res_alias = verify_component(comp, fp_dirs=[tmp_path], has_kicad_libs=True)
+    # Pin 4 TAB vs VOUT is a benign mismatch only if not alias; let's check pins 1-3 matched cleanly
+    mismatches = [f.message for f in res_alias.findings if f.check == "symbol"]
+    assert not any("Pin 1" in m or "Pin 2" in m or "Pin 3" in m for m in mismatches)
+
+    # Swapped pin 1 (DB=GND vs symbol=VI) -> warning
+    swapped_sym_pins = [
+        type("Pin", (), {"number": "1", "name": "VI"})(),
+        type("Pin", (), {"number": "2", "name": "VO"})(),
+        type("Pin", (), {"number": "3", "name": "GND"})(),
+        type("Pin", (), {"number": "4", "name": "TAB"})(),
+    ]
+    with patch("prompt2gerber.component_verify.get_symbol_pins", return_value=swapped_sym_pins):
+        res_swap = verify_component(comp, fp_dirs=[tmp_path], has_kicad_libs=True)
+    assert res_swap.status == "amber"
+    assert any("Pin 1 name mismatch" in f.message for f in res_swap.findings)
+
+    # Package pin-count mismatch (SOIC-8 with only 4 pins) -> warning
+    bad_pkg = comp.model_copy(update={"package": "SOIC-8", "symbol": None})
+    res_pkg = verify_component(bad_pkg, fp_dirs=[tmp_path], has_kicad_libs=False)
+    assert res_pkg.status == "amber"
+    assert any(f.check == "package" and "implies 8 pins" in f.message for f in res_pkg.findings)
+
+
+def test_verify_component_citations_structure_and_pdf_pages(tmp_path: Path) -> None:
+    """`verify_component` validates pin citations structurally and against extracted PDF page text."""
+    from prompt2gerber.schemas.component_db import DatasheetCitation
+
+    _write_mod(tmp_path, "Local", "SOIC-2", ["1", "2"])
+    pdf_path = tmp_path / "CITE-IC.pdf"
+    pdf_path.write_bytes(b"%PDF-1.7\n%%EOF")
+
+    comp_ok = ComponentDefinition(
+        mpn="CITE-IC",
+        manufacturer="Acme",
+        role="ic",
+        package="SOIC-2",
+        footprint="Local:SOIC-2",
+        datasheet_url="https://example.com/cite.pdf",
+        reviewed_by_human=True,
+        pins=[
+            ComponentPin(
+                number="1",
+                name="VIN",
+                type="power_in",
+                cite=DatasheetCitation(page=2, quote="1  VIN  Supply input voltage"),
+            ),
+            ComponentPin(
+                number="2",
+                name="GND",
+                type="power_in",
+                cite=DatasheetCitation(page=2, quote="2  GND  Ground reference"),
+            ),
+        ],
+    )
+    fake_pages = [
+        "Cover page",
+        "Pin Configuration: 1 VIN Supply input voltage. 2 GND Ground reference.",
+    ]
+    with patch("prompt2gerber.component_verify._extract_pdf_pages_text", return_value=fake_pages):
+        res_ok = verify_component(comp_ok, fp_dirs=[tmp_path], has_kicad_libs=False, datasheet_path=pdf_path)
+    assert res_ok.status == "green"
+    assert res_ok.citations_checked is True
+
+    # Hallucinated quote not on page 2 + out-of-range page 99 -> Red
+    comp_bad = comp_ok.model_copy(
+        update={
+            "pins": [
+                ComponentPin(
+                    number="1",
+                    name="VIN",
+                    type="power_in",
+                    cite=DatasheetCitation(page=2, quote="1 VIN Hallucinated text"),
+                ),
+                ComponentPin(
+                    number="2",
+                    name="GND",
+                    type="power_in",
+                    cite=DatasheetCitation(page=99, quote="2 GND Ground reference"),
+                ),
+            ]
+        }
+    )
+    with patch("prompt2gerber.component_verify._extract_pdf_pages_text", return_value=fake_pages):
+        res_bad = verify_component(comp_bad, fp_dirs=[tmp_path], has_kicad_libs=False, datasheet_path=pdf_path)
+    assert res_bad.status == "red"
+    cite_errors = [f.message for f in res_bad.findings if f.check == "citation" and f.severity == "error"]
+    assert any("not found verbatim" in m for m in cite_errors)
+    assert any("only has 2 page(s)" in m for m in cite_errors)
+
+
+def test_cli_components_approve_blocks_red_and_mcp_component_verify(tmp_path: Path) -> None:
+    """`components approve` refuses RED drafts even with `--yes`, and MCP `component_verify` works on drafts."""
+    from prompt2gerber.mcp_server import handle_mcp_request
+
+    red_draft = tmp_path / "bad.draft.json"
+    red_draft.write_text(
+        json.dumps(
+            {
+                "mpn": "RED-DRAFT-1",
+                "manufacturer": "Acme",
+                "role": "regulator",
+                "package": "SOIC-4",
+                "footprint": "InvalidNoColon",
+                "datasheet_url": "https://example.com/red.pdf",
+                "reviewed_by_human": False,
+                "pins": [{"number": "1", "name": "VIN", "type": "power_in"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    dest_dir = tmp_path / "installed"
+    res_block = runner.invoke(
+        app, ["components", "approve", str(red_draft), "--dest", str(dest_dir), "--yes"]
+    )
+    assert res_block.exit_code == 1
+    assert not dest_dir.exists()
+
+    # MCP component_verify on the same draft returns Red
+    mcp_resp = handle_mcp_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 42,
+            "method": "tools/call",
+            "params": {
+                "name": "component_verify",
+                "arguments": {"file_path": str(red_draft), "workspace": str(tmp_path)},
+            },
+        }
+    )
+    assert mcp_resp is not None
+    assert mcp_resp["result"]["isError"] is False
+    mcp_payload = json.loads(mcp_resp["result"]["content"][0]["text"])
+    assert mcp_payload["mpn"] == "RED-DRAFT-1"
+    assert mcp_payload["status"] == "red"
+
+    # Valid draft succeeds with approve
+    good_draft = tmp_path / "good.draft.json"
+    good_draft.write_text(
+        json.dumps(
+            {
+                "mpn": "GOOD-DRAFT-1",
+                "manufacturer": "Acme",
+                "role": "regulator",
+                "package": "SOIC-8",
+                "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+                "datasheet_url": "https://example.com/good.pdf",
+                "reviewed_by_human": False,
+                "pins": [{"number": str(i), "name": f"P{i}", "type": "passive"} for i in range(1, 9)],
+            }
+        ),
+        encoding="utf-8",
+    )
+    res_ok = runner.invoke(
+        app, ["components", "approve", str(good_draft), "--dest", str(dest_dir), "--yes"]
+    )
+    assert res_ok.exit_code == 0
+    assert (dest_dir / "good-draft-1.json").is_file()
+
 

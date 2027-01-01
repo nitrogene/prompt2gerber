@@ -15,6 +15,7 @@ from prompt2gerber.schemas.block_db import (
 from prompt2gerber.schemas.component_db import (
     ComponentDefinition,
     ComponentPin,
+    DatasheetCitation,
     load_component_db,
 )
 from prompt2gerber.schemas.constraints import (
@@ -60,6 +61,7 @@ __all__ = [
     "ComponentPin",
     "ComponentSpec",
     "CoordinateFrame",
+    "DatasheetCitation",
     "FunctionalBlock",
     "MountingHoleHint",
     "NetConnection",

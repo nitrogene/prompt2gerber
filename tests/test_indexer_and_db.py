@@ -125,7 +125,7 @@ def test_cli_components_list_and_validate(tmp_path: Path) -> None:
 
 
 def test_ensure_datasheet_lazy_and_parallel(tmp_path: Path) -> None:
-    """`ensure_datasheet` downloads once and serves subsequent calls from cache."""
+    """`ensure_datasheet` delegates to `fetch_datasheet_secure`, downloads once, and caches."""
     comp = ComponentDefinition(
         mpn="TJA1051T/3/1J",
         manufacturer="NXP",
@@ -142,18 +142,24 @@ def test_ensure_datasheet_lazy_and_parallel(tmp_path: Path) -> None:
         def __exit__(self, *args):
             self.close()
 
-    with patch(
-        "prompt2gerber.schemas.component_db.urllib.request.urlopen",
-        return_value=_FakePdfResp(b"%PDF-1.4 demo"),
-    ) as mock_open:
+    with (
+        patch(
+            "prompt2gerber.component_lookup._resolve_and_validate_datasheet_url",
+            return_value=("https://example.com/tja1051.pdf", "example.com", 443, "93.184.216.34"),
+        ),
+        patch(
+            "prompt2gerber.component_lookup._open_pinned_datasheet_response",
+            return_value=_FakePdfResp(b"%PDF-1.4 demo"),
+        ) as mock_open,
+    ):
         first = ensure_datasheet(comp, datasheets_dir=tmp_path)
         second = ensure_datasheet(comp, datasheets_dir=tmp_path)
+
+        downloaded, errors = download_datasheets_parallel([comp], datasheets_dir=tmp_path)
 
     assert first == second
     assert first.read_bytes() == b"%PDF-1.4 demo"
     assert mock_open.call_count == 1
-
-    downloaded, errors = download_datasheets_parallel([comp], datasheets_dir=tmp_path)
     assert errors == {}
     assert downloaded["TJA1051T/3/1J"] == first
 

@@ -112,6 +112,30 @@ def _tool_component_fetch_datasheet(args: dict[str, Any]) -> dict[str, Any]:
     return res.model_dump(mode="json")
 
 
+def _tool_component_verify(args: dict[str, Any]) -> dict[str, Any]:
+    from prompt2gerber.component_verify import verify_component_catalog, verify_component_file
+
+    workspace = _resolve_mcp_workspace(args["workspace"]) if args.get("workspace") else None
+    check_urls = bool(args.get("check_urls", False))
+    if args.get("file_path"):
+        draft_path = _resolve_mcp_workspace(str(args["file_path"]))
+        if not draft_path.is_file():
+            raise FileNotFoundError(f"Component JSON file not found: {draft_path}")
+        _, res = verify_component_file(
+            draft_path,
+            workspace_dir=workspace,
+            check_urls=check_urls,
+        )
+        return res.model_dump(mode="json")
+
+    report = verify_component_catalog(
+        mpn_filter=str(args["mpn"]) if args.get("mpn") else None,
+        workspace_dir=workspace,
+        check_urls=check_urls,
+    )
+    return report.model_dump(mode="json")
+
+
 def _tool_pins(args: dict[str, Any]) -> dict[str, Any]:
     symbol = str(args["symbol"])
     rebuild = bool(args.get("rebuild", False))
@@ -404,7 +428,10 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "package": {"type": "string"},
                 "providers": {
                     "type": "array",
-                    "items": {"type": "string", "enum": ["local", "jlcsearch"]},
+                    "items": {
+                        "type": "string",
+                        "enum": ["local", "jlcsearch", "mouser", "digikey", "nexar", "lcsc"],
+                    },
                 },
                 "in_stock_only": {"type": "boolean"},
                 "exclude_obsolete": {"type": "boolean"},
@@ -419,8 +446,8 @@ MCP_TOOLS: list[dict[str, Any]] = [
     {
         "name": "component_fetch_datasheet",
         "description": (
-            "Securely download and cache an official HTTPS PDF datasheet (`%PDF-` check, size cap, SSRF protection) "
-            "by MPN (from local DB) or HTTPS URL."
+            "Securely download and cache an official HTTPS PDF datasheet (`%PDF-` check, SHA-256 digest, size cap, "
+            "SSRF protection) by MPN (from local DB) or HTTPS URL."
         ),
         "inputSchema": {
             "type": "object",
@@ -428,6 +455,23 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "mpn": {"type": "string"},
                 "url": {"type": "string"},
                 "workspace": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "component_verify",
+        "description": (
+            "Deterministically verify a component JSON draft (`file_path`) or catalog entry (`mpn`) against "
+            "footprint pads, KiCad symbol pins & names, package pin count, ratings, datasheet SHA-256, and citations "
+            "(returns Green / Amber / Red status and findings)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "file_path": {"type": "string"},
+                "mpn": {"type": "string"},
+                "workspace": {"type": "string"},
+                "check_urls": {"type": "boolean"},
             },
         },
     },
@@ -560,6 +604,7 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "search": _tool_search,
     "component_lookup": _tool_component_lookup,
     "component_fetch_datasheet": _tool_component_fetch_datasheet,
+    "component_verify": _tool_component_verify,
     "pins": _tool_pins,
     "sch_build": _tool_sch_build,
     "pcb_build": _tool_pcb_build,
