@@ -9,6 +9,7 @@ from typing import Annotated
 import typer
 
 from prompt2gerber.component_lookup import fetch_datasheet_secure, lookup_components
+from prompt2gerber.component_verify import verify_component_catalog
 from prompt2gerber.schemas import ComponentDefinition, load_component_db
 from prompt2gerber.schemas.component_db import (
     DEFAULT_GITHUB_BRANCH,
@@ -231,3 +232,70 @@ def components_validate(
     data = json.loads(file_path.read_text(encoding="utf-8"))
     comp = ComponentDefinition.model_validate(data)
     typer.echo(f"[OK] {comp.mpn} ({comp.manufacturer}) -> {comp.footprint}")
+
+
+@components_app.command("verify")
+def components_verify(
+    mpn: Annotated[
+        str | None,
+        typer.Option("--mpn", help="Optional MPN substring filter."),
+    ] = None,
+    workspace: Annotated[
+        Path,
+        typer.Option(
+            "--workspace",
+            "-w",
+            help="Workspace directory (includes libs/components/ and libs/footprints/).",
+        ),
+    ] = Path("."),
+    check_urls: Annotated[
+        bool,
+        typer.Option(
+            "--check-urls",
+            help="Perform live SSRF-safe HTTPS download and %PDF- validation on datasheet URLs.",
+        ),
+    ] = False,
+    strict: Annotated[
+        bool,
+        typer.Option(
+            "--strict",
+            help="Exit with code 1 if any Red or Amber component is found (default: fail on Red only).",
+        ),
+    ] = False,
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit the full verification report as JSON."),
+    ] = False,
+) -> None:
+    """Deterministically verify component definitions (Green / Amber / Red classification)."""
+    report = verify_component_catalog(
+        mpn_filter=mpn,
+        workspace_dir=workspace,
+        check_urls=check_urls,
+    )
+    if json_output:
+        typer.echo(json.dumps(report.model_dump(mode="json"), indent=2))
+    else:
+        kicad_note = "KiCad libs detected" if report.kicad_available else "KiCad libs not installed (local/builtin checks only)"
+        typer.echo(
+            f"Component verification: total={report.total} "
+            f"(green={report.green}, amber={report.amber}, red={report.red}) [{kicad_note}]"
+        )
+        for item in report.results:
+            tag = item.status.upper()
+            checks = []
+            if item.footprint_checked:
+                checks.append("fp")
+            if item.symbol_checked:
+                checks.append("sym")
+            if item.datasheet_checked:
+                checks.append("pdf")
+            checks_str = f" [{','.join(checks)}]" if checks else ""
+            if item.status != "green" or mpn:
+                typer.echo(f"  [{tag:5s}] {item.mpn}{checks_str}")
+                for f in item.findings:
+                    if f.severity != "info" or mpn:
+                        typer.echo(f"          - ({f.severity}/{f.check}) {f.message}")
+
+    if report.red > 0 or (strict and report.amber > 0):
+        raise typer.Exit(code=1)

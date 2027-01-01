@@ -1,0 +1,199 @@
+"""Unit tests for deterministic component catalog verification (`component_verify.py` & CLI)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+from typer.testing import CliRunner
+
+from prompt2gerber.cli import app
+from prompt2gerber.component_lookup import DatasheetFetchResult
+from prompt2gerber.component_verify import verify_component, verify_component_catalog
+from prompt2gerber.schemas.component_db import ComponentDefinition, ComponentPin
+
+runner = CliRunner()
+
+
+def _write_mod(tmp_path: Path, lib: str, name: str, pad_nums: list[str]) -> Path:
+    pretty = tmp_path / f"{lib}.pretty"
+    pretty.mkdir(parents=True, exist_ok=True)
+    pad_lines = "\n".join(
+        f'  (pad "{pn}" smd rect (at {i} 0) (size 0.5 0.5) (layers "F.Cu"))'
+        for i, pn in enumerate(pad_nums, start=1)
+    )
+    mod_path = pretty / f"{name}.kicad_mod"
+    mod_path.write_text(f'(footprint "{name}"\n{pad_lines}\n)\n', encoding="utf-8")
+    return mod_path
+
+
+def test_verify_component_green_amber_and_red(tmp_path: Path) -> None:
+    """`verify_component` classifies Green, Amber, and Red deterministically."""
+    _write_mod(tmp_path, "Local", "SOIC-4", ["1", "2", "3", "4"])
+    _write_mod(tmp_path, "Local", "QFN-4-EP", ["1", "2", "3", "4", "5"])
+
+    # 1. Green: reviewed, matching pads, valid ratings, HTTPS URL
+    green_comp = ComponentDefinition(
+        mpn="GOOD-IC-1",
+        manufacturer="Acme",
+        role="regulator",
+        package="SOIC-4",
+        footprint="Local:SOIC-4",
+        symbol="Regulator_Linear:GOOD1",
+        datasheet_url="https://example.com/good1.pdf",
+        reviewed_by_human=True,
+        ratings={"vin_min_v": 3.0, "vin_max_v": 28.0, "iout_max_a": 2.0},
+        pins=[
+            ComponentPin(number="1", name="VIN", type="power_in"),
+            ComponentPin(number="2", name="GND", type="power_in"),
+            ComponentPin(number="3", name="EN", type="input"),
+            ComponentPin(number="4", name="VOUT", type="power_out"),
+        ],
+    )
+    res_green = verify_component(green_comp, fp_dirs=[tmp_path], has_kicad_libs=False)
+    assert res_green.status == "green"
+    assert res_green.footprint_checked is True
+    assert not res_green.findings
+
+    # 2. Amber: unreviewed + undeclared thermal pad "5" in footprint
+    amber_comp = green_comp.model_copy(
+        update={"mpn": "AMBER-IC-1", "footprint": "Local:QFN-4-EP", "reviewed_by_human": False}
+    )
+    res_amber = verify_component(amber_comp, fp_dirs=[tmp_path], has_kicad_libs=False)
+    assert res_amber.status == "amber"
+    checks = {f.check for f in res_amber.findings}
+    assert "footprint" in checks
+    assert "review_status" in checks
+
+    # 3. Red: duplicate pin, missing pad in footprint, inverted ratings, negative current, private IP URL
+    red_comp = ComponentDefinition(
+        mpn="BAD-IC-1",
+        manufacturer="Acme",
+        role="regulator",
+        package="SOIC-4",
+        footprint="Local:SOIC-4",
+        symbol="NoColonSymbol",
+        datasheet_url="https://127.0.0.1/bad.pdf",
+        reviewed_by_human=True,
+        ratings={"vin_min_v": 20.0, "vin_max_v": 5.0, "iout_max_a": -1.0},
+        pins=[
+            ComponentPin(number="1", name="VIN", type="power_in"),
+            ComponentPin(number="1", name="DUP", type="power_in"),
+            ComponentPin(number="9", name="MISSING", type="output"),
+        ],
+    )
+    res_red = verify_component(red_comp, fp_dirs=[tmp_path], has_kicad_libs=False)
+    assert res_red.status == "red"
+    error_checks = {f.check for f in res_red.findings if f.severity == "error"}
+    assert {"pins", "footprint", "symbol", "ratings", "datasheet"} <= error_checks
+
+
+def test_verify_component_symbol_and_live_url_checks(tmp_path: Path) -> None:
+    """`verify_component` cross-checks KiCad symbol pins and optional `--check-urls` PDF fetch."""
+    _write_mod(tmp_path, "Local", "SOIC-2", ["1", "2"])
+    comp = ComponentDefinition(
+        mpn="SYM-IC-1",
+        manufacturer="Acme",
+        role="ic",
+        package="SOIC-2",
+        footprint="Local:SOIC-2",
+        symbol="Custom:SYM1",
+        datasheet_url="https://example.com/sym1.pdf",
+        reviewed_by_human=True,
+        pins=[
+            ComponentPin(number="1", name="IN", type="input"),
+            ComponentPin(number="2", name="OUT", type="output"),
+        ],
+    )
+    fake_sym_pins = [
+        type("Pin", (), {"number": "1", "name": "IN"})(),
+        type("Pin", (), {"number": "2", "name": "OUT"})(),
+    ]
+    fake_ds = DatasheetFetchResult(
+        mpn="SYM-IC-1",
+        url="https://example.com/sym1.pdf",
+        local_path=str(tmp_path / "sym1.pdf"),
+        size_bytes=1024,
+        cached=False,
+        valid_pdf=True,
+        page_count=4,
+    )
+    with (
+        patch("prompt2gerber.component_verify.get_symbol_pins", return_value=fake_sym_pins),
+        patch("prompt2gerber.component_verify.fetch_datasheet_secure", return_value=fake_ds),
+    ):
+        res_ok = verify_component(
+            comp, fp_dirs=[tmp_path], has_kicad_libs=True, check_urls=True
+        )
+    assert res_ok.status == "green"
+    assert res_ok.symbol_checked is True
+    assert res_ok.datasheet_checked is True
+
+    # Missing pin in KiCad symbol + failed datasheet download -> Red
+    with (
+        patch("prompt2gerber.component_verify.get_symbol_pins", return_value=[fake_sym_pins[0]]),
+        patch(
+            "prompt2gerber.component_verify.fetch_datasheet_secure",
+            side_effect=ValueError("404 Not Found"),
+        ),
+    ):
+        res_fail = verify_component(
+            comp, fp_dirs=[tmp_path], has_kicad_libs=True, check_urls=True
+        )
+    assert res_fail.status == "red"
+    err_checks = {f.check for f in res_fail.findings if f.severity == "error"}
+    assert {"symbol", "datasheet"} <= err_checks
+
+
+def test_cli_components_verify_json_and_strict_exit_codes(tmp_path: Path) -> None:
+    """`prompt2gerber components verify` emits JSON and enforces exit codes for Red / `--strict`."""
+    report = verify_component_catalog(mpn_filter="TPS54331DR", workspace_dir=tmp_path)
+    assert report.total >= 1
+    assert report.red == 0
+
+    cli_ok = runner.invoke(
+        app, ["components", "verify", "--mpn", "TPS54331DR", "--workspace", str(tmp_path), "--json"]
+    )
+    assert cli_ok.exit_code == 0
+    payload = json.loads(cli_ok.stdout)
+    assert payload["red"] == 0
+    assert any(r["mpn"] == "TPS54331DR" and r["status"] == "green" for r in payload["results"])
+
+    # Workspace unreviewed component -> exit 0 without --strict, exit 1 with --strict
+    ws_comp = tmp_path / "libs" / "components"
+    ws_comp.mkdir(parents=True)
+    (ws_comp / "draft.json").write_text(
+        json.dumps(
+            {
+                "mpn": "UNREV-VERIFY-1",
+                "manufacturer": "Acme",
+                "role": "ic",
+                "package": "SOIC-8",
+                "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+                "datasheet_url": "https://example.com/u1.pdf",
+                "reviewed_by_human": False,
+                "pins": [{"number": "1", "name": "VCC", "type": "power_in"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    cli_amber = runner.invoke(
+        app, ["components", "verify", "--mpn", "UNREV-VERIFY-1", "--workspace", str(tmp_path)]
+    )
+    assert cli_amber.exit_code == 0
+    assert "[AMBER]" in cli_amber.stdout
+
+    cli_strict = runner.invoke(
+        app,
+        [
+            "components",
+            "verify",
+            "--mpn",
+            "UNREV-VERIFY-1",
+            "--workspace",
+            str(tmp_path),
+            "--strict",
+        ],
+    )
+    assert cli_strict.exit_code == 1
