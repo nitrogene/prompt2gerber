@@ -31,7 +31,7 @@ _PAD_NET_RE = re.compile(r'\(pad\s+"([^"]+)"[^()]*?(?:\([^()]*\)\s*)*?\(net\s+(\
 _SEG_START_RE = re.compile(r"\(start\s+([-+]?\d+(?:\.\d+)?)\s+([-+]?\d+(?:\.\d+)?)\)")
 _SEG_END_RE = re.compile(r"\(end\s+([-+]?\d+(?:\.\d+)?)\s+([-+]?\d+(?:\.\d+)?)\)")
 _SEG_WIDTH_RE = re.compile(r"\(width\s+([-+]?\d+(?:\.\d+)?)\)")
-_SEG_NET_RE = re.compile(r"\(net\s+(\d+)\)")
+_SEG_NET_RE = re.compile(r'\(net\s+(?:(\d+)|"([^"]*)")\)')
 _VIA_SIZE_RE = re.compile(r"\(size\s+([-+]?\d+(?:\.\d+)?)\)")
 _VIA_DRILL_RE = re.compile(r"\(drill\s+([-+]?\d+(?:\.\d+)?)\)")
 _VIA_LAYERS_RE = re.compile(r'\(layers\s+"([^"]+)"\s+"([^"]+)"\)')
@@ -52,7 +52,11 @@ class ExtractedBlockResult(BaseModel):
 
 
 def _iter_top_level_sexpr(text: str, head_prefixes: tuple[str, ...]) -> list[str]:
-    """Return balanced top-level S-expression blocks starting with any prefix in `head_prefixes`."""
+    """Return balanced top-level S-expression blocks starting with any prefix in `head_prefixes`.
+
+    Matches a trailing whitespace delimiter (space, tab, newline) so both
+    single-line `(segment ...)` and KiCad 10 multi-line `(segment\\n ...)` work.
+    """
     blocks: list[str] = []
     n = len(text)
     i = 0
@@ -64,7 +68,13 @@ def _iter_top_level_sexpr(text: str, head_prefixes: tuple[str, ...]) -> list[str
             i += 1
             continue
         if not in_quotes and ch == "(":
-            matched = any(text.startswith(pref, i) for pref in head_prefixes)
+            matched = False
+            for pref in head_prefixes:
+                if text.startswith(pref, i):
+                    after = i + len(pref)
+                    if after >= n or text[after].isspace() or text[after] in (")", "("):
+                        matched = True
+                        break
             if matched:
                 start = i
                 depth = 0
@@ -155,7 +165,7 @@ def extract_block_from_pcb(
 
     # Parse footprints
     selected_fps: dict[str, dict[str, Any]] = {}
-    for fp_block in _iter_top_level_sexpr(pcb_text, ("(footprint ",)):
+    for fp_block in _iter_top_level_sexpr(pcb_text, ("(footprint",)):
         info = _parse_footprint_summary(fp_block)
         if info is not None and info["ref"] in clean_refs:
             selected_fps[info["ref"]] = info
@@ -225,7 +235,7 @@ def extract_block_from_pcb(
     def _in_box(px: float, py: float) -> bool:
         return x_min <= px <= x_max and y_min <= py <= y_max
 
-    for seg_block in _iter_top_level_sexpr(pcb_text, ("(segment ",)):
+    for seg_block in _iter_top_level_sexpr(pcb_text, ("(segment",)):
         sm = _SEG_START_RE.search(seg_block)
         em = _SEG_END_RE.search(seg_block)
         wm = _SEG_WIDTH_RE.search(seg_block)
@@ -233,7 +243,11 @@ def extract_block_from_pcb(
         nm = _SEG_NET_RE.search(seg_block)
         if not (sm and em and wm and lm and nm):
             continue
-        nname = net_id_to_name.get(int(nm.group(1)), "")
+        nname = (
+            net_id_to_name.get(int(nm.group(1)), "")
+            if nm.group(1) is not None
+            else (nm.group(2) or "")
+        )
         if not nname or (used_net_names and nname not in used_net_names):
             continue
         sx, sy = float(sm.group(1)), float(sm.group(2))
@@ -252,7 +266,7 @@ def extract_block_from_pcb(
             )
             used_net_names.add(nname)
 
-    for via_block in _iter_top_level_sexpr(pcb_text, ("(via ",)):
+    for via_block in _iter_top_level_sexpr(pcb_text, ("(via",)):
         am = _AT_RE.search(via_block)
         szm = _VIA_SIZE_RE.search(via_block)
         dm = _VIA_DRILL_RE.search(via_block)
@@ -260,7 +274,11 @@ def extract_block_from_pcb(
         nm = _SEG_NET_RE.search(via_block)
         if not (am and szm and dm and lm and nm):
             continue
-        nname = net_id_to_name.get(int(nm.group(1)), "")
+        nname = (
+            net_id_to_name.get(int(nm.group(1)), "")
+            if nm.group(1) is not None
+            else (nm.group(2) or "")
+        )
         if not nname or (used_net_names and nname not in used_net_names):
             continue
         vx, vy = float(am.group(1)), float(am.group(2))

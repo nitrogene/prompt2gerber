@@ -18,49 +18,81 @@
       "number": "1",
       "name": "~{CS}",
       "type": "input",
-      "description": "Chip Select (active low); pull up to 3.3V via 10k resistor; connect BOOTSEL button to GND via 1k resistor for RP2040 USB boot."
+      "description": "Chip Select (active low); pull up to 3.3V via 10k resistor; connect BOOTSEL button to GND via 1k resistor for RP2040 USB boot.",
+      "cite": {
+        "page": 6,
+        "quote": "1 /CS I Chip Select Input"
+      }
     },
     {
       "number": "2",
       "name": "DO/IO_{1}",
       "type": "bidirectional",
-      "description": "Serial Data Output / Quad IO1"
+      "description": "Serial Data Output / Quad IO1",
+      "cite": {
+        "page": 6,
+        "quote": "2 DO (IO1) I/O Data Output (Data Input Output 1)(1)"
+      }
     },
     {
       "number": "3",
       "name": "~{WP}/IO_{2}",
       "type": "bidirectional",
-      "description": "Write Protect / Quad IO2"
+      "description": "Write Protect / Quad IO2",
+      "cite": {
+        "page": 6,
+        "quote": "3 /WP (IO2) I/O Write Protect Input ( Data Input Output 2)(2)"
+      }
     },
     {
       "number": "4",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground"
+      "description": "Ground",
+      "cite": {
+        "page": 6,
+        "quote": "4 GND Ground"
+      }
     },
     {
       "number": "5",
       "name": "DI/IO_{0}",
       "type": "bidirectional",
-      "description": "Serial Data Input / Quad IO0"
+      "description": "Serial Data Input / Quad IO0",
+      "cite": {
+        "page": 6,
+        "quote": "5 DI (IO0) I/O Data Input (Data Input Output 0)(1)"
+      }
     },
     {
       "number": "6",
       "name": "CLK",
       "type": "input",
-      "description": "Serial Clock"
+      "description": "Serial Clock",
+      "cite": {
+        "page": 6,
+        "quote": "6 CLK I Serial Clock Input"
+      }
     },
     {
       "number": "7",
       "name": "~{HOLD}/~{RESET}/IO_{3}",
       "type": "bidirectional",
-      "description": "Hold or Reset / Quad IO3"
+      "description": "Hold or Reset / Quad IO3",
+      "cite": {
+        "page": 6,
+        "quote": "7 /HOLD or /RESET (IO3) I/O Hold or Reset Input (Data Input Output 3)(2)"
+      }
     },
     {
       "number": "8",
       "name": "VCC",
       "type": "power_in",
-      "description": "Power Supply (2.7V to 3.6V)"
+      "description": "Power Supply (2.7V to 3.6V)",
+      "cite": {
+        "page": 6,
+        "quote": "8 VCC Power Supply"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -71,5 +103,6 @@
     "Place W25Q32JVSS close to RP2040 QSPI pins (51-56) with short, length-matched QSPI traces.",
     "Provide a solid GND plane beneath the flash IC."
   ],
-  "family": "memory-timing"
+  "family": "memory-timing",
+  "datasheet_sha256": "b2585095ac503e7cee7916ab3f025a51699b49e2cad7f6782e92b828c1cc09d8"
 }

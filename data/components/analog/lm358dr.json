@@ -23,49 +23,81 @@
       "number": "1",
       "name": "1OUT",
       "type": "output",
-      "description": "Channel 1 operational amplifier output"
+      "description": "Channel 1 operational amplifier output",
+      "cite": {
+        "page": 3,
+        "quote": "OUT1 2 1 O Output"
+      }
     },
     {
       "number": "2",
       "name": "1IN-",
       "type": "input",
-      "description": "Channel 1 inverting input"
+      "description": "Channel 1 inverting input",
+      "cite": {
+        "page": 3,
+        "quote": "IN1– 5 2 I Negative input"
+      }
     },
     {
       "number": "3",
       "name": "1IN+",
       "type": "input",
-      "description": "Channel 1 non-inverting input"
+      "description": "Channel 1 non-inverting input",
+      "cite": {
+        "page": 3,
+        "quote": "IN1+ 7 3 I Positive input"
+      }
     },
     {
       "number": "4",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground or negative supply (V-)"
+      "description": "Ground or negative supply (V-)",
+      "cite": {
+        "page": 3,
+        "quote": "V– 10 4 — Negative (lowest) supply or ground (for single- supply operation)"
+      }
     },
     {
       "number": "5",
       "name": "2IN+",
       "type": "input",
-      "description": "Channel 2 non-inverting input"
+      "description": "Channel 2 non-inverting input",
+      "cite": {
+        "page": 3,
+        "quote": "IN2+ 12 5 I Positive input"
+      }
     },
     {
       "number": "6",
       "name": "2IN-",
       "type": "input",
-      "description": "Channel 2 inverting input"
+      "description": "Channel 2 inverting input",
+      "cite": {
+        "page": 3,
+        "quote": "IN2– 15 6 I Negative input"
+      }
     },
     {
       "number": "7",
       "name": "2OUT",
       "type": "output",
-      "description": "Channel 2 operational amplifier output"
+      "description": "Channel 2 operational amplifier output",
+      "cite": {
+        "page": 3,
+        "quote": "OUT2 17 7 O Output"
+      }
     },
     {
       "number": "8",
       "name": "VCC",
       "type": "power_in",
-      "description": "Positive supply voltage (V+)"
+      "description": "Positive supply voltage (V+)",
+      "cite": {
+        "page": 3,
+        "quote": "V+ 20 8 — Positive (highest) supply"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -77,5 +109,6 @@
   "pcb_guidelines": [
     "Place the 100 nF bypass capacitor immediately adjacent to Pins 8 and 4 with short, low-inductance traces.",
     "Keep feedback network resistors and inverting input traces short and away from noisy digital or switching signals to minimize stray capacitance."
-  ]
+  ],
+  "datasheet_sha256": "a01aef67807ccdde0f6789f9578bf7282d4be11ac871ed5340ddddb14aaec912"
 }

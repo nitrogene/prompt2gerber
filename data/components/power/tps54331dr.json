@@ -18,49 +18,81 @@
       "number": "1",
       "name": "BOOT",
       "type": "passive",
-      "description": "Bootstrap capacitor connection for high-side gate drive (connect 0.1uF to PH)"
+      "description": "Bootstrap capacitor connection for high-side gate drive (connect 0.1uF to PH)",
+      "cite": {
+        "page": 3,
+        "quote": "1 BOOT O"
+      }
     },
     {
       "number": "2",
       "name": "VIN",
       "type": "power_in",
-      "description": "Input supply voltage (3.5V to 28V)"
+      "description": "Input supply voltage (3.5V to 28V)",
+      "cite": {
+        "page": 3,
+        "quote": "2 VIN I This pin is the 3.5-V to 28-V input supply voltage."
+      }
     },
     {
       "number": "3",
       "name": "EN",
       "type": "input",
-      "description": "Enable input and UVLO threshold programming pin"
+      "description": "Enable input and UVLO threshold programming pin",
+      "cite": {
+        "page": 3,
+        "quote": "3 EN I This pin is the enable pin. To disable, pull below 1.25 V. Float this pin to enable. Programming the input"
+      }
     },
     {
       "number": "4",
       "name": "SS",
       "type": "passive",
-      "description": "Slow-start timing capacitor connection"
+      "description": "Slow-start timing capacitor connection",
+      "cite": {
+        "page": 3,
+        "quote": "4 SS I This pin is slow-start pin. An external capacitor connected to this pin sets the output rise time."
+      }
     },
     {
       "number": "5",
       "name": "VSENSE",
       "type": "input",
-      "description": "Inverting input of error amplifier (0.8V reference feedback)"
+      "description": "Inverting input of error amplifier (0.8V reference feedback)",
+      "cite": {
+        "page": 3,
+        "quote": "5 VSENSE I This pin is the inverting node of the transconductance (gm) error amplifier."
+      }
     },
     {
       "number": "6",
       "name": "COMP",
       "type": "passive",
-      "description": "Error amplifier output and Type II loop compensation node"
+      "description": "Error amplifier output and Type II loop compensation node",
+      "cite": {
+        "page": 3,
+        "quote": "6 COMP O This pin is the error-amplifier output and the input to the PWM comparator. Connect frequency compensation"
+      }
     },
     {
       "number": "7",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference"
+      "description": "Ground reference",
+      "cite": {
+        "page": 3,
+        "quote": "7 GND — Ground pin"
+      }
     },
     {
       "number": "8",
       "name": "PH",
       "type": "power_out",
-      "description": "Switching node output to inductor and catch diode"
+      "description": "Switching node output to inductor and catch diode",
+      "cite": {
+        "page": 3,
+        "quote": "8 PH O The PH pin is the source of the internal high-side power MOSFET."
+      }
     }
   ],
   "schematic_guidelines": [
@@ -71,5 +103,6 @@
     "Minimize high-di/dt switching loop area between VIN decoupling capacitor, PH, diode, and GND.",
     "Keep FB and COMP traces short and away from the PH switching node."
   ],
-  "family": "power"
+  "family": "power",
+  "datasheet_sha256": "cf72dfd0ac69eec645b7b493de628dc1c3aa66f5f925a2ea9be6bb5c38260730"
 }

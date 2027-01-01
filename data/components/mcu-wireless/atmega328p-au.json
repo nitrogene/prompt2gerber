@@ -21,7 +21,11 @@
     {
       "number": "1",
       "name": "PD3",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 98,
+        "quote": "INT1, External Interrupt source 1: The PD3 pin can serve as an external interrupt source."
+      }
     },
     {
       "number": "2",
@@ -36,7 +40,11 @@
     {
       "number": "4",
       "name": "VCC",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 42,
+        "quote": "SUT1...0 Additional Delay from Reset (VCC = 5.0V) Recommended Usage 00 4 CK Fast rising power or BOD enabled"
+      }
     },
     {
       "number": "5",
@@ -46,17 +54,29 @@
     {
       "number": "6",
       "name": "VCC",
-      "type": "passive"
+      "type": "passive",
+      "cite": {
+        "page": 43,
+        "quote": "Reset (VCC = 5.0V) SUT1...0 BOD enabled 6 CK 14CK(1) 00"
+      }
     },
     {
       "number": "7",
       "name": "XTAL1/PB6",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 91,
+        "quote": "PCINT7 (Pin Change Interrupt 7) PB6"
+      }
     },
     {
       "number": "8",
       "name": "XTAL2/PB7",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 659,
+        "quote": "1. Updated Table 9-8 with correct value for timer oscillator at xtal2/tos2"
+      }
     },
     {
       "number": "9",
@@ -161,7 +181,11 @@
     {
       "number": "29",
       "name": "~{RESET}/PC6",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 13,
+        "quote": "given in Table 29-11 on page 314. Shorter pulses are not ensured to generate a Reset."
+      }
     },
     {
       "number": "30",
@@ -187,5 +211,6 @@
   "pcb_guidelines": [
     "Keep crystal and load capacitor traces short and away from high-speed digital lines.",
     "Connect all GND pins (3, 5, 21) to a continuous ground plane."
-  ]
+  ],
+  "datasheet_sha256": "bf1c2e470f8ec7d4db340984f57556342557fed3eb9c457dd174b08db5993af6"
 }

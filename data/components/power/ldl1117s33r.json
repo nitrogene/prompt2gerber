@@ -17,5 +17,38 @@
   "pcb_guidelines": [
     "Provide copper pour on tab (Pin 2) for thermal dissipation."
   ],
-  "family": "power"
+  "family": "power",
+  "datasheet_sha256": "ffbb9e03f7f6d0c4e9d33df10fadef5204022bf6208d93f95e516e69badb62b1",
+  "pins": [
+    {
+      "number": "1",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground",
+      "cite": {
+        "page": 3,
+        "quote": "GND 1 Ground"
+      }
+    },
+    {
+      "number": "2",
+      "name": "VOUT",
+      "type": "power_out",
+      "description": "Output voltage (tab connected to VOUT)",
+      "cite": {
+        "page": 3,
+        "quote": "VOUT 2 Output voltage"
+      }
+    },
+    {
+      "number": "3",
+      "name": "VIN",
+      "type": "power_in",
+      "description": "Input voltage",
+      "cite": {
+        "page": 3,
+        "quote": "VIN 3 Input voltage"
+      }
+    }
+  ]
 }

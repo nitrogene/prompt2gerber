@@ -6,6 +6,7 @@
   "footprint": "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.71x3.4mm",
   "symbol": "Driver_Motor:DRV8871DDA",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf",
+  "datasheet_sha256": "09de551aa0c6d090fd14b000634cfd894d782a050eed13110fe2eb10f1b548bf",
   "reviewed_by_human": true,
   "ratings": {
     "vm_min_v": 6.5,
@@ -20,49 +21,81 @@
       "number": "1",
       "name": "GND",
       "type": "power_in",
-      "description": "Device ground"
+      "description": "Device ground",
+      "cite": {
+        "page": 3,
+        "quote": "GND 1 PWR Logic ground"
+      }
     },
     {
       "number": "2",
       "name": "IN2",
       "type": "input",
-      "description": "Logic input 2 (internal 100k pulldown)"
+      "description": "Logic input 2 (internal 100k pulldown)",
+      "cite": {
+        "page": 3,
+        "quote": "IN2 2"
+      }
     },
     {
       "number": "3",
       "name": "IN1",
       "type": "input",
-      "description": "Logic input 1 (internal 100k pulldown)"
+      "description": "Logic input 1 (internal 100k pulldown)",
+      "cite": {
+        "page": 3,
+        "quote": "IN1 3 I Logic inputs"
+      }
     },
     {
       "number": "4",
       "name": "ILIM",
       "type": "passive",
-      "description": "Current limit programming pin (connect R_ILIM to GND: I_TRIP = 64V / R_ILIM, min 15k)"
+      "description": "Current limit programming pin (connect R_ILIM to GND: I_TRIP = 64V / R_ILIM, min 15k)",
+      "cite": {
+        "page": 3,
+        "quote": "ILIM 4 I Current limit control"
+      }
     },
     {
       "number": "5",
       "name": "VM",
       "type": "power_in",
-      "description": "Motor power supply input (6.5V to 45V)"
+      "description": "Motor power supply input (6.5V to 45V)",
+      "cite": {
+        "page": 3,
+        "quote": "VM 5 PWR 6.5-V to 45-V power supply"
+      }
     },
     {
       "number": "6",
       "name": "OUT1",
       "type": "output",
-      "description": "H-bridge half-bridge 1 output"
+      "description": "H-bridge half-bridge 1 output",
+      "cite": {
+        "page": 3,
+        "quote": "OUT1 6 O H-bridge output"
+      }
     },
     {
       "number": "7",
       "name": "GND",
       "type": "passive",
-      "description": "Power ground (PGND)"
+      "description": "Power ground (PGND)",
+      "cite": {
+        "page": 3,
+        "quote": "PGND 7 PWR High-current ground path"
+      }
     },
     {
       "number": "8",
       "name": "OUT2",
       "type": "output",
-      "description": "H-bridge half-bridge 2 output"
+      "description": "H-bridge half-bridge 2 output",
+      "cite": {
+        "page": 3,
+        "quote": "OUT2 8"
+      }
     },
     {
       "number": "9",

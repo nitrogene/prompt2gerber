@@ -15,7 +15,11 @@
     {
       "number": "1",
       "name": "NMIB",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 24,
+        "quote": "Isby Standby Current Outputs Unloaded BE, IRQB, NMIB, PHI2, SOB=VDD - 1 - 1 - 1 - 1 - 1 uA"
+      }
     },
     {
       "number": "2",
@@ -25,12 +29,20 @@
     {
       "number": "3",
       "name": "VDD",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 24,
+        "quote": "VDD+0.3"
+      }
     },
     {
       "number": "4",
       "name": "A0",
-      "type": "output"
+      "type": "output",
+      "cite": {
+        "page": 24,
+        "quote": "Output High current (Voh=VDD-.4, VDD=min) A0-A15, D0-D7, MLB, PHI1O, PHI2O, RWB, SYNC,"
+      }
     },
     {
       "number": "5",
@@ -40,7 +52,11 @@
     {
       "number": "6",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 21,
+        "quote": "6. BCC Branch on Carry Clear (Pc=0)"
+      }
     },
     {
       "number": "7",
@@ -135,7 +151,11 @@
     {
       "number": "25",
       "name": "BE",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 25,
+        "quote": "tBVD BE to Valid Data (1) - 25 - 30 - 30 - 30 - 30 nS"
+      }
     },
     {
       "number": "26",
@@ -239,5 +259,6 @@
   "pcb_guidelines": [
     "Place 100nF decoupling caps near VDD pins 3 and 34."
   ],
-  "family": "mcu-wireless"
+  "family": "mcu-wireless",
+  "datasheet_sha256": "a6af3ca9da45c8a03504c94c7399cb6b08f15ce14185dd3e1e880433cdaa8cf5"
 }

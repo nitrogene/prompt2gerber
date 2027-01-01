@@ -21,85 +21,141 @@
       "number": "1",
       "name": "1OE",
       "type": "input",
-      "description": "Channel 1 output enable (active low)"
+      "description": "Channel 1 output enable (active low)",
+      "cite": {
+        "page": 3,
+        "quote": "1 OE 1 2 Input Channel 1, Output Enable, Active Low"
+      }
     },
     {
       "number": "2",
       "name": "1A",
       "type": "input",
-      "description": "Channel 1 data input"
+      "description": "Channel 1 data input",
+      "cite": {
+        "page": 3,
+        "quote": "1A 2 3 Input Channel 1, Input A"
+      }
     },
     {
       "number": "3",
       "name": "1Y",
       "type": "tri_state",
-      "description": "Channel 1 3-state output"
+      "description": "Channel 1 3-state output",
+      "cite": {
+        "page": 3,
+        "quote": "1Y 3 4 Output Channel 1, Output Y"
+      }
     },
     {
       "number": "4",
       "name": "2OE",
       "type": "input",
-      "description": "Channel 2 output enable (active low)"
+      "description": "Channel 2 output enable (active low)",
+      "cite": {
+        "page": 3,
+        "quote": "2 OE 4 6 Input Channel 2, Output Enable, Active Low"
+      }
     },
     {
       "number": "5",
       "name": "2A",
       "type": "input",
-      "description": "Channel 2 data input"
+      "description": "Channel 2 data input",
+      "cite": {
+        "page": 3,
+        "quote": "2A 5 8 Input Channel 2, Input A"
+      }
     },
     {
       "number": "6",
       "name": "2Y",
       "type": "tri_state",
-      "description": "Channel 2 3-state output"
+      "description": "Channel 2 3-state output",
+      "cite": {
+        "page": 3,
+        "quote": "2Y 6 9 Output Channel 2, Output Y"
+      }
     },
     {
       "number": "7",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference"
+      "description": "Ground reference",
+      "cite": {
+        "page": 3,
+        "quote": "GND 7 10 — Ground"
+      }
     },
     {
       "number": "8",
       "name": "3Y",
       "type": "tri_state",
-      "description": "Channel 3 3-state output"
+      "description": "Channel 3 3-state output",
+      "cite": {
+        "page": 3,
+        "quote": "3Y 8 12 Output Channel 3, Output Y"
+      }
     },
     {
       "number": "9",
       "name": "3A",
       "type": "input",
-      "description": "Channel 3 data input"
+      "description": "Channel 3 data input",
+      "cite": {
+        "page": 3,
+        "quote": "3A 9 13 Input Channel 3, Input A"
+      }
     },
     {
       "number": "10",
       "name": "3OE",
       "type": "input",
-      "description": "Channel 3 output enable (active low)"
+      "description": "Channel 3 output enable (active low)",
+      "cite": {
+        "page": 3,
+        "quote": "3 OE 10 14 Input Channel 3, Output Enable, Active Low"
+      }
     },
     {
       "number": "11",
       "name": "4Y",
       "type": "tri_state",
-      "description": "Channel 4 3-state output"
+      "description": "Channel 4 3-state output",
+      "cite": {
+        "page": 3,
+        "quote": "4Y 11 16 Output Channel 4, Output Y"
+      }
     },
     {
       "number": "12",
       "name": "4A",
       "type": "input",
-      "description": "Channel 4 data input"
+      "description": "Channel 4 data input",
+      "cite": {
+        "page": 3,
+        "quote": "4A 12 18 Input Channel 4, Input A"
+      }
     },
     {
       "number": "13",
       "name": "4OE",
       "type": "input",
-      "description": "Channel 4 output enable (active low)"
+      "description": "Channel 4 output enable (active low)",
+      "cite": {
+        "page": 3,
+        "quote": "4 OE 13 19 Input Channel 4, Output Enable, Active Low"
+      }
     },
     {
       "number": "14",
       "name": "VCC",
       "type": "power_in",
-      "description": "Positive supply voltage (2.0 V to 6.0 V)"
+      "description": "Positive supply voltage (2.0 V to 6.0 V)",
+      "cite": {
+        "page": 3,
+        "quote": "VCC 14 20 — Positive Supply"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -110,5 +166,6 @@
   "pcb_guidelines": [
     "Place the 100 nF bypass capacitor adjacent to Pin 14 with a short return path to Pin 7 / ground plane.",
     "Keep shared bus traces short and properly terminated if driving long cables or multiple loads."
-  ]
+  ],
+  "datasheet_sha256": "72a4d7d27b5ac32f5565fa0cf81cc387a4fe47d66a969b02cb62cd73af77fee4"
 }

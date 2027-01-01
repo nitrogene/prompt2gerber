@@ -6,6 +6,7 @@
   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
   "symbol": "Interface_CAN_LIN:TJA1051T-3",
   "datasheet_url": "https://www.nxp.com/docs/en/data-sheet/TJA1051.pdf",
+  "datasheet_sha256": "6637cd500dda3c1c951ce29bed7fe909f11f9a3bef64b096dbb486827add9f11",
   "reviewed_by_human": true,
   "ratings": {
     "vcc_min_v": 4.5,
@@ -16,6 +17,88 @@
     "vio_max_v": 5.5,
     "can_dc_fault_v": 58.0
   },
+  "pins": [
+    {
+      "number": "1",
+      "name": "TXD",
+      "type": "input",
+      "description": "transmit data input",
+      "cite": {
+        "page": 4,
+        "quote": "TXD 1 transmit data input"
+      }
+    },
+    {
+      "number": "2",
+      "name": "GND",
+      "type": "power_in",
+      "description": "ground",
+      "cite": {
+        "page": 4,
+        "quote": "GND[1] 2 ground"
+      }
+    },
+    {
+      "number": "3",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "supply voltage",
+      "cite": {
+        "page": 4,
+        "quote": "VCC 3 supply voltage"
+      }
+    },
+    {
+      "number": "4",
+      "name": "RXD",
+      "type": "output",
+      "description": "receive data output; reads out data from the bus lines",
+      "cite": {
+        "page": 4,
+        "quote": "RXD 4 receive data output; reads out data from the bus lines"
+      }
+    },
+    {
+      "number": "5",
+      "name": "VIO",
+      "type": "power_in",
+      "description": "supply voltage for I/O level adapter; TJA1051T/3 and TJA1051TK/3 only",
+      "cite": {
+        "page": 4,
+        "quote": "VIO 5 supply voltage for I/O level adapter; TJA1051T/3 and TJA1051TK/3 only"
+      }
+    },
+    {
+      "number": "6",
+      "name": "CANL",
+      "type": "bidirectional",
+      "description": "LOW-level CAN bus line",
+      "cite": {
+        "page": 4,
+        "quote": "CANL 6 LOW-level CAN bus line"
+      }
+    },
+    {
+      "number": "7",
+      "name": "CANH",
+      "type": "bidirectional",
+      "description": "HIGH-level CAN bus line",
+      "cite": {
+        "page": 4,
+        "quote": "CANH 7 HIGH-level CAN bus line"
+      }
+    },
+    {
+      "number": "8",
+      "name": "S",
+      "type": "input",
+      "description": "Silent mode control input",
+      "cite": {
+        "page": 4,
+        "quote": "S 8 Silent mode control input"
+      }
+    }
+  ],
   "schematic_guidelines": [
     "VCC (pin 3) requires 5.0V nominal with >= 100 nF decoupling to GND.",
     "VIO (pin 5) tied to 3.3V for MCU GPIO compatibility with >= 100 nF decoupling to GND.",

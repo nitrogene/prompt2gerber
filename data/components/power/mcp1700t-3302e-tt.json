@@ -19,17 +19,29 @@
     {
       "number": "1",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 11,
+        "quote": "1 1 1 3 GND Ground Terminal"
+      }
     },
     {
       "number": "2",
       "name": "VO",
-      "type": "power_out"
+      "type": "power_out",
+      "cite": {
+        "page": 11,
+        "quote": "3.2 Regulated Output Voltage (VOUT)"
+      }
     },
     {
       "number": "3",
       "name": "VI",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 11,
+        "quote": "3.3 Unregulated Input Voltage Pin (VIN)"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -39,5 +51,6 @@
   "pcb_guidelines": [
     "Keep input and output 1 uF ceramic capacitors directly adjacent to the SOT-23 pads with short return paths to GND."
   ],
-  "family": "power"
+  "family": "power",
+  "datasheet_sha256": "44919ee695b5d6ef69aeb81f6b1b50a2d3d7197accd5db08a8a0d83f15d10918"
 }

@@ -7,6 +7,7 @@
   "footprint": "Package_TO_SOT_THT:TO-92_Inline",
   "symbol": "Transistor_BJT:2N3906",
   "datasheet_url": "https://www.onsemi.com/pub/Collateral/2N3906-D.PDF",
+  "datasheet_sha256": "b2c28458ac75fd90559aaa1ee0a78abe09fddf3b3f21c586257d8d171200cfa5",
   "reviewed_by_human": false,
   "ratings": {
     "vceo_max_v": -40.0,
@@ -23,19 +24,31 @@
       "number": "1",
       "name": "E",
       "type": "passive",
-      "description": "Emitter"
+      "description": "Emitter",
+      "cite": {
+        "page": 1,
+        "quote": "1 EMITTER"
+      }
     },
     {
       "number": "2",
       "name": "B",
       "type": "input",
-      "description": "Base"
+      "description": "Base",
+      "cite": {
+        "page": 1,
+        "quote": "2 BASE"
+      }
     },
     {
       "number": "3",
       "name": "C",
       "type": "passive",
-      "description": "Collector"
+      "description": "Collector",
+      "cite": {
+        "page": 1,
+        "quote": "COLLECTOR 3"
+      }
     }
   ],
   "schematic_guidelines": [

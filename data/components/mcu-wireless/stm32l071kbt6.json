@@ -18,12 +18,20 @@
     {
       "number": "1",
       "name": "VDD",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 40,
+        "quote": "1 - 1 1 1 B2 B6 6 E2 VDD S - - - -"
+      }
     },
     {
       "number": "2",
       "name": "PC14",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 36,
+        "quote": "2. PA11 and PA12 input/outputs (greyed out pins) are supplied by VDDIO2. PC14-"
+      }
     },
     {
       "number": "3",
@@ -33,147 +41,263 @@
     {
       "number": "4",
       "name": "NRST",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 41,
+        "quote": "4 3 7 7 7 E1 D5 14 H2 NRST I/O - - - -"
+      }
     },
     {
       "number": "5",
       "name": "VDDA",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 42,
+        "quote": "5 5 9 9 13 H1 F7 22 M1 VDDA S - - - -"
+      }
     },
     {
       "number": "6",
       "name": "PA0",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 42,
+        "quote": "6 6 10 10 14 G2 E5 23 L2 PA0 I/O TT a -"
+      }
     },
     {
       "number": "7",
       "name": "PA1",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 42,
+        "quote": "7 7 11 11 15 H2 E4 24 M2 PA1 I/O FT -"
+      }
     },
     {
       "number": "8",
       "name": "PA2",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 42,
+        "quote": "8 8 12 12 16 F3 F6 25 K3 PA2 I/O FT -"
+      }
     },
     {
       "number": "9",
       "name": "PA3",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 42,
+        "quote": "9 9 13 13 17 G3 G7 26 L3 PA3 I/O FT -"
+      }
     },
     {
       "number": "10",
       "name": "PA4",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 42,
+        "quote": "10 10 14 14 20 H3 F5 29 M3 PA4 I/O TC -"
+      }
     },
     {
       "number": "11",
       "name": "PA5",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 42,
+        "quote": "11 11 15 15 21 F4 G6 30 K4 PA5 I/O TC -"
+      }
     },
     {
       "number": "12",
       "name": "PA6",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 43,
+        "quote": "12 12 16 16 22 G4 G5 31 L4 PA6 I/O FT -"
+      }
     },
     {
       "number": "13",
       "name": "PA7",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 43,
+        "quote": "13 13 17 17 23 H4 F4 32 M4 PA7 I/O FT -"
+      }
     },
     {
       "number": "14",
       "name": "PB0",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 43,
+        "quote": "14 14 18 18 26 F5 G4 35 M5 PB0 I/O FT - EVENTOUT, TIM3_CH3 ADC_IN8, VREF_OUT"
+      }
     },
     {
       "number": "15",
       "name": "PB1",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 43,
+        "quote": "15 15 19 19 27 G5 D3 36 M6 PB1 I/O FT -"
+      }
     },
     {
       "number": "16",
       "name": "VSS",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 44,
+        "quote": "16 16 23 23 31 D6 D4 49 F12 VSS S - - - -"
+      }
     },
     {
       "number": "17",
       "name": "VDD",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 44,
+        "quote": "17 17 24 24 32 E5 G2 50 G12 VDD S - - - -"
+      }
     },
     {
       "number": "18",
       "name": "PA8",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 45,
+        "quote": "18 18 29 29 41 D7 D1 67 D11 PA8 I/O FTf -"
+      }
     },
     {
       "number": "19",
       "name": "PA9",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 45,
+        "quote": "19 19 30 30 42 C7 E2 68 D10 PA9 I/O FTf -"
+      }
     },
     {
       "number": "20",
       "name": "PA10",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 45,
+        "quote": "20 20 31 31 43 C6 C1 69 C12 PA10 I/O FTf - USART1_RX, I2C1_SDA -"
+      }
     },
     {
       "number": "21",
       "name": "PA11",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 45,
+        "quote": "21 21 32 32 44 C8 D2 70 B12 PA11 I/O FT -"
+      }
     },
     {
       "number": "22",
       "name": "PA12",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 46,
+        "quote": "22 22 33 33 45 B8 B1 71 A12 PA12 I/O FT -"
+      }
     },
     {
       "number": "23",
       "name": "PA13",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 46,
+        "quote": "23 23 34 34 46 A8 C2 72 A11 PA13 I/O FT - SWDIO, LPUART1_RX -"
+      }
     },
     {
       "number": "24",
       "name": "PA14",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 46,
+        "quote": "24 25 37 37 49 A7 B2 76 A10 PA14 I/O FT -"
+      }
     },
     {
       "number": "25",
       "name": "PA15",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 46,
+        "quote": "25 - 38 38 50 A6 A2 77 A9 PA15 I/O FT -"
+      }
     },
     {
       "number": "26",
       "name": "PB3",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 47,
+        "quote": "26 - 39 39 55 A5 A3 89 A8 PB3 I/O FT -"
+      }
     },
     {
       "number": "27",
       "name": "PB4",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 47,
+        "quote": "27 26 40 40 56 A4 B3 90 A7 PB4 I/O FTf -"
+      }
     },
     {
       "number": "28",
       "name": "PB5",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 47,
+        "quote": "28 27 41 41 57 C4 A4 91 C5 PB5 I/O FT -"
+      }
     },
     {
       "number": "29",
       "name": "PB6",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 48,
+        "quote": "29 28 42 42 58 D3 B4 92 B5 PB6 I/O FTf -"
+      }
     },
     {
       "number": "30",
       "name": "PB7",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 48,
+        "quote": "30 29 43 43 59 C3 C3 93 B4 PB7 I/O FTf -"
+      }
     },
     {
       "number": "31",
       "name": "BOOT0",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 48,
+        "quote": "31 30 44 44 60 B4 A5 94 A4 BOOT0 I - - - -"
+      }
     },
     {
       "number": "32",
       "name": "VSS",
-      "type": "passive"
+      "type": "passive",
+      "cite": {
+        "page": 48,
+        "quote": "32 31 47 47 63 D4 - 99 D3 VSS S - - - -"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -186,5 +310,6 @@
     "Place 100 nF decoupling capacitors immediately adjacent to VDD (pins 1, 17) and VDDA (pin 5).",
     "Keep SWDIO/SWCLK traces short and away from the RF antenna feed."
   ],
-  "family": "mcu-wireless"
+  "family": "mcu-wireless",
+  "datasheet_sha256": "f413c7ce36b98e6c9b0a354c9bdd0912120017eda187756794874a41d01cce15"
 }

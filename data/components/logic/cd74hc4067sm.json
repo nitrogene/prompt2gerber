@@ -21,145 +21,241 @@
       "number": "1",
       "name": "COM",
       "type": "passive",
-      "description": "Common input/output channel"
+      "description": "Common input/output channel",
+      "cite": {
+        "page": 4,
+        "quote": "1 IO Common input or output."
+      }
     },
     {
       "number": "2",
       "name": "I7",
       "type": "passive",
-      "description": "Multiplexed channel 7"
+      "description": "Multiplexed channel 7",
+      "cite": {
+        "page": 4,
+        "quote": "I7 2 IO Switch input/output"
+      }
     },
     {
       "number": "3",
       "name": "I6",
       "type": "passive",
-      "description": "Multiplexed channel 6"
+      "description": "Multiplexed channel 6",
+      "cite": {
+        "page": 4,
+        "quote": "I6 3 IO Switch input/output"
+      }
     },
     {
       "number": "4",
       "name": "I5",
       "type": "passive",
-      "description": "Multiplexed channel 5"
+      "description": "Multiplexed channel 5",
+      "cite": {
+        "page": 4,
+        "quote": "I5 4 IO Switch input/output"
+      }
     },
     {
       "number": "5",
       "name": "I4",
       "type": "passive",
-      "description": "Multiplexed channel 4"
+      "description": "Multiplexed channel 4",
+      "cite": {
+        "page": 4,
+        "quote": "I4 5 IO Switch input/output"
+      }
     },
     {
       "number": "6",
       "name": "I3",
       "type": "passive",
-      "description": "Multiplexed channel 3"
+      "description": "Multiplexed channel 3",
+      "cite": {
+        "page": 4,
+        "quote": "I3 6 IO Switch input/output"
+      }
     },
     {
       "number": "7",
       "name": "I2",
       "type": "passive",
-      "description": "Multiplexed channel 2"
+      "description": "Multiplexed channel 2",
+      "cite": {
+        "page": 4,
+        "quote": "I2 7 IO Switch input/output"
+      }
     },
     {
       "number": "8",
       "name": "I1",
       "type": "passive",
-      "description": "Multiplexed channel 1"
+      "description": "Multiplexed channel 1",
+      "cite": {
+        "page": 4,
+        "quote": "I1 8 IO Switch input/output"
+      }
     },
     {
       "number": "9",
       "name": "I0",
       "type": "passive",
-      "description": "Multiplexed channel 0"
+      "description": "Multiplexed channel 0",
+      "cite": {
+        "page": 4,
+        "quote": "I0 9 IO Switch input/output"
+      }
     },
     {
       "number": "10",
       "name": "S0",
       "type": "input",
-      "description": "Channel select bit 0 (LSB)"
+      "description": "Channel select bit 0 (LSB)",
+      "cite": {
+        "page": 4,
+        "quote": "S0 10 I Select/Address pin"
+      }
     },
     {
       "number": "11",
       "name": "S1",
       "type": "input",
-      "description": "Channel select bit 1"
+      "description": "Channel select bit 1",
+      "cite": {
+        "page": 4,
+        "quote": "S1 11 I Select/Address pin"
+      }
     },
     {
       "number": "12",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference"
+      "description": "Ground reference",
+      "cite": {
+        "page": 4,
+        "quote": "GND 12 P Ground pin"
+      }
     },
     {
       "number": "13",
       "name": "S3",
       "type": "input",
-      "description": "Channel select bit 3 (MSB)"
+      "description": "Channel select bit 3 (MSB)",
+      "cite": {
+        "page": 4,
+        "quote": "S3 13 I Select/Address pin"
+      }
     },
     {
       "number": "14",
       "name": "S2",
       "type": "input",
-      "description": "Channel select bit 2"
+      "description": "Channel select bit 2",
+      "cite": {
+        "page": 4,
+        "quote": "S2 14 I Select/Address pin"
+      }
     },
     {
       "number": "15",
       "name": "E",
       "type": "input",
-      "description": "Active-low enable input (tie to GND for always-on)"
+      "description": "Active-low enable input (tie to GND for always-on)",
+      "cite": {
+        "page": 4,
+        "quote": "E 15 I Enable for all switches ON/OFF"
+      }
     },
     {
       "number": "16",
       "name": "I15",
       "type": "passive",
-      "description": "Multiplexed channel 15"
+      "description": "Multiplexed channel 15",
+      "cite": {
+        "page": 4,
+        "quote": "I15 16 IO Switch input/output"
+      }
     },
     {
       "number": "17",
       "name": "I14",
       "type": "passive",
-      "description": "Multiplexed channel 14"
+      "description": "Multiplexed channel 14",
+      "cite": {
+        "page": 4,
+        "quote": "I14 17 IO Switch input/output"
+      }
     },
     {
       "number": "18",
       "name": "I13",
       "type": "passive",
-      "description": "Multiplexed channel 13"
+      "description": "Multiplexed channel 13",
+      "cite": {
+        "page": 4,
+        "quote": "I13 18 IO Switch input/output"
+      }
     },
     {
       "number": "19",
       "name": "I12",
       "type": "passive",
-      "description": "Multiplexed channel 12"
+      "description": "Multiplexed channel 12",
+      "cite": {
+        "page": 4,
+        "quote": "I12 19 IO Switch input/output"
+      }
     },
     {
       "number": "20",
       "name": "I11",
       "type": "passive",
-      "description": "Multiplexed channel 11"
+      "description": "Multiplexed channel 11",
+      "cite": {
+        "page": 4,
+        "quote": "I11 20 IO Switch input/output"
+      }
     },
     {
       "number": "21",
       "name": "I10",
       "type": "passive",
-      "description": "Multiplexed channel 10"
+      "description": "Multiplexed channel 10",
+      "cite": {
+        "page": 4,
+        "quote": "I10 21 IO Switch input/output"
+      }
     },
     {
       "number": "22",
       "name": "I9",
       "type": "passive",
-      "description": "Multiplexed channel 9"
+      "description": "Multiplexed channel 9",
+      "cite": {
+        "page": 4,
+        "quote": "I9 22 IO Switch input/output"
+      }
     },
     {
       "number": "23",
       "name": "I8",
       "type": "passive",
-      "description": "Multiplexed channel 8"
+      "description": "Multiplexed channel 8",
+      "cite": {
+        "page": 4,
+        "quote": "I8 23 IO Switch input/output"
+      }
     },
     {
       "number": "24",
       "name": "VCC",
       "type": "power_in",
-      "description": "Positive supply voltage (2.0 V to 6.0 V)"
+      "description": "Positive supply voltage (2.0 V to 6.0 V)",
+      "cite": {
+        "page": 4,
+        "quote": "VCC 24 P Power pin"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -170,5 +266,6 @@
   "pcb_guidelines": [
     "Place the 100 nF bypass capacitor adjacent to Pin 24 with a short return path to Pin 12 / ground plane.",
     "Separate digital control lines (S0-S3, E) from sensitive analog channel traces (COM, I0-I15) to minimize switching charge-injection coupling."
-  ]
+  ],
+  "datasheet_sha256": "be0091cbec79831f5ced7d5d42016eadb88b8fad431a1d460a94b9f4f98a421d"
 }

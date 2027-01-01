@@ -22,49 +22,81 @@
       "number": "1",
       "name": "A0",
       "type": "input",
-      "description": "I2C chip address select bit 0 (tie to VCC or GND)"
+      "description": "I2C chip address select bit 0 (tie to VCC or GND)",
+      "cite": {
+        "page": 7,
+        "quote": "A0 3 1 — 1 1 1 1 1 — User Configurable Chip Select"
+      }
     },
     {
       "number": "2",
       "name": "A1",
       "type": "input",
-      "description": "I2C chip address select bit 1 (tie to VCC or GND)"
+      "description": "I2C chip address select bit 1 (tie to VCC or GND)",
+      "cite": {
+        "page": 7,
+        "quote": "A1 2 2 — 2 2 2 2 2 — User Configurable Chip Select"
+      }
     },
     {
       "number": "3",
       "name": "A2",
       "type": "input",
-      "description": "I2C chip address select bit 2 (tie to VCC or GND)"
+      "description": "I2C chip address select bit 2 (tie to VCC or GND)",
+      "cite": {
+        "page": 7,
+        "quote": "A2 5 3 3 3 3 3 3 3 — User Configurable Chip Select"
+      }
     },
     {
       "number": "4",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference"
+      "description": "Ground reference",
+      "cite": {
+        "page": 7,
+        "quote": "VSS 8444444 4 2Ground"
+      }
     },
     {
       "number": "5",
       "name": "SDA",
       "type": "bidirectional",
-      "description": "I2C serial data (open-drain; requires external pull-up resistor)"
+      "description": "I2C serial data (open-drain; requires external pull-up resistor)",
+      "cite": {
+        "page": 7,
+        "quote": "SDA 6 5 5 5 5 5 5 5 3 Serial Address/Data I/O"
+      }
     },
     {
       "number": "6",
       "name": "SCL",
       "type": "input",
-      "description": "I2C serial clock input (requires external pull-up resistor)"
+      "description": "I2C serial clock input (requires external pull-up resistor)",
+      "cite": {
+        "page": 7,
+        "quote": "SCL 7 6 6 6 6 6 6 6 1 Serial Clock"
+      }
     },
     {
       "number": "7",
       "name": "WP",
       "type": "input",
-      "description": "Write-protect input (tie to GND for write enable, VCC to protect entire array)"
+      "description": "Write-protect input (tie to GND for write enable, VCC to protect entire array)",
+      "cite": {
+        "page": 7,
+        "quote": "WP 4 7 7 7 7 7 7 7 5 Write-Protect Input"
+      }
     },
     {
       "number": "8",
       "name": "VCC",
       "type": "power_in",
-      "description": "Supply voltage (2.5V to 5.5V)"
+      "description": "Supply voltage (2.5V to 5.5V)",
+      "cite": {
+        "page": 7,
+        "quote": "VCC 1 8 8 8 8 8 8 8 4 Power Supply"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -76,5 +108,6 @@
   "pcb_guidelines": [
     "Place the 0.1 uF decoupling capacitor within 2 mm of VCC (pin 8) and GND (pin 4).",
     "Keep SDA and SCL traces short and away from high-speed switching or noisy power traces."
-  ]
+  ],
+  "datasheet_sha256": "37280f68ad38b83241cacfc3f470dcb9b2e787586beca22520f37d1c03a006db"
 }

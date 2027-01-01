@@ -22,61 +22,101 @@
       "number": "1",
       "name": "ADDR",
       "type": "input",
-      "description": "I2C address select (GND=0x48, VDD=0x49, SDA=0x4A, SCL=0x4B)"
+      "description": "I2C address select (GND=0x48, VDD=0x49, SDA=0x4A, SCL=0x4B)",
+      "cite": {
+        "page": 3,
+        "quote": "ADDR 1 1 1 Digital input I2C target address select"
+      }
     },
     {
       "number": "2",
       "name": "ALERT/RDY",
       "type": "output",
-      "description": "Digital comparator output or conversion ready (open-drain)"
+      "description": "Digital comparator output or conversion ready (open-drain)",
+      "cite": {
+        "page": 3,
+        "quote": "ALERT/RDY — 2 2 Digital output Comparator output or conversion ready (ADS1114 and ADS1115 only). Open-drain output. Connect to VDD using a pullup resistor."
+      }
     },
     {
       "number": "3",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference"
+      "description": "Ground reference",
+      "cite": {
+        "page": 3,
+        "quote": "GND 3 3 3 Analog Ground"
+      }
     },
     {
       "number": "4",
       "name": "AIN0",
       "type": "input",
-      "description": "Analog input channel 0"
+      "description": "Analog input channel 0",
+      "cite": {
+        "page": 3,
+        "quote": "AIN0 4 4 4 Analog input Analog input 0"
+      }
     },
     {
       "number": "5",
       "name": "AIN1",
       "type": "input",
-      "description": "Analog input channel 1"
+      "description": "Analog input channel 1",
+      "cite": {
+        "page": 3,
+        "quote": "AIN1 5 5 5 Analog input Analog input 1"
+      }
     },
     {
       "number": "6",
       "name": "AIN2",
       "type": "input",
-      "description": "Analog input channel 2"
+      "description": "Analog input channel 2",
+      "cite": {
+        "page": 3,
+        "quote": "AIN2 — — 6 Analog input Analog input 2 (ADS1115 only)"
+      }
     },
     {
       "number": "7",
       "name": "AIN3",
       "type": "input",
-      "description": "Analog input channel 3"
+      "description": "Analog input channel 3",
+      "cite": {
+        "page": 3,
+        "quote": "AIN3 — — 7 Analog input Analog input 3 (ADS1115 only)"
+      }
     },
     {
       "number": "8",
       "name": "VDD",
       "type": "power_in",
-      "description": "Power supply (2.0 V to 5.5 V)"
+      "description": "Power supply (2.0 V to 5.5 V)",
+      "cite": {
+        "page": 3,
+        "quote": "VDD 8 8 8 Analog Power supply. Connect a 0.1μF, power-supply decoupling capacitor to GND."
+      }
     },
     {
       "number": "9",
       "name": "SDA",
       "type": "bidirectional",
-      "description": "I2C serial data (open-drain, requires pull-up)"
+      "description": "I2C serial data (open-drain, requires pull-up)",
+      "cite": {
+        "page": 3,
+        "quote": "SDA 9 9 9 Digital I/O Serial data input and output. Connect to VDD using a pullup resistor."
+      }
     },
     {
       "number": "10",
       "name": "SCL",
       "type": "input",
-      "description": "I2C serial clock (requires pull-up)"
+      "description": "I2C serial clock (requires pull-up)",
+      "cite": {
+        "page": 3,
+        "quote": "SCL 10 10 10 Digital input Serial clock input. Connect to VDD using a pullup resistor."
+      }
     }
   ],
   "schematic_guidelines": [
@@ -89,5 +129,6 @@
     "Place the 100 nF VDD bypass capacitor as close as possible to Pins 8 and 3.",
     "Route analog input traces (AIN0-AIN3) away from high-speed digital lines (SCL/SDA) and over a clean ground plane.",
     "If using differential inputs, route the differential pair (e.g., AIN0/AIN1) symmetrically and tightly coupled."
-  ]
+  ],
+  "datasheet_sha256": "733a32a2833bc8336a917a86a7e839a7ce3f50477f098425fd5fc2f5e24be22e"
 }

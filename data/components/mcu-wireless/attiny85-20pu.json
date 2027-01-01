@@ -21,22 +21,38 @@
     {
       "number": "1",
       "name": "~{RESET}/PB5",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 3,
+        "quote": "1.1.4 RESET"
+      }
     },
     {
       "number": "2",
       "name": "XTAL1/PB3",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 3,
+        "quote": "On ATtiny25, the programmable I/O ports PB3 and PB4 (pins 2 and 3) are exchanged in ATtiny15 Compatibility"
+      }
     },
     {
       "number": "3",
       "name": "XTAL2/PB4",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 3,
+        "quote": "On ATtiny25, the programmable I/O ports PB3 and PB4 (pins 2 and 3) are exchanged in ATtiny15 Compatibility"
+      }
     },
     {
       "number": "4",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 26,
+        "quote": "GND Table 6-4. High Frequency PLL Clock Operating Modes"
+      }
     },
     {
       "number": "5",
@@ -67,5 +83,6 @@
   "pcb_guidelines": [
     "Keep the 100 nF bypass capacitor trace as short as possible between pins 8 and 4.",
     "Provide standard 2.54 mm hole clearance and silkscreen pin-1/notch orientation for the PDIP-8 package."
-  ]
+  ],
+  "datasheet_sha256": "0e3fa6a7d608de9b4403cf9fc12867a529cc891ab6a83f9be9ed0db595480837"
 }

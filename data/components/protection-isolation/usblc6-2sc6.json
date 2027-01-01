@@ -57,5 +57,6 @@
   "pcb_guidelines": [
     "Place immediately adjacent to USB-C receptacle (KB: if-002) with minimal GND via inductance."
   ],
-  "family": "protection-isolation"
+  "family": "protection-isolation",
+  "datasheet_sha256": "bc30154f310cd631043214ed52571daefe04270587ec55072d49a23bd18b9068"
 }

@@ -7,6 +7,7 @@
   "footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
   "symbol": "Transistor_Array:ULN2003A",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf",
+  "datasheet_sha256": "fea9230aff7048dcfaf07a27de3be5c5b8abec3cbb23f31b8700a98077a11969",
   "reviewed_by_human": false,
   "ratings": {
     "vce_max_v": 50.0,
@@ -20,97 +21,161 @@
       "number": "1",
       "name": "I1",
       "type": "input",
-      "description": "Channel 1 input (internal 2.7k series base resistor for 5V TTL/CMOS)"
+      "description": "Channel 1 input (internal 2.7k series base resistor for 5V TTL/CMOS)",
+      "cite": {
+        "page": 3,
+        "quote": "1B 1 I Channel 1 through 7 Darlington base input"
+      }
     },
     {
       "number": "2",
       "name": "I2",
       "type": "input",
-      "description": "Channel 2 input"
+      "description": "Channel 2 input",
+      "cite": {
+        "page": 3,
+        "quote": "2B 2"
+      }
     },
     {
       "number": "3",
       "name": "I3",
       "type": "input",
-      "description": "Channel 3 input"
+      "description": "Channel 3 input",
+      "cite": {
+        "page": 3,
+        "quote": "3B 3"
+      }
     },
     {
       "number": "4",
       "name": "I4",
       "type": "input",
-      "description": "Channel 4 input"
+      "description": "Channel 4 input",
+      "cite": {
+        "page": 3,
+        "quote": "4B 4"
+      }
     },
     {
       "number": "5",
       "name": "I5",
       "type": "input",
-      "description": "Channel 5 input"
+      "description": "Channel 5 input",
+      "cite": {
+        "page": 3,
+        "quote": "5B 5"
+      }
     },
     {
       "number": "6",
       "name": "I6",
       "type": "input",
-      "description": "Channel 6 input"
+      "description": "Channel 6 input",
+      "cite": {
+        "page": 3,
+        "quote": "6B 6"
+      }
     },
     {
       "number": "7",
       "name": "I7",
       "type": "input",
-      "description": "Channel 7 input"
+      "description": "Channel 7 input",
+      "cite": {
+        "page": 3,
+        "quote": "7B 7"
+      }
     },
     {
       "number": "8",
       "name": "GND",
       "type": "power_in",
-      "description": "Common emitter / device ground"
+      "description": "Common emitter / device ground",
+      "cite": {
+        "page": 3,
+        "quote": "E 8 — Common emitter shared by all channels"
+      }
     },
     {
       "number": "9",
       "name": "COM",
       "type": "passive",
-      "description": "Common cathode of internal flyback clamp diodes (connect to inductive load V+)"
+      "description": "Common cathode of internal flyback clamp diodes (connect to inductive load V+)",
+      "cite": {
+        "page": 3,
+        "quote": "COM 9 — Common cathode node for flyback diodes"
+      }
     },
     {
       "number": "10",
       "name": "O7",
       "type": "open_collector",
-      "description": "Channel 7 open-collector output"
+      "description": "Channel 7 open-collector output",
+      "cite": {
+        "page": 3,
+        "quote": "7C 10"
+      }
     },
     {
       "number": "11",
       "name": "O6",
       "type": "open_collector",
-      "description": "Channel 6 open-collector output"
+      "description": "Channel 6 open-collector output",
+      "cite": {
+        "page": 3,
+        "quote": "6C 11"
+      }
     },
     {
       "number": "12",
       "name": "O5",
       "type": "open_collector",
-      "description": "Channel 5 open-collector output"
+      "description": "Channel 5 open-collector output",
+      "cite": {
+        "page": 3,
+        "quote": "5C 12"
+      }
     },
     {
       "number": "13",
       "name": "O4",
       "type": "open_collector",
-      "description": "Channel 4 open-collector output"
+      "description": "Channel 4 open-collector output",
+      "cite": {
+        "page": 3,
+        "quote": "4C 13"
+      }
     },
     {
       "number": "14",
       "name": "O3",
       "type": "open_collector",
-      "description": "Channel 3 open-collector output"
+      "description": "Channel 3 open-collector output",
+      "cite": {
+        "page": 3,
+        "quote": "3C 14"
+      }
     },
     {
       "number": "15",
       "name": "O2",
       "type": "open_collector",
-      "description": "Channel 2 open-collector output"
+      "description": "Channel 2 open-collector output",
+      "cite": {
+        "page": 3,
+        "quote": "2C 15"
+      }
     },
     {
       "number": "16",
       "name": "O1",
       "type": "open_collector",
-      "description": "Channel 1 open-collector output"
+      "description": "Channel 1 open-collector output",
+      "cite": {
+        "page": 3,
+        "quote": "1C 16 O Channel 1 through 7 Darlington collector output"
+      }
     }
   ],
   "schematic_guidelines": [

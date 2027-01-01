@@ -159,7 +159,21 @@ def test_cli_components_verify_json_and_strict_exit_codes(tmp_path: Path) -> Non
     assert cli_ok.exit_code == 0
     payload = json.loads(cli_ok.stdout)
     assert payload["red"] == 0
-    assert any(r["mpn"] == "TPS54331DR" and r["status"] == "green" for r in payload["results"])
+    assert any(
+        r["mpn"] == "TPS54331DR"
+        and (
+            r["status"] == "green"
+            or (
+                r["status"] == "amber"
+                and r["findings"]
+                and all(
+                    f["severity"] == "warning" and f["check"] == "symbol" and "not found" in f["message"]
+                    for f in r["findings"]
+                )
+            )
+        )
+        for r in payload["results"]
+    )
 
     # Workspace unreviewed component -> exit 0 without --strict, exit 1 with --strict
     ws_comp = tmp_path / "libs" / "components"

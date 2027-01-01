@@ -19,14 +19,82 @@
     "temp_max_c": 125
   },
   "pins": [
-    { "number": "1", "name": "IN+", "type": "input", "description": "Positive shunt voltage input (connect to supply/bus side of shunt resistor)" },
-    { "number": "2", "name": "IN-", "type": "input", "description": "Negative shunt voltage input (connect to load side of shunt resistor)" },
-    { "number": "3", "name": "GND", "type": "power_in", "description": "Ground" },
-    { "number": "4", "name": "VS", "type": "power_in", "description": "Power supply (3.0V to 5.5V)" },
-    { "number": "5", "name": "SCL", "type": "input", "description": "I2C serial clock (requires external pull-up)" },
-    { "number": "6", "name": "SDA", "type": "bidirectional", "description": "I2C serial data (open-drain, requires external pull-up)" },
-    { "number": "7", "name": "A0", "type": "input", "description": "I2C address pin 0 (tie to GND, VS, SDA, or SCL for 16 address options)" },
-    { "number": "8", "name": "A1", "type": "input", "description": "I2C address pin 1 (tie to GND, VS, SDA, or SCL for 16 address options)" }
+    {
+      "number": "1",
+      "name": "IN+",
+      "type": "input",
+      "description": "Positive shunt voltage input (connect to supply/bus side of shunt resistor)",
+      "cite": {
+        "page": 3,
+        "quote": "analogin+ 1 8 positive differential shunt voltage. connect to positive side of shunt resistor.input"
+      }
+    },
+    {
+      "number": "2",
+      "name": "IN-",
+      "type": "input",
+      "description": "Negative shunt voltage input (connect to load side of shunt resistor)"
+    },
+    {
+      "number": "3",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground",
+      "cite": {
+        "page": 3,
+        "quote": "gnd 3 6 analog ground"
+      }
+    },
+    {
+      "number": "4",
+      "name": "VS",
+      "type": "power_in",
+      "description": "Power supply (3.0V to 5.5V)",
+      "cite": {
+        "page": 3,
+        "quote": "vs 4 5 analog power supply, 3 to 5.5 v"
+      }
+    },
+    {
+      "number": "5",
+      "name": "SCL",
+      "type": "input",
+      "description": "I2C serial clock (requires external pull-up)",
+      "cite": {
+        "page": 3,
+        "quote": "digitalscl 5 4 serial bus clock lineinput"
+      }
+    },
+    {
+      "number": "6",
+      "name": "SDA",
+      "type": "bidirectional",
+      "description": "I2C serial data (open-drain, requires external pull-up)",
+      "cite": {
+        "page": 3,
+        "quote": "digitalsda 6 3 serial bus data linei/o"
+      }
+    },
+    {
+      "number": "7",
+      "name": "A0",
+      "type": "input",
+      "description": "I2C address pin 0 (tie to GND, VS, SDA, or SCL for 16 address options)",
+      "cite": {
+        "page": 3,
+        "quote": "digitala0 7 2 address pin. table 1 shows pin settings and corresponding addresses.input"
+      }
+    },
+    {
+      "number": "8",
+      "name": "A1",
+      "type": "input",
+      "description": "I2C address pin 1 (tie to GND, VS, SDA, or SCL for 16 address options)",
+      "cite": {
+        "page": 3,
+        "quote": "digitala1 8 1 address pin. table 1 shows pin settings and corresponding addresses.input"
+      }
+    }
   ],
   "schematic_guidelines": [
     "Place a 100nF ceramic decoupling capacitor close to VS (pin 4) and GND (pin 3).",
@@ -35,5 +103,6 @@
   "pcb_guidelines": [
     "Route IN+ (pin 1) and IN- (pin 2) as a symmetric Kelvin differential pair directly from the sense pads of the shunt resistor.",
     "Keep high-current load traces away from the Kelvin sense traces and the INA219 ground return."
-  ]
+  ],
+  "datasheet_sha256": "58004eda854d07478e6fc6f4398c114f60a3bcf18d4877471c7c1a306d1fa1cb"
 }

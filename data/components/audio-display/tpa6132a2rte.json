@@ -18,103 +18,171 @@
       "number": "1",
       "name": "INL-",
       "type": "input",
-      "description": "Left inverting / single-ended audio input"
+      "description": "Left inverting / single-ended audio input",
+      "cite": {
+        "page": 3,
+        "quote": "INL- 1 I Inverting left input for differential signals; left input for single-ended signals"
+      }
     },
     {
       "number": "2",
       "name": "INL+",
       "type": "input",
-      "description": "Left non-inverting input (GND for single-ended)"
+      "description": "Left non-inverting input (GND for single-ended)",
+      "cite": {
+        "page": 3,
+        "quote": "INL+ 2 I Non-inverting left input for differential signals. Connect to ground for single-ended input applications"
+      }
     },
     {
       "number": "3",
       "name": "INR+",
       "type": "input",
-      "description": "Right non-inverting input (GND for single-ended)"
+      "description": "Right non-inverting input (GND for single-ended)",
+      "cite": {
+        "page": 3,
+        "quote": "INR+ 3 I Non-inverting right input for differential signals. Connect to ground for single-ended input applications"
+      }
     },
     {
       "number": "4",
       "name": "INR-",
       "type": "input",
-      "description": "Right inverting / single-ended audio input"
+      "description": "Right inverting / single-ended audio input",
+      "cite": {
+        "page": 3,
+        "quote": "INR- 4 I Inverting right input for differential signals; right input for single-ended signals"
+      }
     },
     {
       "number": "5",
       "name": "OUTR",
       "type": "output",
-      "description": "Right headphone output"
+      "description": "Right headphone output",
+      "cite": {
+        "page": 3,
+        "quote": "OUTR 5 O Right headphone amplifier output. Connect to right terminal of headphone jack"
+      }
     },
     {
       "number": "6",
       "name": "G0",
       "type": "input",
-      "description": "Gain select bit 0"
+      "description": "Gain select bit 0",
+      "cite": {
+        "page": 3,
+        "quote": "G0 6 I"
+      }
     },
     {
       "number": "7",
       "name": "G1",
       "type": "input",
-      "description": "Gain select bit 1"
+      "description": "Gain select bit 1",
+      "cite": {
+        "page": 3,
+        "quote": "G1 7 I"
+      }
     },
     {
       "number": "8",
       "name": "HPVSS",
       "type": "power_in",
-      "description": "Negative charge pump supply output (1uF to GND)"
+      "description": "Negative charge pump supply output (1uF to GND)",
+      "cite": {
+        "page": 3,
+        "quote": "HPVSS 8 P Charge pump output and negative power supply for output amplifiers; connect 1μF capacitor to GND"
+      }
     },
     {
       "number": "9",
       "name": "CPN",
       "type": "passive",
-      "description": "Charge pump negative flying capacitor terminal"
+      "description": "Charge pump negative flying capacitor terminal",
+      "cite": {
+        "page": 3,
+        "quote": "CPN 9 P Charge pump negative flying cap. Connect to negative side of 1μF capacitor between CPP and CPN"
+      }
     },
     {
       "number": "10",
       "name": "PGND",
       "type": "power_in",
-      "description": "Power ground"
+      "description": "Power ground",
+      "cite": {
+        "page": 3,
+        "quote": "PGND 10 P Ground"
+      }
     },
     {
       "number": "11",
       "name": "CPP",
       "type": "passive",
-      "description": "Charge pump positive flying capacitor terminal"
+      "description": "Charge pump positive flying capacitor terminal",
+      "cite": {
+        "page": 3,
+        "quote": "CPP 11 P Charge pump positive flying cap. Connect to positive side of 1μF capacitor between CPP and CPN"
+      }
     },
     {
       "number": "12",
       "name": "HPVDD",
       "type": "power_in",
-      "description": "Internal positive amplifier supply (2.2uF to GND; do NOT connect to VDD)"
+      "description": "Internal positive amplifier supply (2.2uF to GND; do NOT connect to VDD)",
+      "cite": {
+        "page": 3,
+        "quote": "HPVDD 12 P Positive power supply for headphone amplifiers. Connect to a 2.2μF capacitor. Do not connect to VDD"
+      }
     },
     {
       "number": "13",
       "name": "EN",
       "type": "input",
-      "description": "Active-high enable input"
+      "description": "Active-high enable input",
+      "cite": {
+        "page": 3,
+        "quote": "EN 13 I Amplifier enable. Connect to logic low to shutdown; connect to logic high to activate"
+      }
     },
     {
       "number": "14",
       "name": "VDD",
       "type": "power_in",
-      "description": "Analog power supply (2.3V to 5.5V)"
+      "description": "Analog power supply (2.3V to 5.5V)",
+      "cite": {
+        "page": 3,
+        "quote": "VDD 14 P Positive power supply for TPA6132A2"
+      }
     },
     {
       "number": "15",
       "name": "SGND",
       "type": "power_in",
-      "description": "Signal ground reference (connect to headphone jack sleeve)"
+      "description": "Signal ground reference (connect to headphone jack sleeve)",
+      "cite": {
+        "page": 3,
+        "quote": "SGND 15 P Amplifier reference voltage. Connect to ground terminal of headphone jack"
+      }
     },
     {
       "number": "16",
       "name": "OUTL",
       "type": "output",
-      "description": "Left headphone output"
+      "description": "Left headphone output",
+      "cite": {
+        "page": 3,
+        "quote": "OUTL 16 O Left headphone amplifier output. Connect to left terminal of headphone jack"
+      }
     },
     {
       "number": "17",
       "name": "EP",
       "type": "passive",
-      "description": "Exposed thermal pad (connect to PGND or float; never VDD)"
+      "description": "Exposed thermal pad (connect to PGND or float; never VDD)",
+      "cite": {
+        "page": 27,
+        "quote": "EXPOSED PAD 17: 85% PRINTED SOLDER COVERAGE BY AREA UNDER PACKAGE"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -128,5 +196,6 @@
     "Keep VDD, HPVDD, and HPVSS decoupling capacitors within 5mm of pins with short PGND return.",
     "Solder exposed pad (pin 17) to PGND."
   ],
-  "family": "audio-display"
+  "family": "audio-display",
+  "datasheet_sha256": "7470496d8339e58c0afe629735f7cb9836d16cce2d8a26e05886b27b156bf215"
 }

@@ -2,11 +2,11 @@
 
 Generated automatically from `catalog.json` and `data/components/<family>/*.json`.
 
-**Total:** `525` components — **Verified:** `28` · **IA Extracted:** `73` · **To Do:** `424`
+**Total:** `527` components — **Verified:** `29` · **IA Extracted:** `74` · **To Do:** `424`
 
 | Family | Verified | IA Extracted | To Do | Total |
 | :--- | :---: | :---: | :---: | :---: |
-| [Microcontrollers, SoCs and wireless modules](#mcu-wireless) (`mcu-wireless/`) | 7 | 11 | 37 | 55 |
+| [Microcontrollers, SoCs and wireless modules](#mcu-wireless) (`mcu-wireless/`) | 8 | 11 | 37 | 56 |
 | [Power management, regulators and battery charging](#power) (`power/`) | 8 | 11 | 35 | 54 |
 | [Analog amplifiers, comparators, ADCs and DACs](#analog) (`analog/`) | 1 | 6 | 45 | 52 |
 | [Digital logic, buffers, counters and interface logic](#logic) (`logic/`) | 0 | 5 | 46 | 51 |
@@ -76,6 +76,7 @@ Generated automatically from `catalog.json` and `data/components/<family>/*.json
 | `RFM95W-868S2` | HopeRF | Verified | `RF_Module:HOPERF_RFM9XW_SMD` |
 | `STM32L071KBT6` | STMicroelectronics | Verified | `Package_QFP:LQFP-32_7x7mm_P0.8mm` |
 | `W65C02S6TQG-14` | Western Design Center | Verified | `Package_QFP:LQFP-44_10x10mm_P0.8mm` |
+| `SN74LVC1T45DBVR` | Texas Instruments | Verified | `Package_TO_SOT_SMD:SOT-23-6` |
 
 ## Power management, regulators and battery charging (`power`)
 

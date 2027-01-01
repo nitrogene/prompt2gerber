@@ -20,30 +20,150 @@
     "temp_max_c": 85
   },
   "pins": [
-    { "number": "1", "name": "CLKIN", "type": "input", "description": "Optional external reference clock input; tie to GND if unused" },
-    { "number": "2", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
-    { "number": "3", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
-    { "number": "4", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
-    { "number": "5", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
-    { "number": "6", "name": "AUX_DA", "type": "bidirectional", "description": "I2C master serial data for external auxiliary sensors" },
-    { "number": "7", "name": "AUX_CL", "type": "output", "description": "I2C master serial clock for external auxiliary sensors" },
-    { "number": "8", "name": "VLOGIC", "type": "power_in", "description": "Digital I/O supply voltage (1.71V to VDD)" },
-    { "number": "9", "name": "AD0", "type": "input", "description": "I2C slave address LSB (GND=0x68, VLOGIC=0x69)" },
-    { "number": "10", "name": "REGOUT", "type": "passive", "description": "Internal regulator filter capacitor connection (100nF to GND)" },
-    { "number": "11", "name": "FSYNC", "type": "input", "description": "Frame synchronization digital input; tie to GND if unused" },
-    { "number": "12", "name": "INT", "type": "output", "description": "Interrupt digital output (totem-pole or open-drain)" },
-    { "number": "13", "name": "VDD", "type": "power_in", "description": "Power supply voltage (2.375V to 3.46V)" },
-    { "number": "14", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
-    { "number": "15", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
-    { "number": "16", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
-    { "number": "17", "name": "NC", "type": "no_connect", "description": "Not internally connected" },
-    { "number": "18", "name": "GND", "type": "power_in", "description": "Power supply ground" },
-    { "number": "19", "name": "RESV", "type": "no_connect", "description": "Reserved; do not connect" },
-    { "number": "20", "name": "CPOUT", "type": "passive", "description": "Charge pump capacitor connection (2.2nF to GND)" },
-    { "number": "21", "name": "RESV", "type": "no_connect", "description": "Reserved; do not connect" },
-    { "number": "22", "name": "RESV", "type": "no_connect", "description": "Reserved; do not connect" },
-    { "number": "23", "name": "SCL", "type": "input", "description": "I2C serial clock" },
-    { "number": "24", "name": "SDA", "type": "bidirectional", "description": "I2C serial data" }
+    {
+      "number": "1",
+      "name": "CLKIN",
+      "type": "input",
+      "description": "Optional external reference clock input; tie to GND if unused"
+    },
+    {
+      "number": "2",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "Not internally connected"
+    },
+    {
+      "number": "3",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "Not internally connected"
+    },
+    {
+      "number": "4",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "Not internally connected"
+    },
+    {
+      "number": "5",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "Not internally connected"
+    },
+    {
+      "number": "6",
+      "name": "AUX_DA",
+      "type": "bidirectional",
+      "description": "I2C master serial data for external auxiliary sensors"
+    },
+    {
+      "number": "7",
+      "name": "AUX_CL",
+      "type": "output",
+      "description": "I2C master serial clock for external auxiliary sensors"
+    },
+    {
+      "number": "8",
+      "name": "VLOGIC",
+      "type": "power_in",
+      "description": "Digital I/O supply voltage (1.71V to VDD)"
+    },
+    {
+      "number": "9",
+      "name": "AD0",
+      "type": "input",
+      "description": "I2C slave address LSB (GND=0x68, VLOGIC=0x69)"
+    },
+    {
+      "number": "10",
+      "name": "REGOUT",
+      "type": "passive",
+      "description": "Internal regulator filter capacitor connection (100nF to GND)"
+    },
+    {
+      "number": "11",
+      "name": "FSYNC",
+      "type": "input",
+      "description": "Frame synchronization digital input; tie to GND if unused"
+    },
+    {
+      "number": "12",
+      "name": "INT",
+      "type": "output",
+      "description": "Interrupt digital output (totem-pole or open-drain)"
+    },
+    {
+      "number": "13",
+      "name": "VDD",
+      "type": "power_in",
+      "description": "Power supply voltage (2.375V to 3.46V)"
+    },
+    {
+      "number": "14",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "Not internally connected"
+    },
+    {
+      "number": "15",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "Not internally connected"
+    },
+    {
+      "number": "16",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "Not internally connected"
+    },
+    {
+      "number": "17",
+      "name": "NC",
+      "type": "no_connect",
+      "description": "Not internally connected"
+    },
+    {
+      "number": "18",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Power supply ground"
+    },
+    {
+      "number": "19",
+      "name": "RESV",
+      "type": "no_connect",
+      "description": "Reserved; do not connect"
+    },
+    {
+      "number": "20",
+      "name": "CPOUT",
+      "type": "passive",
+      "description": "Charge pump capacitor connection (2.2nF to GND)"
+    },
+    {
+      "number": "21",
+      "name": "RESV",
+      "type": "no_connect",
+      "description": "Reserved; do not connect"
+    },
+    {
+      "number": "22",
+      "name": "RESV",
+      "type": "no_connect",
+      "description": "Reserved; do not connect"
+    },
+    {
+      "number": "23",
+      "name": "SCL",
+      "type": "input",
+      "description": "I2C serial clock"
+    },
+    {
+      "number": "24",
+      "name": "SDA",
+      "type": "bidirectional",
+      "description": "I2C serial data"
+    }
   ],
   "schematic_guidelines": [
     "Connect a 100nF capacitor from REGOUT (pin 10) to GND, a 2.2nF capacitor from CPOUT (pin 20) to GND, and 100nF decoupling caps on VDD (pin 13) and VLOGIC (pin 8).",
@@ -52,5 +172,6 @@
   "pcb_guidelines": [
     "Place the CPOUT (2.2nF) and REGOUT (100nF) capacitors as close as possible to pins 20 and 10 with short ground returns.",
     "Avoid placing mechanical stress points, board edges, or flexing connectors near the MEMS QFN-24 package to prevent zero-rate offset shift."
-  ]
+  ],
+  "datasheet_sha256": "ccaa6312b9d86a9da79e26e511101e1150dc85a48255600010a854369cf7c05d"
 }

@@ -7,6 +7,7 @@
   "footprint": "Package_DIP:DIP-16_W7.62mm",
   "symbol": "Interface_UART:MAX232",
   "datasheet_url": "https://www.ti.com/lit/pdf/SLLS047",
+  "datasheet_sha256": "47d45fefa0db5981246ce9e8cc336cbb19ba1b369b09e4335bc75ded732d0345",
   "reviewed_by_human": false,
   "ratings": {
     "vcc_min_v": 4.5,
@@ -19,22 +20,166 @@
     "temp_max_c": 70
   },
   "pins": [
-    {"number": "1", "name": "C1+", "type": "passive", "description": "Positive terminal of voltage-doubler charge-pump capacitor C1"},
-    {"number": "2", "name": "VS+", "type": "power_out", "description": "Positive charge-pump output (~+10V), decouple to VCC or GND with 1 uF"},
-    {"number": "3", "name": "C1-", "type": "passive", "description": "Negative terminal of voltage-doubler charge-pump capacitor C1"},
-    {"number": "4", "name": "C2+", "type": "passive", "description": "Positive terminal of inverting charge-pump capacitor C2"},
-    {"number": "5", "name": "C2-", "type": "passive", "description": "Negative terminal of inverting charge-pump capacitor C2"},
-    {"number": "6", "name": "VS-", "type": "power_out", "description": "Negative charge-pump output (~-10V), decouple to GND with 1 uF"},
-    {"number": "7", "name": "T2OUT", "type": "output", "description": "RS-232 driver 2 output"},
-    {"number": "8", "name": "R2IN", "type": "input", "description": "RS-232 receiver 2 input (+/-30V tolerant)"},
-    {"number": "9", "name": "R2OUT", "type": "output", "description": "TTL/CMOS receiver 2 output"},
-    {"number": "10", "name": "T2IN", "type": "input", "description": "TTL/CMOS driver 2 input"},
-    {"number": "11", "name": "T1IN", "type": "input", "description": "TTL/CMOS driver 1 input"},
-    {"number": "12", "name": "R1OUT", "type": "output", "description": "TTL/CMOS receiver 1 output"},
-    {"number": "13", "name": "R1IN", "type": "input", "description": "RS-232 receiver 1 input (+/-30V tolerant)"},
-    {"number": "14", "name": "T1OUT", "type": "output", "description": "RS-232 driver 1 output"},
-    {"number": "15", "name": "GND", "type": "power_in", "description": "Ground"},
-    {"number": "16", "name": "VCC", "type": "power_in", "description": "5V power supply input (4.5V to 5.5V)"}
+    {
+      "number": "1",
+      "name": "C1+",
+      "type": "passive",
+      "description": "Positive terminal of voltage-doubler charge-pump capacitor C1",
+      "cite": {
+        "page": 3,
+        "quote": "C1+ 1 — Positive lead of C1 capacitor"
+      }
+    },
+    {
+      "number": "2",
+      "name": "VS+",
+      "type": "power_out",
+      "description": "Positive charge-pump output (~+10V), decouple to VCC or GND with 1 uF",
+      "cite": {
+        "page": 3,
+        "quote": "VS+ 2 O Positive charge pump output for storage capacitor only"
+      }
+    },
+    {
+      "number": "3",
+      "name": "C1-",
+      "type": "passive",
+      "description": "Negative terminal of voltage-doubler charge-pump capacitor C1",
+      "cite": {
+        "page": 3,
+        "quote": "C1- 3 — Negative lead of C1 capacitor"
+      }
+    },
+    {
+      "number": "4",
+      "name": "C2+",
+      "type": "passive",
+      "description": "Positive terminal of inverting charge-pump capacitor C2",
+      "cite": {
+        "page": 3,
+        "quote": "C2+ 4 — Positive lead of C2 capacitor"
+      }
+    },
+    {
+      "number": "5",
+      "name": "C2-",
+      "type": "passive",
+      "description": "Negative terminal of inverting charge-pump capacitor C2",
+      "cite": {
+        "page": 3,
+        "quote": "C2- 5 — Negative lead of C2 capacitor"
+      }
+    },
+    {
+      "number": "6",
+      "name": "VS-",
+      "type": "power_out",
+      "description": "Negative charge-pump output (~-10V), decouple to GND with 1 uF",
+      "cite": {
+        "page": 3,
+        "quote": "VS- 6 O Negative charge pump output for storage capacitor only"
+      }
+    },
+    {
+      "number": "7",
+      "name": "T2OUT",
+      "type": "output",
+      "description": "RS-232 driver 2 output",
+      "cite": {
+        "page": 3,
+        "quote": "T2OUT 7 O RS232 line data output (to remote RS232 system)"
+      }
+    },
+    {
+      "number": "8",
+      "name": "R2IN",
+      "type": "input",
+      "description": "RS-232 receiver 2 input (+/-30V tolerant)",
+      "cite": {
+        "page": 3,
+        "quote": "R2IN 8 I RS232 line data input (from remote RS232 system)"
+      }
+    },
+    {
+      "number": "9",
+      "name": "R2OUT",
+      "type": "output",
+      "description": "TTL/CMOS receiver 2 output",
+      "cite": {
+        "page": 3,
+        "quote": "R2OUT 9 O Logic data output (to UART)"
+      }
+    },
+    {
+      "number": "10",
+      "name": "T2IN",
+      "type": "input",
+      "description": "TTL/CMOS driver 2 input",
+      "cite": {
+        "page": 3,
+        "quote": "T2IN 10 I Logic data input (from UART)"
+      }
+    },
+    {
+      "number": "11",
+      "name": "T1IN",
+      "type": "input",
+      "description": "TTL/CMOS driver 1 input",
+      "cite": {
+        "page": 3,
+        "quote": "T1IN 11 I Logic data input (from UART)"
+      }
+    },
+    {
+      "number": "12",
+      "name": "R1OUT",
+      "type": "output",
+      "description": "TTL/CMOS receiver 1 output",
+      "cite": {
+        "page": 3,
+        "quote": "12 R1OUT"
+      }
+    },
+    {
+      "number": "13",
+      "name": "R1IN",
+      "type": "input",
+      "description": "RS-232 receiver 1 input (+/-30V tolerant)",
+      "cite": {
+        "page": 3,
+        "quote": "R1IN 13 I RS232 line data input (from remote RS232 system)"
+      }
+    },
+    {
+      "number": "14",
+      "name": "T1OUT",
+      "type": "output",
+      "description": "RS-232 driver 1 output",
+      "cite": {
+        "page": 3,
+        "quote": "T1OUT 14 O RS232 line data output (to remote RS232 system)"
+      }
+    },
+    {
+      "number": "15",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground",
+      "cite": {
+        "page": 3,
+        "quote": "GND 15 — Ground"
+      }
+    },
+    {
+      "number": "16",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "5V power supply input (4.5V to 5.5V)",
+      "cite": {
+        "page": 3,
+        "quote": "VCC 16 — Supply Voltage, Connect to external 5V power supply"
+      }
+    }
   ],
   "schematic_guidelines": [
     "Connect four 1 uF (>=16V) charge-pump capacitors: C1 between C1+ (pin 1) and C1- (pin 3), C2 between C2+ (pin 4) and C2- (pin 5), C3 from VS+ (pin 2) to VCC (or GND), and C4 from VS- (pin 6) to GND.",

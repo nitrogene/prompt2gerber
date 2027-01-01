@@ -20,199 +20,343 @@
     {
       "number": "1",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 11,
+        "quote": "GND 1, 2, 11, 14, 36-53 P Ground"
+      }
     },
     {
       "number": "2",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 11,
+        "quote": "GND 1, 2, 11, 14, 36-53 P Ground"
+      }
     },
     {
       "number": "3",
       "name": "3V3",
       "type": "power_in",
-      "description": "3.0-3.6V module power supply"
+      "description": "3.0-3.6V module power supply",
+      "cite": {
+        "page": 11,
+        "quote": "3V3 3 P Power supply"
+      }
     },
     {
       "number": "4",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 11,
+        "quote": "NC 4, 7, 9, 10,"
+      }
     },
     {
       "number": "5",
       "name": "IO2",
       "type": "bidirectional",
-      "description": "GPIO2 / ADC1_CH2 / FSPIQ / strapping"
+      "description": "GPIO2 / ADC1_CH2 / FSPIQ / strapping",
+      "cite": {
+        "page": 11,
+        "quote": "IO2 5 I/O/T GPIO2, ADC1_CH2, FSPIQ"
+      }
     },
     {
       "number": "6",
       "name": "IO3",
       "type": "bidirectional",
-      "description": "GPIO3 / ADC1_CH3"
+      "description": "GPIO3 / ADC1_CH3",
+      "cite": {
+        "page": 11,
+        "quote": "IO3 6 I/O/T GPIO3, ADC1_CH3"
+      }
     },
     {
       "number": "7",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 46,
+        "quote": "frequency (note 7)"
+      }
     },
     {
       "number": "8",
       "name": "EN",
       "type": "input",
-      "description": "Chip enable (active high)"
+      "description": "Chip enable (active high)",
+      "cite": {
+        "page": 11,
+        "quote": "EN 8 I High: on, enables the chip."
+      }
     },
     {
       "number": "9",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 28,
+        "quote": "Carrier frequency offset — — –9.00 — kHz"
+      }
     },
     {
       "number": "10",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 11,
+        "quote": "NC 4, 7, 9, 10,"
+      }
     },
     {
       "number": "11",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 11,
+        "quote": "GND 1, 2, 11, 14, 36-53 P Ground"
+      }
     },
     {
       "number": "12",
       "name": "IO0",
       "type": "bidirectional",
-      "description": "GPIO0 / ADC1_CH0 / XTAL_32K_P"
+      "description": "GPIO0 / ADC1_CH0 / XTAL_32K_P",
+      "cite": {
+        "page": 34,
+        "quote": "IO0 12"
+      }
     },
     {
       "number": "13",
       "name": "IO1",
       "type": "bidirectional",
-      "description": "GPIO1 / ADC1_CH1 / XTAL_32K_N"
+      "description": "GPIO1 / ADC1_CH1 / XTAL_32K_N",
+      "cite": {
+        "page": 34,
+        "quote": "IO1 13"
+      }
     },
     {
       "number": "14",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 11,
+        "quote": "GND 1, 2, 11, 14, 36-53 P Ground"
+      }
     },
     {
       "number": "15",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 34,
+        "quote": "NC 15"
+      }
     },
     {
       "number": "16",
       "name": "IO10",
       "type": "bidirectional",
-      "description": "GPIO10 / FSPICS0"
+      "description": "GPIO10 / FSPICS0",
+      "cite": {
+        "page": 34,
+        "quote": "IO10 16"
+      }
     },
     {
       "number": "17",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 34,
+        "quote": "NC 17"
+      }
     },
     {
       "number": "18",
       "name": "IO4",
       "type": "bidirectional",
-      "description": "GPIO4 / ADC1_CH4 / FSPIHD / MTMS"
+      "description": "GPIO4 / ADC1_CH4 / FSPIHD / MTMS",
+      "cite": {
+        "page": 34,
+        "quote": "IO4 18"
+      }
     },
     {
       "number": "19",
       "name": "IO5",
       "type": "bidirectional",
-      "description": "GPIO5 / ADC2_CH0 / FSPIWP / MTDI"
+      "description": "GPIO5 / ADC2_CH0 / FSPIWP / MTDI",
+      "cite": {
+        "page": 34,
+        "quote": "IO5 19"
+      }
     },
     {
       "number": "20",
       "name": "IO6",
       "type": "bidirectional",
-      "description": "GPIO6 / FSPICLK / MTCK"
+      "description": "GPIO6 / FSPICLK / MTCK",
+      "cite": {
+        "page": 34,
+        "quote": "IO6 20"
+      }
     },
     {
       "number": "21",
       "name": "IO7",
       "type": "bidirectional",
-      "description": "GPIO7 / FSPID / MTDO"
+      "description": "GPIO7 / FSPID / MTDO",
+      "cite": {
+        "page": 34,
+        "quote": "IO7 21"
+      }
     },
     {
       "number": "22",
       "name": "IO8",
       "type": "bidirectional",
-      "description": "GPIO8 / strapping pin"
+      "description": "GPIO8 / strapping pin",
+      "cite": {
+        "page": 11,
+        "quote": "IO8 22 I/O/T GPIO8"
+      }
     },
     {
       "number": "23",
       "name": "IO9",
       "type": "bidirectional",
-      "description": "GPIO9 / boot mode strapping pin"
+      "description": "GPIO9 / boot mode strapping pin",
+      "cite": {
+        "page": 11,
+        "quote": "IO9 23 I/O/T GPIO9"
+      }
     },
     {
       "number": "24",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 34,
+        "quote": "NC 24"
+      }
     },
     {
       "number": "25",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 34,
+        "quote": "GND11 NC 25"
+      }
     },
     {
       "number": "26",
       "name": "IO18",
       "type": "bidirectional",
-      "description": "GPIO18 / USB_D-"
+      "description": "GPIO18 / USB_D-",
+      "cite": {
+        "page": 34,
+        "quote": "IO18 26"
+      }
     },
     {
       "number": "27",
       "name": "IO19",
       "type": "bidirectional",
-      "description": "GPIO19 / USB_D+"
+      "description": "GPIO19 / USB_D+",
+      "cite": {
+        "page": 34,
+        "quote": "IO19 27"
+      }
     },
     {
       "number": "28",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 34,
+        "quote": "NC 28"
+      }
     },
     {
       "number": "29",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 34,
+        "quote": "NC 29"
+      }
     },
     {
       "number": "30",
       "name": "RXD0",
       "type": "bidirectional",
-      "description": "GPIO20 / U0RXD"
+      "description": "GPIO20 / U0RXD",
+      "cite": {
+        "page": 34,
+        "quote": "RXD0 30"
+      }
     },
     {
       "number": "31",
       "name": "TXD0",
       "type": "bidirectional",
-      "description": "GPIO21 / U0TXD"
+      "description": "GPIO21 / U0TXD",
+      "cite": {
+        "page": 34,
+        "quote": "TXD0 31"
+      }
     },
     {
       "number": "32",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 34,
+        "quote": "NC 32"
+      }
     },
     {
       "number": "33",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 34,
+        "quote": "NC 33"
+      }
     },
     {
       "number": "34",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 34,
+        "quote": "NC 34"
+      }
     },
     {
       "number": "35",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 34,
+        "quote": "NC 35"
+      }
     },
     {
       "number": "36",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 11,
+        "quote": "GND 1, 2, 11, 14, 36-53 P Ground"
+      }
     },
     {
       "number": "37",
@@ -272,32 +416,56 @@
     {
       "number": "48",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 10,
+        "quote": "Pin 48 GND"
+      }
     },
     {
       "number": "49",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 10,
+        "quote": "Pin 49 GND"
+      }
     },
     {
       "number": "50",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 34,
+        "quote": "GND 50"
+      }
     },
     {
       "number": "51",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 34,
+        "quote": "GND 51"
+      }
     },
     {
       "number": "52",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 10,
+        "quote": "GND Pin 52"
+      }
     },
     {
       "number": "53",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 11,
+        "quote": "GND 1, 2, 11, 14, 36-53 P Ground"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -308,5 +476,6 @@
   "pcb_guidelines": [
     "Keep all copper layers clear beneath the top PCB antenna zone (4.1 mm overhang) or place the antenna off the carrier board edge.",
     "Connect the 3x3 thermal pad (pin 49), corner anchor pads (50-53), and antenna shield GND pads (36-48) to GND."
-  ]
+  ],
+  "datasheet_sha256": "bf5e94014aaf13d09be3e03dac458c1406a8d79810730bf90c70755960f958c6"
 }

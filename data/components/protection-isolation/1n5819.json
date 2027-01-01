@@ -38,5 +38,6 @@
   "pcb_guidelines": [
     "Use 10.16mm (0.4 inch) lead pitch for horizontal mounting; keep lead lengths short to aid thermal conduction into copper pads.",
     "Ensure silkscreen clearly indicates the cathode band orientation."
-  ]
+  ],
+  "datasheet_sha256": "4465c825da3be36cc8a180c252d5d80e7651d9dc237cd3d09822a759f39c970b"
 }

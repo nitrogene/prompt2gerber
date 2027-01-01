@@ -19,19 +19,31 @@
       "number": "1",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference"
+      "description": "Ground reference",
+      "cite": {
+        "page": 3,
+        "quote": "ADJ/GND 1 1 1 1 1 — Adjust pin for adjustable output option. Ground pin for fixed output option."
+      }
     },
     {
       "number": "2",
       "name": "VO",
       "type": "power_out",
-      "description": "Regulated 3.3V output (connected to SOT-223 tab)"
+      "description": "Regulated 3.3V output (connected to SOT-223 tab)",
+      "cite": {
+        "page": 3,
+        "quote": "VIN 3 2, 3, 4 3 3 3 I Input voltage pin for the regulator"
+      }
     },
     {
       "number": "3",
       "name": "VI",
       "type": "power_in",
-      "description": "Input supply voltage (up to 15V)"
+      "description": "Input supply voltage (up to 15V)",
+      "cite": {
+        "page": 3,
+        "quote": "Figure 6-2. NDE Package, 3-Pin TO-220 (Top View)"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -41,5 +53,6 @@
   "pcb_guidelines": [
     "Connect the SOT-223 tab (pin 2, VO) to a generous copper pour on the top layer (noting the tab is at VOUT, not GND) to dissipate heat.",
     "Keep the output capacitor close to VO and GND to minimize trace inductance and ESR variation."
-  ]
+  ],
+  "datasheet_sha256": "c117f5dd97fd15e62c0dee3adbf1af60480a128a10a0f9a9c28aafb8220ec3aa"
 }

@@ -21,247 +21,411 @@
       "number": "1",
       "name": "ANT",
       "type": "passive",
-      "description": "2.4 GHz RF antenna port"
+      "description": "2.4 GHz RF antenna port",
+      "cite": {
+        "page": 26,
+        "quote": "1 ANT"
+      }
     },
     {
       "number": "2",
       "name": "VDDA3P3",
       "type": "power_in",
-      "description": "Analog power supply (3.0-3.6V)"
+      "description": "Analog power supply (3.0-3.6V)",
+      "cite": {
+        "page": 26,
+        "quote": "2 VDDA3P3"
+      }
     },
     {
       "number": "3",
       "name": "VDDA3P3",
       "type": "power_in",
-      "description": "Analog power supply (3.0-3.6V)"
+      "description": "Analog power supply (3.0-3.6V)",
+      "cite": {
+        "page": 26,
+        "quote": "3 VDDA3P3"
+      }
     },
     {
       "number": "4",
       "name": "CHIP_PU",
       "type": "input",
-      "description": "Chip enable/reset (active high)"
+      "description": "Chip enable/reset (active high)",
+      "cite": {
+        "page": 26,
+        "quote": "4 CHIP_PU"
+      }
     },
     {
       "number": "5",
       "name": "VDDPST1",
       "type": "power_in",
-      "description": "LP digital and analog I/O power supply"
+      "description": "LP digital and analog I/O power supply",
+      "cite": {
+        "page": 26,
+        "quote": "5 VDDPST1"
+      }
     },
     {
       "number": "6",
       "name": "XTAL_32K_P",
       "type": "bidirectional",
-      "description": "GPIO0 / LP_GPIO0 / ADC1_CH0 / XTAL_32K_P"
+      "description": "GPIO0 / LP_GPIO0 / ADC1_CH0 / XTAL_32K_P",
+      "cite": {
+        "page": 23,
+        "quote": "6 6 GPIO0 XTAL_32K_P ADC1_CH0"
+      }
     },
     {
       "number": "7",
       "name": "XTAL_32K_N",
       "type": "bidirectional",
-      "description": "GPIO1 / LP_GPIO1 / ADC1_CH1 / XTAL_32K_N"
+      "description": "GPIO1 / LP_GPIO1 / ADC1_CH1 / XTAL_32K_N",
+      "cite": {
+        "page": 23,
+        "quote": "7 7 GPIO1 XTAL_32K_N ADC1_CH1"
+      }
     },
     {
       "number": "8",
       "name": "GPIO2",
       "type": "bidirectional",
-      "description": "GPIO2 / LP_GPIO2 / FSPIQ / ADC1_CH2"
+      "description": "GPIO2 / LP_GPIO2 / FSPIQ / ADC1_CH2",
+      "cite": {
+        "page": 23,
+        "quote": "8 8 GPIO2 ADC1_CH2"
+      }
     },
     {
       "number": "9",
       "name": "GPIO3",
       "type": "bidirectional",
-      "description": "GPIO3 / LP_GPIO3 / ADC1_CH3"
+      "description": "GPIO3 / LP_GPIO3 / ADC1_CH3",
+      "cite": {
+        "page": 23,
+        "quote": "9 9 GPIO3 ADC1_CH3"
+      }
     },
     {
       "number": "10",
       "name": "MTMS",
       "type": "bidirectional",
-      "description": "GPIO4 / LP_GPIO4 / FSPIHD / ADC1_CH4 / strapping"
+      "description": "GPIO4 / LP_GPIO4 / FSPIHD / ADC1_CH4 / strapping",
+      "cite": {
+        "page": 20,
+        "quote": "10 GPIO4 MTMS I1 GPIO4 I/O/T FSPIHD I1/O/T"
+      }
     },
     {
       "number": "11",
       "name": "MTDI",
       "type": "bidirectional",
-      "description": "GPIO5 / LP_GPIO5 / FSPIWP / ADC1_CH5 / strapping"
+      "description": "GPIO5 / LP_GPIO5 / FSPIWP / ADC1_CH5 / strapping",
+      "cite": {
+        "page": 20,
+        "quote": "11 GPIO5 MTDI I1 GPIO5 I/O/T FSPIWP I1/O/T"
+      }
     },
     {
       "number": "12",
       "name": "MTCK",
       "type": "bidirectional",
-      "description": "GPIO6 / LP_GPIO6 / FSPICLK / ADC1_CH6"
+      "description": "GPIO6 / LP_GPIO6 / FSPICLK / ADC1_CH6",
+      "cite": {
+        "page": 20,
+        "quote": "12 GPIO6 MTCK I1 GPIO6 I/O/T FSPICLK I1/O/T"
+      }
     },
     {
       "number": "13",
       "name": "MTDO",
       "type": "bidirectional",
-      "description": "GPIO7 / LP_GPIO7 / FSPID"
+      "description": "GPIO7 / LP_GPIO7 / FSPID",
+      "cite": {
+        "page": 16,
+        "quote": "13 MTDO IO VDDPST1 IE IO MUX LP IO MUX"
+      }
     },
     {
       "number": "14",
       "name": "GPIO8",
       "type": "bidirectional",
-      "description": "GPIO8 / strapping pin"
+      "description": "GPIO8 / strapping pin",
+      "cite": {
+        "page": 16,
+        "quote": "14 GPIO8 IO VDDPST2 IE IE IO MUX"
+      }
     },
     {
       "number": "15",
       "name": "GPIO9",
       "type": "bidirectional",
-      "description": "GPIO9 / boot mode strapping pin"
+      "description": "GPIO9 / boot mode strapping pin",
+      "cite": {
+        "page": 20,
+        "quote": "15 GPIO9 GPIO9 I/O/T GPIO9 I/O/T"
+      }
     },
     {
       "number": "16",
       "name": "GPIO10",
       "type": "bidirectional",
-      "description": "GPIO10"
+      "description": "GPIO10",
+      "cite": {
+        "page": 16,
+        "quote": "16 GPIO10 IO VDDPST2 IE IO MUX"
+      }
     },
     {
       "number": "17",
       "name": "GPIO11",
       "type": "bidirectional",
-      "description": "GPIO11"
+      "description": "GPIO11",
+      "cite": {
+        "page": 16,
+        "quote": "17 GPIO11 IO VDDPST2 IE IO MUX"
+      }
     },
     {
       "number": "18",
       "name": "GPIO12",
       "type": "bidirectional",
-      "description": "GPIO12 / USB_D-"
+      "description": "GPIO12 / USB_D-",
+      "cite": {
+        "page": 23,
+        "quote": "18 16 GPIO12 USB_D-"
+      }
     },
     {
       "number": "19",
       "name": "GPIO13",
       "type": "bidirectional",
-      "description": "GPIO13 / USB_D+"
+      "description": "GPIO13 / USB_D+",
+      "cite": {
+        "page": 23,
+        "quote": "19 17 GPIO13 USB_D+"
+      }
     },
     {
       "number": "20",
       "name": "SPICS0",
       "type": "bidirectional",
-      "description": "GPIO24 / SPI flash CS0"
+      "description": "GPIO24 / SPI flash CS0",
+      "cite": {
+        "page": 32,
+        "quote": "20 SPICS0 CS# CS# CS#"
+      }
     },
     {
       "number": "21",
       "name": "SPIQ",
       "type": "bidirectional",
-      "description": "GPIO25 / SPI flash Q"
+      "description": "GPIO25 / SPI flash Q",
+      "cite": {
+        "page": 32,
+        "quote": "21 SPIQ MISO SIO1 SIO1"
+      }
     },
     {
       "number": "22",
       "name": "SPIWP",
       "type": "bidirectional",
-      "description": "GPIO26 / SPI flash WP"
+      "description": "GPIO26 / SPI flash WP",
+      "cite": {
+        "page": 32,
+        "quote": "22 SPIWP WP# SIO2"
+      }
     },
     {
       "number": "23",
       "name": "VDD_SPI",
       "type": "power_out",
-      "description": "SPI flash power supply"
+      "description": "SPI flash power supply",
+      "cite": {
+        "page": 23,
+        "quote": "23 — GPIO27 VDD_SPI"
+      }
     },
     {
       "number": "24",
       "name": "SPIHD",
       "type": "bidirectional",
-      "description": "GPIO28 / SPI flash HD"
+      "description": "GPIO28 / SPI flash HD",
+      "cite": {
+        "page": 32,
+        "quote": "24 SPIHD HOLD# SIO3"
+      }
     },
     {
       "number": "25",
       "name": "SPICLK",
       "type": "bidirectional",
-      "description": "GPIO29 / SPI flash CLK"
+      "description": "GPIO29 / SPI flash CLK",
+      "cite": {
+        "page": 32,
+        "quote": "25 SPICLK CLK CLK CLK"
+      }
     },
     {
       "number": "26",
       "name": "SPID",
       "type": "bidirectional",
-      "description": "GPIO30 / SPI flash D"
+      "description": "GPIO30 / SPI flash D",
+      "cite": {
+        "page": 32,
+        "quote": "26 SPID MOSI SIO0 SIO0"
+      }
     },
     {
       "number": "27",
       "name": "GPIO15",
       "type": "bidirectional",
-      "description": "GPIO15 / strapping pin"
+      "description": "GPIO15 / strapping pin",
+      "cite": {
+        "page": 17,
+        "quote": "27 GPIO15 IO VDDPST2 IE IE IO MUX"
+      }
     },
     {
       "number": "28",
       "name": "VDDPST2",
       "type": "power_in",
-      "description": "HP digital I/O power supply"
+      "description": "HP digital I/O power supply",
+      "cite": {
+        "page": 26,
+        "quote": "28 VDDPST2"
+      }
     },
     {
       "number": "29",
       "name": "U0TXD",
       "type": "bidirectional",
-      "description": "GPIO16 / UART0 TX"
+      "description": "GPIO16 / UART0 TX",
+      "cite": {
+        "page": 17,
+        "quote": "29 U0TXD IO VDDPST2 WPU 6 IO MUX"
+      }
     },
     {
       "number": "30",
       "name": "U0RXD",
       "type": "bidirectional",
-      "description": "GPIO17 / UART0 RX"
+      "description": "GPIO17 / UART0 RX",
+      "cite": {
+        "page": 17,
+        "quote": "30 U0RXD IO VDDPST2 IE, WPU IO MUX"
+      }
     },
     {
       "number": "31",
       "name": "SDIO_CMD",
       "type": "bidirectional",
-      "description": "GPIO18 / SDIO_CMD"
+      "description": "GPIO18 / SDIO_CMD",
+      "cite": {
+        "page": 17,
+        "quote": "31 SDIO_CMD IO VDDPST2 WPU IE IO MUX"
+      }
     },
     {
       "number": "32",
       "name": "SDIO_CLK",
       "type": "bidirectional",
-      "description": "GPIO19 / SDIO_CLK"
+      "description": "GPIO19 / SDIO_CLK",
+      "cite": {
+        "page": 17,
+        "quote": "32 SDIO_CLK IO VDDPST2 WPU IE IO MUX"
+      }
     },
     {
       "number": "33",
       "name": "SDIO_DATA0",
       "type": "bidirectional",
-      "description": "GPIO20 / SDIO_DATA0"
+      "description": "GPIO20 / SDIO_DATA0",
+      "cite": {
+        "page": 17,
+        "quote": "33 SDIO_DATA0 IO VDDPST2 WPU IE IO MUX"
+      }
     },
     {
       "number": "34",
       "name": "SDIO_DATA1",
       "type": "bidirectional",
-      "description": "GPIO21 / SDIO_DATA1"
+      "description": "GPIO21 / SDIO_DATA1",
+      "cite": {
+        "page": 17,
+        "quote": "34 SDIO_DATA1 IO VDDPST2 WPU IE IO MUX"
+      }
     },
     {
       "number": "35",
       "name": "SDIO_DATA2",
       "type": "bidirectional",
-      "description": "GPIO22 / SDIO_DATA2"
+      "description": "GPIO22 / SDIO_DATA2",
+      "cite": {
+        "page": 17,
+        "quote": "35 SDIO_DATA2 IO VDDPST2 WPU IE IO MUX"
+      }
     },
     {
       "number": "36",
       "name": "SDIO_DATA3",
       "type": "bidirectional",
-      "description": "GPIO23 / SDIO_DATA3"
+      "description": "GPIO23 / SDIO_DATA3",
+      "cite": {
+        "page": 17,
+        "quote": "36 SDIO_DATA3 IO VDDPST2 WPU IE IO MUX"
+      }
     },
     {
       "number": "37",
       "name": "VDDA1",
       "type": "power_in",
-      "description": "Analog power supply"
+      "description": "Analog power supply",
+      "cite": {
+        "page": 26,
+        "quote": "37 VDDA1"
+      }
     },
     {
       "number": "38",
       "name": "XTAL_N",
       "type": "passive",
-      "description": "40 MHz crystal oscillator negative"
+      "description": "40 MHz crystal oscillator negative",
+      "cite": {
+        "page": 26,
+        "quote": "38 XTAL_N"
+      }
     },
     {
       "number": "39",
       "name": "XTAL_P",
       "type": "passive",
-      "description": "40 MHz crystal oscillator positive"
+      "description": "40 MHz crystal oscillator positive",
+      "cite": {
+        "page": 26,
+        "quote": "39 XTAL_P"
+      }
     },
     {
       "number": "40",
       "name": "VDDA2",
       "type": "power_in",
-      "description": "Analog power supply"
+      "description": "Analog power supply",
+      "cite": {
+        "page": 26,
+        "quote": "40 VDDA2"
+      }
     },
     {
       "number": "41",
       "name": "GND",
       "type": "power_in",
-      "description": "Exposed thermal ground pad"
+      "description": "Exposed thermal ground pad",
+      "cite": {
+        "page": 26,
+        "quote": "41 GND"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -274,5 +438,6 @@
     "Connect the 3.3x3.3 mm center exposed pad (pin 41) to GND via thermal vias.",
     "Route ANT (pin 1) as a 50-ohm coplanar waveguide with pi-matching network and uninterrupted ground plane.",
     "Route USB D-/D+ (GPIO12/GPIO13) as a 90-ohm differential pair."
-  ]
+  ],
+  "datasheet_sha256": "c9bf7ece109859a93be2b4d780370478655a7830c0c171cea6670caf8ab3c339"
 }

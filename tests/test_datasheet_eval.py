@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 from prompt2gerber.datasheet_eval import build_builtin_eval_cases, run_datasheet_eval
 from prompt2gerber.engines.group_rules import (
@@ -145,7 +146,10 @@ def test_builtin_datasheet_eval_benchmark_metrics(tmp_path: Path) -> None:
     assert any(c.is_scanned for c in cases)
     assert any(c.is_multi_package for c in cases)
 
-    report = run_datasheet_eval(cases, work_dir=tmp_path)
+    empty_cache = tmp_path / "empty_ds_cache"
+    empty_cache.mkdir()
+    with patch("prompt2gerber.component_verify.get_cached_datasheets_dir", return_value=empty_cache):
+        report = run_datasheet_eval(cases, work_dir=tmp_path)
     assert report.total_cases == len(cases)
     assert report.mean_pin_precision == 1.0
     assert report.mean_pin_recall == 1.0

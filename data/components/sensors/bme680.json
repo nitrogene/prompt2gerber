@@ -26,49 +26,81 @@
       "number": "1",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground"
+      "description": "Ground",
+      "cite": {
+        "page": 44,
+        "quote": "1 gnd supply ground gnd"
+      }
     },
     {
       "number": "2",
       "name": "CSB",
       "type": "input",
-      "description": "Chip select (active low for SPI; tie to VDDIO for I2C mode)"
+      "description": "Chip select (active low for SPI; tie to VDDIO for I2C mode)",
+      "cite": {
+        "page": 44,
+        "quote": "2 csb in chip select csb csb vddio"
+      }
     },
     {
       "number": "3",
       "name": "SDI",
       "type": "bidirectional",
-      "description": "Serial data input (SDA in I2C mode, SDI in 4-wire SPI)"
+      "description": "Serial data input (SDA in I2C mode, SDI in 4-wire SPI)",
+      "cite": {
+        "page": 44,
+        "quote": "3 sdi in/out serial data input sdi sdi/sdo sda"
+      }
     },
     {
       "number": "4",
       "name": "SCK",
       "type": "input",
-      "description": "Serial clock input (SCL in I2C mode, SCK in SPI)"
+      "description": "Serial clock input (SCL in I2C mode, SCK in SPI)",
+      "cite": {
+        "page": 44,
+        "quote": "4 sck in serial clock input sck sck scl"
+      }
     },
     {
       "number": "5",
       "name": "SDO",
       "type": "bidirectional",
-      "description": "Serial data output (I2C address LSB: GND=0x76, VDDIO=0x77)"
+      "description": "Serial data output (I2C address LSB: GND=0x76, VDDIO=0x77)",
+      "cite": {
+        "page": 44,
+        "quote": "5 sdo in/out serial data output sdo dnc"
+      }
     },
     {
       "number": "6",
       "name": "VDDIO",
       "type": "power_in",
-      "description": "Digital I/O interface supply (1.2V to 3.6V)"
+      "description": "Digital I/O interface supply (1.2V to 3.6V)",
+      "cite": {
+        "page": 44,
+        "quote": "6 vddio supply digital / interface supply vddio"
+      }
     },
     {
       "number": "7",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground"
+      "description": "Ground",
+      "cite": {
+        "page": 44,
+        "quote": "7 gnd supply ground gnd"
+      }
     },
     {
       "number": "8",
       "name": "VDD",
       "type": "power_in",
-      "description": "Analog/core power supply (1.71V to 3.6V; supplies gas heater up to 12mA)"
+      "description": "Analog/core power supply (1.71V to 3.6V; supplies gas heater up to 12mA)",
+      "cite": {
+        "page": 44,
+        "quote": "8 vdd supply analog supply vdd"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -78,5 +110,6 @@
   "pcb_guidelines": [
     "Provide thermal isolation (e.g., PCB cutouts/slots) around the BME680 to prevent external heat from biasing temperature and humidity readings.",
     "Do not cover or apply conformal coating or solder paste over the metal lid vent hole."
-  ]
+  ],
+  "datasheet_sha256": "8e42b591a9cabd84ae3377f2ea11e794120e4140dc4f0e4f29a30be3d1f6c9f6"
 }

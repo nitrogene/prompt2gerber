@@ -20,197 +20,353 @@
     {
       "number": "1",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 11,
+        "quote": "GND 1 P Ground"
+      }
     },
     {
       "number": "2",
       "name": "VDD",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 15,
+        "quote": "4.2 Internal LDO (VDD_SDIO) Voltage Control"
+      }
     },
     {
       "number": "3",
       "name": "EN",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 11,
+        "quote": "EN 3 I"
+      }
     },
     {
       "number": "4",
       "name": "SENSOR_VP",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 11,
+        "quote": "SENSOR_VP 4 I GPIO36, ADC1_CH0, RTC_GPIO0"
+      }
     },
     {
       "number": "5",
       "name": "SENSOR_VN",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 11,
+        "quote": "SENSOR_VN 5 I GPIO39, ADC1_CH3, RTC_GPIO3"
+      }
     },
     {
       "number": "6",
       "name": "IO34",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 11,
+        "quote": "IO34 6 I GPIO34, ADC1_CH6, RTC_GPIO4"
+      }
     },
     {
       "number": "7",
       "name": "IO35",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 11,
+        "quote": "IO35 7 I GPIO35, ADC1_CH7, RTC_GPIO5"
+      }
     },
     {
       "number": "8",
       "name": "IO32",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 11,
+        "quote": "IO32 8 I/O GPIO32, XTAL_32K_P (32.768 kHz crystal oscillator input), ADC1_CH4, TOUCH9, RTC_GPIO9"
+      }
     },
     {
       "number": "9",
       "name": "IO33",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 11,
+        "quote": "IO33 9 I/O GPIO33, XTAL_32K_N (32.768 kHz crystal oscillator output), ADC1_CH5, TOUCH8, RTC_GPIO8"
+      }
     },
     {
       "number": "10",
       "name": "IO25",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 11,
+        "quote": "IO25 10 I/O GPIO25, DAC_1, ADC2_CH8, RTC_GPIO6, EMAC_RXD0"
+      }
     },
     {
       "number": "11",
       "name": "IO26",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 11,
+        "quote": "IO26 11 I/O GPIO26, DAC_2, ADC2_CH9, RTC_GPIO7, EMAC_RXD1"
+      }
     },
     {
       "number": "12",
       "name": "IO27",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 11,
+        "quote": "IO27 12 I/O GPIO27, ADC2_CH7, TOUCH7, RTC_GPIO17, EMAC_RX_DV"
+      }
     },
     {
       "number": "13",
       "name": "IO14",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 11,
+        "quote": "IO14 13 I/O GPIO14, ADC2_CH6, TOUCH6, RTC_GPIO16, MTMS, HSPICLK, HS2_CLK, SD_CLK, EMAC_TXD2"
+      }
     },
     {
       "number": "14",
       "name": "IO12",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 11,
+        "quote": "IO12 14 I/O GPIO12, ADC2_CH5, TOUCH5, RTC_GPIO15, MTDI, HSPIQ, HS2_DATA2, SD_DATA2, EMAC_TXD3"
+      }
     },
     {
       "number": "15",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 11,
+        "quote": "GND 15 P Ground"
+      }
     },
     {
       "number": "16",
       "name": "IO13",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO13 16"
+      }
     },
     {
       "number": "17",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 11,
+        "quote": "NC 17 - See note 2"
+      }
     },
     {
       "number": "18",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 11,
+        "quote": "NC 18 - See note 2"
+      }
     },
     {
       "number": "19",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 11,
+        "quote": "NC 19 - See note 2"
+      }
     },
     {
       "number": "20",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 11,
+        "quote": "NC 20 - See note 2"
+      }
     },
     {
       "number": "21",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 11,
+        "quote": "NC 21 - See note 2"
+      }
     },
     {
       "number": "22",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 11,
+        "quote": "NC 22 - See note 2"
+      }
     },
     {
       "number": "23",
       "name": "IO15",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO15 23"
+      }
     },
     {
       "number": "24",
       "name": "IO2",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO2 24"
+      }
     },
     {
       "number": "25",
       "name": "IO0",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO0 25"
+      }
     },
     {
       "number": "26",
       "name": "IO4",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO4 26"
+      }
     },
     {
       "number": "27",
       "name": "IO16",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO16 27"
+      }
     },
     {
       "number": "28",
       "name": "IO17",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO17 28"
+      }
     },
     {
       "number": "29",
       "name": "IO5",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO5 29"
+      }
     },
     {
       "number": "30",
       "name": "IO18",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO18 30"
+      }
     },
     {
       "number": "31",
       "name": "IO19",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO19 31"
+      }
     },
     {
       "number": "32",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 12,
+        "quote": "NC 32 - -"
+      }
     },
     {
       "number": "33",
       "name": "IO21",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO21 33"
+      }
     },
     {
       "number": "34",
       "name": "RXD0/IO3",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "RXD0 34"
+      }
     },
     {
       "number": "35",
       "name": "TXD0/IO1",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "TXD0 35"
+      }
     },
     {
       "number": "36",
       "name": "IO22",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO22 36"
+      }
     },
     {
       "number": "37",
       "name": "IO23",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 39,
+        "quote": "IO23 37"
+      }
     },
     {
       "number": "38",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 12,
+        "quote": "GND 38 P Ground"
+      }
     },
     {
       "number": "39",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 39,
+        "quote": "P_GND 39"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -221,5 +377,6 @@
   "pcb_guidelines": [
     "Extend the PCB antenna overhang past the carrier board edge or keep a complete copper/plane keepout under the antenna zone.",
     "Connect the center thermal pad (pin 39) and all GND pins (1, 15, 38) to the main ground plane with thermal vias."
-  ]
+  ],
+  "datasheet_sha256": "4c7a345d1c1bfec34c38665639e39a7f43b79a35a12f6adcc2c7c0f83850f8b8"
 }

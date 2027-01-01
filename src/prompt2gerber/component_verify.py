@@ -714,10 +714,22 @@ def verify_component(
             else:
                 if sym_pins:
                     symbol_checked = True
-                    sym_pins_by_num = {str(p.number).strip(): p for p in sym_pins}
+                    sym_pins_by_num: dict[str, Any] = {}
+                    for sp in sym_pins:
+                        raw_num = str(sp.number).strip()
+                        # KiCad symbols may stack identical power/GND pins as "[1,15,38,39]" or "1,15,38,39".
+                        parts = [part.strip("[] \t") for part in raw_num.split(",") if part.strip("[] \t")]
+                        for part in (parts or [raw_num]):
+                            sym_pins_by_num[part] = sp
                     sym_pin_nums = set(sym_pins_by_num)
                     if db_pin_set:
-                        missing_in_sym = sorted(db_pin_set - sym_pin_nums)
+                        missing_all = sorted(db_pin_set - sym_pin_nums)
+                        missing_nc = [
+                            p
+                            for p in missing_all
+                            if str(getattr(db_pins_by_num.get(p), "type", "")).lower() == "no_connect"
+                        ]
+                        missing_in_sym = [p for p in missing_all if p not in missing_nc]
                         if missing_in_sym:
                             findings.append(
                                 VerificationFinding(
@@ -726,6 +738,17 @@ def verify_component(
                                     message=(
                                         f"Pin(s) missing from KiCad symbol '{comp.symbol}': "
                                         f"{', '.join(missing_in_sym[:10])}."
+                                    ),
+                                )
+                            )
+                        if missing_nc:
+                            findings.append(
+                                VerificationFinding(
+                                    severity="info",
+                                    check="symbol",
+                                    message=(
+                                        f"No-connect pin(s) omitted from KiCad symbol '{comp.symbol}': "
+                                        f"{', '.join(missing_nc[:10])}."
                                     ),
                                 )
                             )
@@ -966,7 +989,7 @@ def verify_component_file(
     timeout_sec: int = 12,
 ) -> tuple[ComponentDefinition, ComponentVerificationResult]:
     """Validate and deterministically verify a single component JSON file."""
-    comp = ComponentDefinition.model_validate(json.loads(file_path.read_text(encoding="utf-8")))
+    comp = ComponentDefinition.model_validate(json.loads(file_path.read_text(encoding="utf-8-sig")))
     ws = Path(workspace_dir).resolve() if workspace_dir is not None else Path.cwd()
     fp_dirs = _iter_footprint_dirs(ws)
     libs = find_kicad_libraries(find_kicad_cli())

@@ -22,31 +22,51 @@
       "number": "1",
       "name": "IN",
       "type": "power_in",
-      "description": "Input supply voltage (1.6V to 6.0V)"
+      "description": "Input supply voltage (1.6V to 6.0V)",
+      "cite": {
+        "page": 4,
+        "quote": "IN 4 1 I"
+      }
     },
     {
       "number": "2",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference"
+      "description": "Ground reference",
+      "cite": {
+        "page": 4,
+        "quote": "GND 2 2 — Common ground."
+      }
     },
     {
       "number": "3",
       "name": "EN",
       "type": "input",
-      "description": "Active-high enable input (tie to IN for always-on operation)"
+      "description": "Active-high enable input (tie to IN for always-on operation)",
+      "cite": {
+        "page": 4,
+        "quote": "3 EN"
+      }
     },
     {
       "number": "4",
       "name": "NC",
       "type": "no_connect",
-      "description": "No internal connection"
+      "description": "No internal connection",
+      "cite": {
+        "page": 3,
+        "quote": "4 Pin Configuration and Functions"
+      }
     },
     {
       "number": "5",
       "name": "OUT",
       "type": "power_out",
-      "description": "Regulated 3.3V output"
+      "description": "Regulated 3.3V output",
+      "cite": {
+        "page": 4,
+        "quote": "5 OUT"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -56,5 +76,6 @@
   "pcb_guidelines": [
     "Place input and output capacitors immediately adjacent to IN, OUT, and GND pins to preserve high-frequency PSRR and low-noise performance.",
     "Use a solid ground plane beneath the SOT-23-5 package for thermal dissipation and low-impedance return."
-  ]
+  ],
+  "datasheet_sha256": "d742b23b3fbec4ada78e9c4fe80e94077c92ec8ef615b021e0507d266008486a"
 }

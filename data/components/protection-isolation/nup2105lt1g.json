@@ -13,5 +13,38 @@
   "pcb_guidelines": [
     "Place immediately adjacent to the external bus connector (< 5 mm) so transients hit the TVS before reaching the transceiver."
   ],
-  "family": "protection-isolation"
+  "family": "protection-isolation",
+  "datasheet_sha256": "e86b3280714a68be3331c22aa47c6cb7945974fdc220c66d3383d3293f7e0520",
+  "pins": [
+    {
+      "number": "1",
+      "name": "K",
+      "type": "passive",
+      "function": "CAN Bus Line 1 (bidirectional TVS to pin 3 common)",
+      "cite": {
+        "page": 12,
+        "quote": "STYLE 28: PIN 1. ANODE 2. ANODE 3. ANODE"
+      }
+    },
+    {
+      "number": "2",
+      "name": "K",
+      "type": "passive",
+      "function": "CAN Bus Line 2 (bidirectional TVS to pin 3 common)",
+      "cite": {
+        "page": 12,
+        "quote": "STYLE 28: PIN 1. ANODE 2. ANODE 3. ANODE"
+      }
+    },
+    {
+      "number": "3",
+      "name": "A",
+      "type": "passive",
+      "function": "Common Ground / Reference",
+      "cite": {
+        "page": 12,
+        "quote": "STYLE 28: PIN 1. ANODE 2. ANODE 3. ANODE"
+      }
+    }
+  ]
 }

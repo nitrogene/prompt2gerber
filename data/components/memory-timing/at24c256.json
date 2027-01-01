@@ -22,49 +22,81 @@
       "number": "1",
       "name": "A0",
       "type": "input",
-      "description": "Device address input bit 0 (internal pulldown)"
+      "description": "Device address input bit 0 (internal pulldown)",
+      "cite": {
+        "page": 5,
+        "quote": "A0(2) 1 1 1 1 Device Address Input"
+      }
     },
     {
       "number": "2",
       "name": "A1",
       "type": "input",
-      "description": "Device address input bit 1 (internal pulldown)"
+      "description": "Device address input bit 1 (internal pulldown)",
+      "cite": {
+        "page": 5,
+        "quote": "A1(2) 2 2 2 2 Device Address Input"
+      }
     },
     {
       "number": "3",
       "name": "A2",
       "type": "input",
-      "description": "Device address input bit 2 (internal pulldown)"
+      "description": "Device address input bit 2 (internal pulldown)",
+      "cite": {
+        "page": 5,
+        "quote": "A2(2) 3 3 3 3 Device Address Input"
+      }
     },
     {
       "number": "4",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference"
+      "description": "Ground reference",
+      "cite": {
+        "page": 5,
+        "quote": "GND 4 4 4 4 Ground"
+      }
     },
     {
       "number": "5",
       "name": "SDA",
       "type": "bidirectional",
-      "description": "Serial data (open-drain; requires external pull-up resistor)"
+      "description": "Serial data (open-drain; requires external pull-up resistor)",
+      "cite": {
+        "page": 5,
+        "quote": "SDA 5 5 5 5 Serial Data"
+      }
     },
     {
       "number": "6",
       "name": "SCL",
       "type": "input",
-      "description": "Serial clock input (requires external pull-up resistor)"
+      "description": "Serial clock input (requires external pull-up resistor)",
+      "cite": {
+        "page": 5,
+        "quote": "SCL 6 6 6 6 Serial Clock"
+      }
     },
     {
       "number": "7",
       "name": "WP",
       "type": "input",
-      "description": "Write protect (tie to GND for normal write, VCC to protect full array)"
+      "description": "Write protect (tie to GND for normal write, VCC to protect full array)",
+      "cite": {
+        "page": 5,
+        "quote": "WP(2) 7 7 7 7 Write-Protect"
+      }
     },
     {
       "number": "8",
       "name": "VCC",
       "type": "power_in",
-      "description": "Supply voltage (1.7V to 5.5V for AT24C256C)"
+      "description": "Supply voltage (1.7V to 5.5V for AT24C256C)",
+      "cite": {
+        "page": 5,
+        "quote": "VCC 8 8 8 8 Device Power Supply"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -76,5 +108,6 @@
   "pcb_guidelines": [
     "Place the 0.1 uF decoupling capacitor adjacent to VCC (pin 8) and GND (pin 4).",
     "Route SDA and SCL together with a solid ground reference plane underneath."
-  ]
+  ],
+  "datasheet_sha256": "f940d520212127dc568bdfce24afdb1154bfa12a17170354b32828f6c0f6faa1"
 }

@@ -26,61 +26,101 @@
       "number": "1",
       "name": "VDDIO",
       "type": "power_in",
-      "description": "Digital I/O interface supply (1.2V to 3.6V)"
+      "description": "Digital I/O interface supply (1.2V to 3.6V)",
+      "cite": {
+        "page": 46,
+        "quote": "1 vddio supply digital interface supply vddio"
+      }
     },
     {
       "number": "2",
       "name": "SCK",
       "type": "input",
-      "description": "Serial clock input (SCL in I2C mode, SCK in SPI)"
+      "description": "Serial clock input (SCL in I2C mode, SCK in SPI)",
+      "cite": {
+        "page": 46,
+        "quote": "2 sck in serial clock input sck sck scl"
+      }
     },
     {
       "number": "3",
       "name": "VSS",
       "type": "power_in",
-      "description": "Ground"
+      "description": "Ground",
+      "cite": {
+        "page": 46,
+        "quote": "3 vss supply ground gnd"
+      }
     },
     {
       "number": "4",
       "name": "SDI",
       "type": "bidirectional",
-      "description": "Serial data input (SDA in I2C mode, SDI in 4-wire SPI)"
+      "description": "Serial data input (SDA in I2C mode, SDI in 4-wire SPI)",
+      "cite": {
+        "page": 46,
+        "quote": "4 sdi in/out serial data input sdi sdi/sdo sda"
+      }
     },
     {
       "number": "5",
       "name": "SDO",
       "type": "bidirectional",
-      "description": "Serial data output (I2C address LSB: GND=0x76, VDDIO=0x77)"
+      "description": "Serial data output (I2C address LSB: GND=0x76, VDDIO=0x77)",
+      "cite": {
+        "page": 46,
+        "quote": "5 sdo in/out serial data output sdo dnc sa0"
+      }
     },
     {
       "number": "6",
       "name": "CSB",
       "type": "input",
-      "description": "Chip select (active low for SPI; tie to VDDIO for I2C mode)"
+      "description": "Chip select (active low for SPI; tie to VDDIO for I2C mode)",
+      "cite": {
+        "page": 46,
+        "quote": "6 csb in chip select csb csb csb"
+      }
     },
     {
       "number": "7",
       "name": "INT",
       "type": "output",
-      "description": "Interrupt output (push-pull or open-drain configurable)"
+      "description": "Interrupt output (push-pull or open-drain configurable)",
+      "cite": {
+        "page": 46,
+        "quote": "7 int out int output host int input or dnc"
+      }
     },
     {
       "number": "8",
       "name": "VSS",
       "type": "power_in",
-      "description": "Ground"
+      "description": "Ground",
+      "cite": {
+        "page": 46,
+        "quote": "8 vss supply ground gnd"
+      }
     },
     {
       "number": "9",
       "name": "VSS",
       "type": "power_in",
-      "description": "Ground"
+      "description": "Ground",
+      "cite": {
+        "page": 46,
+        "quote": "9 vss supply ground gnd"
+      }
     },
     {
       "number": "10",
       "name": "VDD",
       "type": "power_in",
-      "description": "Analog/core power supply (1.65V to 3.6V)"
+      "description": "Analog/core power supply (1.65V to 3.6V)",
+      "cite": {
+        "page": 46,
+        "quote": "10 vdd supply analog supply vdd"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -90,5 +130,6 @@
   "pcb_guidelines": [
     "Keep the sensor thermally isolated from heat-generating regulators and power inductors to minimize pressure drift.",
     "Do not cover or apply conformal coating or solder paste over the metal lid vent hole."
-  ]
+  ],
+  "datasheet_sha256": "1ab21c90aaf15542751be6b970d53dc57893a4ea948f45f9fe96e844789fdec2"
 }

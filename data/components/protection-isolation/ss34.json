@@ -38,5 +38,6 @@
   "pcb_guidelines": [
     "Provide generous copper pours on both anode and cathode pads for heatsinking at > 1.5A continuous current.",
     "In switching converters, minimize loop area between the SS34, switching node, and output/input capacitors."
-  ]
+  ],
+  "datasheet_sha256": "6042805475958630851bf8f949f4c0c3d9aa672c8c0a321645b7626177660288"
 }

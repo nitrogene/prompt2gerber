@@ -21,97 +21,161 @@
       "number": "1",
       "name": "QB",
       "type": "tri_state",
-      "description": "Parallel 3-state output B"
+      "description": "Parallel 3-state output B",
+      "cite": {
+        "page": 3,
+        "quote": "QB 1 2 O QB Output"
+      }
     },
     {
       "number": "2",
       "name": "QC",
       "type": "tri_state",
-      "description": "Parallel 3-state output C"
+      "description": "Parallel 3-state output C",
+      "cite": {
+        "page": 3,
+        "quote": "QC 2 3 O QC Output"
+      }
     },
     {
       "number": "3",
       "name": "QD",
       "type": "tri_state",
-      "description": "Parallel 3-state output D"
+      "description": "Parallel 3-state output D",
+      "cite": {
+        "page": 3,
+        "quote": "QD 3 4 O QD Output"
+      }
     },
     {
       "number": "4",
       "name": "QE",
       "type": "tri_state",
-      "description": "Parallel 3-state output E"
+      "description": "Parallel 3-state output E",
+      "cite": {
+        "page": 3,
+        "quote": "QE 4 5 O QE Output"
+      }
     },
     {
       "number": "5",
       "name": "QF",
       "type": "tri_state",
-      "description": "Parallel 3-state output F"
+      "description": "Parallel 3-state output F",
+      "cite": {
+        "page": 3,
+        "quote": "QF 5 7 O QF Output"
+      }
     },
     {
       "number": "6",
       "name": "QG",
       "type": "tri_state",
-      "description": "Parallel 3-state output G"
+      "description": "Parallel 3-state output G",
+      "cite": {
+        "page": 3,
+        "quote": "QG 6 8 O QG Output"
+      }
     },
     {
       "number": "7",
       "name": "QH",
       "type": "tri_state",
-      "description": "Parallel 3-state output H"
+      "description": "Parallel 3-state output H",
+      "cite": {
+        "page": 3,
+        "quote": "QH 7 9 O QH Output"
+      }
     },
     {
       "number": "8",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference"
+      "description": "Ground reference",
+      "cite": {
+        "page": 3,
+        "quote": "GND 8 10 — Ground Pin"
+      }
     },
     {
       "number": "9",
       "name": "QH'",
       "type": "output",
-      "description": "Serial output for cascading to next shift register"
+      "description": "Serial output for cascading to next shift register",
+      "cite": {
+        "page": 3,
+        "quote": "QH' 9 12 O QH' Output"
+      }
     },
     {
       "number": "10",
       "name": "SRCLR",
       "type": "input",
-      "description": "Shift register clear (active low; tie to VCC if unused)"
+      "description": "Shift register clear (active low; tie to VCC if unused)",
+      "cite": {
+        "page": 3,
+        "quote": "SRCLR 10 13 I SRCLR Input"
+      }
     },
     {
       "number": "11",
       "name": "SRCLK",
       "type": "input",
-      "description": "Shift register clock (rising-edge triggered)"
+      "description": "Shift register clock (rising-edge triggered)",
+      "cite": {
+        "page": 3,
+        "quote": "SRCLK 11 14 I SRCLK Input"
+      }
     },
     {
       "number": "12",
       "name": "RCLK",
       "type": "input",
-      "description": "Storage register latch clock (rising-edge triggered)"
+      "description": "Storage register latch clock (rising-edge triggered)",
+      "cite": {
+        "page": 3,
+        "quote": "RCLK 12 14 I RCLK Input"
+      }
     },
     {
       "number": "13",
       "name": "OE",
       "type": "input",
-      "description": "Output enable (active low; tie to GND for always-on or pull up for tri-state at reset)"
+      "description": "Output enable (active low; tie to GND for always-on or pull up for tri-state at reset)",
+      "cite": {
+        "page": 3,
+        "quote": "OE 13 17 I Output Enable"
+      }
     },
     {
       "number": "14",
       "name": "SER",
       "type": "input",
-      "description": "Serial data input"
+      "description": "Serial data input",
+      "cite": {
+        "page": 3,
+        "quote": "SER 14 18 I SER Input"
+      }
     },
     {
       "number": "15",
       "name": "QA",
       "type": "tri_state",
-      "description": "Parallel 3-state output A"
+      "description": "Parallel 3-state output A",
+      "cite": {
+        "page": 3,
+        "quote": "QA 15 19 O QA Output"
+      }
     },
     {
       "number": "16",
       "name": "VCC",
       "type": "power_in",
-      "description": "Positive supply voltage (2.0 V to 6.0 V)"
+      "description": "Positive supply voltage (2.0 V to 6.0 V)",
+      "cite": {
+        "page": 3,
+        "quote": "VCC — 20 — Power Pin"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -122,5 +186,6 @@
   "pcb_guidelines": [
     "Place the 100 nF bypass capacitor directly adjacent to Pin 16 and Pin 8.",
     "Keep SRCLK (Pin 11) and RCLK (Pin 12) clock lines clean and away from noisy parallel output traces to avoid false clocking."
-  ]
+  ],
+  "datasheet_sha256": "a0eaf2e1e5ee5930c00dbd12ddd39072af529b4a62c539c470520ff3c9b4a71c"
 }

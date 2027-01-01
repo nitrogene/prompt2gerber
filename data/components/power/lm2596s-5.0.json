@@ -20,13 +20,21 @@
       "number": "1",
       "name": "VIN",
       "type": "power_in",
-      "description": "Unregulated input supply voltage (up to 40V)"
+      "description": "Unregulated input supply voltage (up to 40V)",
+      "cite": {
+        "page": 4,
+        "quote": "1 VIN I"
+      }
     },
     {
       "number": "2",
       "name": "OUT",
       "type": "output",
-      "description": "Internal power switch output to inductor and catch diode"
+      "description": "Internal power switch output to inductor and catch diode",
+      "cite": {
+        "page": 4,
+        "quote": "2 Output O"
+      }
     },
     {
       "number": "3",
@@ -38,13 +46,21 @@
       "number": "4",
       "name": "FB",
       "type": "input",
-      "description": "5.0V regulated output voltage feedback sense pin"
+      "description": "5.0V regulated output voltage feedback sense pin",
+      "cite": {
+        "page": 6,
+        "quote": "VFB Feedback voltage 4.5 V ≤ VIN ≤ 40 V, 0.2 A ≤ ILOAD ≤ 3 A 1.23"
+      }
     },
     {
       "number": "5",
       "name": "~{ON}/OFF",
       "type": "input",
-      "description": "Active-low shutdown/enable input (pull low to enable)"
+      "description": "Active-low shutdown/enable input (pull low to enable)",
+      "cite": {
+        "page": 4,
+        "quote": "5 ON/OFF I"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -56,5 +72,6 @@
     "Keep the high-di/dt switching loop (input capacitor, VIN pin 1, OUT pin 2, Schottky catch diode, and GND pin 3) as compact as possible with wide copper pours.",
     "Connect the TO-263 exposed tab (pin 3, GND) to a large copper ground plane with thermal vias for heat dissipation.",
     "Route FB (pin 4) away from the noisy OUT switching node and inductor."
-  ]
+  ],
+  "datasheet_sha256": "2eec90879908cf711b84d4f0c5d534c3cd12c576d25254b7019247435af4ab0f"
 }

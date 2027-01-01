@@ -22,85 +22,141 @@
       "number": "1",
       "name": "1A",
       "type": "input",
-      "description": "Channel 1 Schmitt-trigger inverter input"
+      "description": "Channel 1 Schmitt-trigger inverter input",
+      "cite": {
+        "page": 3,
+        "quote": "1A 1 2 Input Channel 1, Input A"
+      }
     },
     {
       "number": "2",
       "name": "1Y",
       "type": "output",
-      "description": "Channel 1 inverter output"
+      "description": "Channel 1 inverter output",
+      "cite": {
+        "page": 3,
+        "quote": "1Y 2 3 Output Channel 1, Output Y"
+      }
     },
     {
       "number": "3",
       "name": "2A",
       "type": "input",
-      "description": "Channel 2 Schmitt-trigger inverter input"
+      "description": "Channel 2 Schmitt-trigger inverter input",
+      "cite": {
+        "page": 3,
+        "quote": "2A 3 4 Input Channel 2, Input A"
+      }
     },
     {
       "number": "4",
       "name": "2Y",
       "type": "output",
-      "description": "Channel 2 inverter output"
+      "description": "Channel 2 inverter output",
+      "cite": {
+        "page": 3,
+        "quote": "2Y 4 6 Output Channel 2, Output Y"
+      }
     },
     {
       "number": "5",
       "name": "3A",
       "type": "input",
-      "description": "Channel 3 Schmitt-trigger inverter input"
+      "description": "Channel 3 Schmitt-trigger inverter input",
+      "cite": {
+        "page": 3,
+        "quote": "3A 5 8 Input Channel 3, Input A"
+      }
     },
     {
       "number": "6",
       "name": "3Y",
       "type": "output",
-      "description": "Channel 3 inverter output"
+      "description": "Channel 3 inverter output",
+      "cite": {
+        "page": 3,
+        "quote": "3Y 6 9 Output Channel 3, Output Y"
+      }
     },
     {
       "number": "7",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference"
+      "description": "Ground reference",
+      "cite": {
+        "page": 3,
+        "quote": "GND 7 10 — Ground"
+      }
     },
     {
       "number": "8",
       "name": "4Y",
       "type": "output",
-      "description": "Channel 4 inverter output"
+      "description": "Channel 4 inverter output",
+      "cite": {
+        "page": 3,
+        "quote": "4Y 8 12 Output Channel 4, Output Y"
+      }
     },
     {
       "number": "9",
       "name": "4A",
       "type": "input",
-      "description": "Channel 4 Schmitt-trigger inverter input"
+      "description": "Channel 4 Schmitt-trigger inverter input",
+      "cite": {
+        "page": 3,
+        "quote": "4A 9 13 Input Channel 4, Input A"
+      }
     },
     {
       "number": "10",
       "name": "5Y",
       "type": "output",
-      "description": "Channel 5 inverter output"
+      "description": "Channel 5 inverter output",
+      "cite": {
+        "page": 3,
+        "quote": "5Y 10 14 Output Channel 5, Output Y"
+      }
     },
     {
       "number": "11",
       "name": "5A",
       "type": "input",
-      "description": "Channel 5 Schmitt-trigger inverter input"
+      "description": "Channel 5 Schmitt-trigger inverter input",
+      "cite": {
+        "page": 3,
+        "quote": "5A 11 16 Input Channel 5, Input A"
+      }
     },
     {
       "number": "12",
       "name": "6Y",
       "type": "output",
-      "description": "Channel 6 inverter output"
+      "description": "Channel 6 inverter output",
+      "cite": {
+        "page": 3,
+        "quote": "6Y 12 18 Output Channel 6, Output Y"
+      }
     },
     {
       "number": "13",
       "name": "6A",
       "type": "input",
-      "description": "Channel 6 Schmitt-trigger inverter input"
+      "description": "Channel 6 Schmitt-trigger inverter input",
+      "cite": {
+        "page": 3,
+        "quote": "6A 13 19 Input Channel 6, Input A"
+      }
     },
     {
       "number": "14",
       "name": "VCC",
       "type": "power_in",
-      "description": "Positive supply voltage (2.0 V to 6.0 V)"
+      "description": "Positive supply voltage (2.0 V to 6.0 V)",
+      "cite": {
+        "page": 3,
+        "quote": "VCC 14 20 — Positive Supply"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -111,5 +167,6 @@
   "pcb_guidelines": [
     "Place the 100 nF bypass capacitor adjacent to Pin 14 with a short return path to Pin 7 / ground plane.",
     "Keep noisy input signals separated from clean output traces to preserve hysteresis margin."
-  ]
+  ],
+  "datasheet_sha256": "0b71140cd1b7b794aaaf637f21dea12c6953ee2bab856999d98c60d977952ebf"
 }

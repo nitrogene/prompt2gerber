@@ -16,27 +16,47 @@
     {
       "number": "1",
       "name": "VIN",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 2,
+        "quote": "1 4 8 VIN Input Voltage"
+      }
     },
     {
       "number": "2",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 2,
+        "quote": "2 2 6, 7 GND GND"
+      }
     },
     {
       "number": "3",
       "name": "EN",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 1,
+        "quote": " Halogen and Antimony Free. “Green” Device (Note 3)"
+      }
     },
     {
       "number": "4",
       "name": "NC",
-      "type": "no_connect"
+      "type": "no_connect",
+      "cite": {
+        "page": 2,
+        "quote": "2, 3, 4 NC No Connection"
+      }
     },
     {
       "number": "5",
       "name": "VOUT",
-      "type": "power_out"
+      "type": "power_out",
+      "cite": {
+        "page": 1,
+        "quote": "5 VOUT"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -45,5 +65,6 @@
   "pcb_guidelines": [
     "Place 1uF input/output decoupling caps immediately adjacent to pins 1, 2, and 5."
   ],
-  "family": "power"
+  "family": "power",
+  "datasheet_sha256": "ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f"
 }

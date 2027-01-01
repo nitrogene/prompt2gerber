@@ -7,6 +7,7 @@
   "footprint": "Package_TO_SOT_SMD:SOT-23",
   "symbol": "Transistor_FET:AO3400A",
   "datasheet_url": "https://www.aosmd.com/res/datasheets/AO3400A.pdf",
+  "datasheet_sha256": "9c60d0b6c1ddc7609a4b788a91181468d8ffe6c3e9ba425c3d8ffc5ba88c5033",
   "reviewed_by_human": false,
   "ratings": {
     "vds_max_v": 30.0,

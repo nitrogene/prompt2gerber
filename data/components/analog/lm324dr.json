@@ -23,85 +23,141 @@
       "number": "1",
       "name": "1OUT",
       "type": "output",
-      "description": "Channel 1 operational amplifier output"
+      "description": "Channel 1 operational amplifier output",
+      "cite": {
+        "page": 3,
+        "quote": "1OUT 2 1 Output Output"
+      }
     },
     {
       "number": "2",
       "name": "1IN-",
       "type": "input",
-      "description": "Channel 1 inverting input"
+      "description": "Channel 1 inverting input",
+      "cite": {
+        "page": 3,
+        "quote": "1IN– 3 2 Input Negative input"
+      }
     },
     {
       "number": "3",
       "name": "1IN+",
       "type": "input",
-      "description": "Channel 1 non-inverting input"
+      "description": "Channel 1 non-inverting input",
+      "cite": {
+        "page": 3,
+        "quote": "1IN+ 4 3 Input Positive input"
+      }
     },
     {
       "number": "4",
       "name": "VCC",
       "type": "power_in",
-      "description": "Positive supply voltage (V+)"
+      "description": "Positive supply voltage (V+)",
+      "cite": {
+        "page": 3,
+        "quote": "VCC+ 6 4 — Positive (highest) supply"
+      }
     },
     {
       "number": "5",
       "name": "2IN+",
       "type": "input",
-      "description": "Channel 2 non-inverting input"
+      "description": "Channel 2 non-inverting input",
+      "cite": {
+        "page": 3,
+        "quote": "2IN+ 8 5 Input Positive input"
+      }
     },
     {
       "number": "6",
       "name": "2IN-",
       "type": "input",
-      "description": "Channel 2 inverting input"
+      "description": "Channel 2 inverting input",
+      "cite": {
+        "page": 3,
+        "quote": "2IN– 9 6 Input Negative input"
+      }
     },
     {
       "number": "7",
       "name": "2OUT",
       "type": "output",
-      "description": "Channel 2 operational amplifier output"
+      "description": "Channel 2 operational amplifier output",
+      "cite": {
+        "page": 3,
+        "quote": "2OUT 10 7 Output Output"
+      }
     },
     {
       "number": "8",
       "name": "3OUT",
       "type": "output",
-      "description": "Channel 3 operational amplifier output"
+      "description": "Channel 3 operational amplifier output",
+      "cite": {
+        "page": 3,
+        "quote": "3OUT 12 8 Output Output"
+      }
     },
     {
       "number": "9",
       "name": "3IN-",
       "type": "input",
-      "description": "Channel 3 inverting input"
+      "description": "Channel 3 inverting input",
+      "cite": {
+        "page": 3,
+        "quote": "3IN– 13 9 Input Negative input"
+      }
     },
     {
       "number": "10",
       "name": "3IN+",
       "type": "input",
-      "description": "Channel 3 non-inverting input"
+      "description": "Channel 3 non-inverting input",
+      "cite": {
+        "page": 3,
+        "quote": "3IN+ 14 10 Input Positive input"
+      }
     },
     {
       "number": "11",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground or negative supply (V-)"
+      "description": "Ground or negative supply (V-)",
+      "cite": {
+        "page": 3,
+        "quote": "VCC– 16 11 — Negative (lowest) supply or ground (for single-supply operation)"
+      }
     },
     {
       "number": "12",
       "name": "4IN+",
       "type": "input",
-      "description": "Channel 4 non-inverting input"
+      "description": "Channel 4 non-inverting input",
+      "cite": {
+        "page": 3,
+        "quote": "4IN+ 18 12 Input Positive input"
+      }
     },
     {
       "number": "13",
       "name": "4IN-",
       "type": "input",
-      "description": "Channel 4 inverting input"
+      "description": "Channel 4 inverting input",
+      "cite": {
+        "page": 3,
+        "quote": "4IN– 19 13 Input Negative input"
+      }
     },
     {
       "number": "14",
       "name": "4OUT",
       "type": "output",
-      "description": "Channel 4 operational amplifier output"
+      "description": "Channel 4 operational amplifier output",
+      "cite": {
+        "page": 3,
+        "quote": "4OUT 20 14 Output Output"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -112,5 +168,6 @@
   "pcb_guidelines": [
     "Place the bypass capacitor directly across Pins 4 and 11 on the same layer to minimize loop area.",
     "Route sensitive analog feedback nodes compactly and guard high-impedance inputs from digital switching traces."
-  ]
+  ],
+  "datasheet_sha256": "8d05ec37b90899f16c1c21e92dfeac6302c9a0f24de09858303474a98baa8610"
 }

@@ -25,13 +25,21 @@
       "number": "2",
       "name": "VO",
       "type": "power_out",
-      "description": "Regulated 3.3V output (connected to SOT-223 tab)"
+      "description": "Regulated 3.3V output (connected to SOT-223 tab)",
+      "cite": {
+        "page": 9,
+        "quote": "VO Output voltage Vin = 3.2 V, I O = 10 mA, TJ = 25 °C 1.188 1.20 1.212 V"
+      }
     },
     {
       "number": "3",
       "name": "VI",
       "type": "power_in",
-      "description": "Input supply voltage (up to 15V)"
+      "description": "Input supply voltage (up to 15V)",
+      "cite": {
+        "page": 1,
+        "quote": "2.5 V, 3.3 V and 5.0 V. The device is supplied in:"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -41,5 +49,6 @@
   "pcb_guidelines": [
     "Use a copper pour connected to the SOT-223 tab (pin 2, VO) for thermal dissipation.",
     "Place input and output decoupling capacitors directly adjacent to VI, VO, and GND pins."
-  ]
+  ],
+  "datasheet_sha256": "4fd8415a20d932fdc1de5be99e1aa5d2af1546f05c0a785a047ff93420364348"
 }

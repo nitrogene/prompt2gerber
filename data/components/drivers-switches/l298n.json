@@ -7,6 +7,7 @@
   "footprint": "Package_TO_SOT_THT:TO-220-15_P2.54x5.08mm_StaggerOdd_Lead4.58mm_Vertical",
   "symbol": "Driver_Motor:L298N",
   "datasheet_url": "https://www.st.com/resource/en/datasheet/l298.pdf",
+  "datasheet_sha256": "d0fab11686343b5db91f84bd4b1dcb7b0c99d940672bc8ddd6fff4e340843551",
   "reviewed_by_human": false,
   "ratings": {
     "vs_min_v": 4.8,
@@ -23,91 +24,151 @@
       "number": "1",
       "name": "SENSE_A",
       "type": "input",
-      "description": "Bridge A current sense resistor connection to GND (connect directly to GND if unused)"
+      "description": "Bridge A current sense resistor connection to GND (connect directly to GND if unused)",
+      "cite": {
+        "page": 4,
+        "quote": "1, 15 2, 19 Sense A, Sense B"
+      }
     },
     {
       "number": "2",
       "name": "OUT1",
       "type": "output",
-      "description": "Bridge A output 1"
+      "description": "Bridge A output 1",
+      "cite": {
+        "page": 4,
+        "quote": "2, 3 4, 5 Out 1, Out 2"
+      }
     },
     {
       "number": "3",
       "name": "OUT2",
       "type": "output",
-      "description": "Bridge A output 2"
+      "description": "Bridge A output 2",
+      "cite": {
+        "page": 4,
+        "quote": "2, 3 4, 5 Out 1, Out 2"
+      }
     },
     {
       "number": "4",
       "name": "Vs",
       "type": "power_in",
-      "description": "Motor power supply input (up to 46V; bypass with 100nF + bulk capacitor to GND)"
+      "description": "Motor power supply input (up to 46V; bypass with 100nF + bulk capacitor to GND)",
+      "cite": {
+        "page": 4,
+        "quote": "4 6 VS Supply voltage for the power output stages."
+      }
     },
     {
       "number": "5",
       "name": "IN1",
       "type": "input",
-      "description": "Bridge A logic input 1 (TTL compatible)"
+      "description": "Bridge A logic input 1 (TTL compatible)",
+      "cite": {
+        "page": 4,
+        "quote": "5, 7 7, 9 Input 1, Input 2"
+      }
     },
     {
       "number": "6",
       "name": "EnA",
       "type": "input",
-      "description": "Bridge A enable input (active high; supports PWM)"
+      "description": "Bridge A enable input (active high; supports PWM)",
+      "cite": {
+        "page": 4,
+        "quote": "6, 11 8, 14 Enable A, Enable B"
+      }
     },
     {
       "number": "7",
       "name": "IN2",
       "type": "input",
-      "description": "Bridge A logic input 2 (TTL compatible)"
+      "description": "Bridge A logic input 2 (TTL compatible)",
+      "cite": {
+        "page": 4,
+        "quote": "5, 7 7, 9 Input 1, Input 2"
+      }
     },
     {
       "number": "8",
       "name": "GND",
       "type": "power_in",
-      "description": "Device ground"
+      "description": "Device ground",
+      "cite": {
+        "page": 4,
+        "quote": "8 1, 10, 11, 20 GND Ground."
+      }
     },
     {
       "number": "9",
       "name": "Vss",
       "type": "power_in",
-      "description": "Logic supply voltage (5V nominal, 4.5V to 7.0V; bypass with 100nF to GND)"
+      "description": "Logic supply voltage (5V nominal, 4.5V to 7.0V; bypass with 100nF to GND)",
+      "cite": {
+        "page": 4,
+        "quote": "9 12 VSS Supply voltage for the logic blocks."
+      }
     },
     {
       "number": "10",
       "name": "IN3",
       "type": "input",
-      "description": "Bridge B logic input 1 (TTL compatible)"
+      "description": "Bridge B logic input 1 (TTL compatible)",
+      "cite": {
+        "page": 4,
+        "quote": "10, 12 13, 15 Input 3, Input 4"
+      }
     },
     {
       "number": "11",
       "name": "EnB",
       "type": "input",
-      "description": "Bridge B enable input (active high; supports PWM)"
+      "description": "Bridge B enable input (active high; supports PWM)",
+      "cite": {
+        "page": 4,
+        "quote": "6, 11 8, 14 Enable A, Enable B"
+      }
     },
     {
       "number": "12",
       "name": "IN4",
       "type": "input",
-      "description": "Bridge B logic input 2 (TTL compatible)"
+      "description": "Bridge B logic input 2 (TTL compatible)",
+      "cite": {
+        "page": 4,
+        "quote": "10, 12 13, 15 Input 3, Input 4"
+      }
     },
     {
       "number": "13",
       "name": "OUT3",
       "type": "output",
-      "description": "Bridge B output 1"
+      "description": "Bridge B output 1",
+      "cite": {
+        "page": 4,
+        "quote": "13, 14 16, 17 Out 3, Out 4"
+      }
     },
     {
       "number": "14",
       "name": "OUT4",
       "type": "output",
-      "description": "Bridge B output 2"
+      "description": "Bridge B output 2",
+      "cite": {
+        "page": 4,
+        "quote": "13, 14 16, 17 Out 3, Out 4"
+      }
     },
     {
       "number": "15",
       "name": "SENSE_B",
       "type": "input",
-      "description": "Bridge B current sense resistor connection to GND (connect directly to GND if unused)"
+      "description": "Bridge B current sense resistor connection to GND (connect directly to GND if unused)",
+      "cite": {
+        "page": 4,
+        "quote": "1, 15 2, 19 Sense A, Sense B"
+      }
     }
   ],
   "schematic_guidelines": [

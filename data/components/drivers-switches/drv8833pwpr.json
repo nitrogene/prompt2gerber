@@ -7,6 +7,7 @@
   "footprint": "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm_ThermalVias",
   "symbol": "Driver_Motor:DRV8833PWP",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+  "datasheet_sha256": "3e400e333f08f1b93ec99a2d52a6af2a864e88462cc892282208548d9e9f0de4",
   "reviewed_by_human": false,
   "ratings": {
     "vm_min_v": 2.7,
@@ -22,97 +23,161 @@
       "number": "1",
       "name": "~{SLEEP}",
       "type": "input",
-      "description": "Active-low sleep mode input (internal pulldown; pull high to enable)"
+      "description": "Active-low sleep mode input (internal pulldown; pull high to enable)",
+      "cite": {
+        "page": 3,
+        "quote": "nSLEEP 15 1 I Sleep mode input"
+      }
     },
     {
       "number": "2",
       "name": "AOUT1",
       "type": "power_out",
-      "description": "H-bridge A output 1"
+      "description": "H-bridge A output 1",
+      "cite": {
+        "page": 4,
+        "quote": "AOUT1 16 2 O Bridge A output 1"
+      }
     },
     {
       "number": "3",
       "name": "AISEN",
       "type": "bidirectional",
-      "description": "H-bridge A current sense resistor connection to GND (tie directly to GND if unused)"
+      "description": "H-bridge A current sense resistor connection to GND (tie directly to GND if unused)",
+      "cite": {
+        "page": 4,
+        "quote": "AISEN 1 3 IO Bridge A ground / ISENSE A"
+      }
     },
     {
       "number": "4",
       "name": "AOUT2",
       "type": "power_out",
-      "description": "H-bridge A output 2"
+      "description": "H-bridge A output 2",
+      "cite": {
+        "page": 4,
+        "quote": "AOUT2 2 4 O Bridge A output 2"
+      }
     },
     {
       "number": "5",
       "name": "BOUT2",
       "type": "power_out",
-      "description": "H-bridge B output 2"
+      "description": "H-bridge B output 2",
+      "cite": {
+        "page": 4,
+        "quote": "BOUT2 3 5 O Bridge B output 2"
+      }
     },
     {
       "number": "6",
       "name": "BISEN",
       "type": "bidirectional",
-      "description": "H-bridge B current sense resistor connection to GND (tie directly to GND if unused)"
+      "description": "H-bridge B current sense resistor connection to GND (tie directly to GND if unused)",
+      "cite": {
+        "page": 4,
+        "quote": "BISEN 4 6 IO Bridge B ground / ISENSE B"
+      }
     },
     {
       "number": "7",
       "name": "BOUT1",
       "type": "power_out",
-      "description": "H-bridge B output 1"
+      "description": "H-bridge B output 1",
+      "cite": {
+        "page": 4,
+        "quote": "BOUT1 5 7 O Bridge B output 1"
+      }
     },
     {
       "number": "8",
       "name": "~{FAULT}",
       "type": "open_collector",
-      "description": "Active-low open-drain fault indicator (requires external pull-up resistor if used)"
+      "description": "Active-low open-drain fault indicator (requires external pull-up resistor if used)",
+      "cite": {
+        "page": 4,
+        "quote": "nFAULT 6 8 OD Fault output"
+      }
     },
     {
       "number": "9",
       "name": "BIN1",
       "type": "input",
-      "description": "H-bridge B logic input 1 (internal 100k pulldown)"
+      "description": "H-bridge B logic input 1 (internal 100k pulldown)",
+      "cite": {
+        "page": 3,
+        "quote": "BIN1 7 9 I Bridge B input 1"
+      }
     },
     {
       "number": "10",
       "name": "BIN2",
       "type": "input",
-      "description": "H-bridge B logic input 2 (internal 100k pulldown)"
+      "description": "H-bridge B logic input 2 (internal 100k pulldown)",
+      "cite": {
+        "page": 3,
+        "quote": "BIN2 8 10 I Bridge B input 2"
+      }
     },
     {
       "number": "11",
       "name": "VCP",
       "type": "bidirectional",
-      "description": "Charge pump output (connect 0.01uF 16V ceramic capacitor to VM)"
+      "description": "Charge pump output (connect 0.01uF 16V ceramic capacitor to VM)",
+      "cite": {
+        "page": 3,
+        "quote": "VCP 9 11 IO High-side gate drive voltage"
+      }
     },
     {
       "number": "12",
       "name": "VM",
       "type": "power_in",
-      "description": "Motor power supply input (2.7V to 10.8V)"
+      "description": "Motor power supply input (2.7V to 10.8V)",
+      "cite": {
+        "page": 3,
+        "quote": "VM 10 12 — Device power supply"
+      }
     },
     {
       "number": "13",
       "name": "GND",
       "type": "power_in",
-      "description": "Device ground"
+      "description": "Device ground",
+      "cite": {
+        "page": 3,
+        "quote": "GND 13 —PPAD has PowerPAD."
+      }
     },
     {
       "number": "14",
       "name": "VINT",
       "type": "power_in",
-      "description": "Internal logic regulator output (bypass with 2.2uF 6.3V ceramic capacitor to GND)"
+      "description": "Internal logic regulator output (bypass with 2.2uF 6.3V ceramic capacitor to GND)",
+      "cite": {
+        "page": 3,
+        "quote": "VINT 12 14 — Internal supply bypass capacitor"
+      }
     },
     {
       "number": "15",
       "name": "AIN2",
       "type": "input",
-      "description": "H-bridge A logic input 2 (internal 100k pulldown)"
+      "description": "H-bridge A logic input 2 (internal 100k pulldown)",
+      "cite": {
+        "page": 3,
+        "quote": "AIN2 13 15 I Bridge A input 2"
+      }
     },
     {
       "number": "16",
       "name": "AIN1",
       "type": "input",
-      "description": "H-bridge A logic input 1 (internal 100k pulldown)"
+      "description": "H-bridge A logic input 1 (internal 100k pulldown)",
+      "cite": {
+        "page": 3,
+        "quote": "AIN1 14 16 I Bridge A input 1"
+      }
     },
     {
       "number": "17",

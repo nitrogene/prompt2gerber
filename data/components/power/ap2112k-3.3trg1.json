@@ -18,31 +18,51 @@
       "number": "1",
       "name": "VIN",
       "type": "power_in",
-      "description": "Input supply voltage (2.5 V to 6.0 V)"
+      "description": "Input supply voltage (2.5 V to 6.0 V)",
+      "cite": {
+        "page": 2,
+        "quote": "1 4 8 VIN Input Voltage"
+      }
     },
     {
       "number": "2",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference"
+      "description": "Ground reference",
+      "cite": {
+        "page": 2,
+        "quote": "2 2 6, 7 GND GND"
+      }
     },
     {
       "number": "3",
       "name": "EN",
       "type": "input",
-      "description": "Active-high enable input (tie to VIN for always-on operation)"
+      "description": "Active-high enable input (tie to VIN for always-on operation)",
+      "cite": {
+        "page": 1,
+        "quote": " Halogen and Antimony Free. “Green” Device (Note 3)"
+      }
     },
     {
       "number": "4",
       "name": "NC",
       "type": "no_connect",
-      "description": "No internal connection"
+      "description": "No internal connection",
+      "cite": {
+        "page": 2,
+        "quote": "2, 3, 4 NC No Connection"
+      }
     },
     {
       "number": "5",
       "name": "VOUT",
       "type": "power_out",
-      "description": "Regulated 3.3 V output"
+      "description": "Regulated 3.3 V output",
+      "cite": {
+        "page": 1,
+        "quote": "5 VOUT"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -53,5 +73,6 @@
     "Place input and output decoupling capacitors immediately adjacent to VIN, VOUT, and GND.",
     "Keep the LDO away from the SHT40 humidity/temperature sensor to minimize thermal coupling."
   ],
-  "family": "power"
+  "family": "power",
+  "datasheet_sha256": "ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f"
 }

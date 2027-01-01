@@ -450,7 +450,7 @@ def run_pipeline2(
             neck_width_um=neck_width_um,
             ignore_net_classes=ignored_classes,
             initial_session=attempt_initial_session,
-            timeout_sec=max(600, (attempt_max_time + 120) if attempt_max_time else 1800),
+            timeout_sec=(attempt_max_time + 90) if attempt_max_time else 1800,
         )
         t_route = time.monotonic()
         routing_metrics = (
@@ -727,6 +727,7 @@ def run_pipeline2(
                     diagnose=False,
                     multi_start=1,
                     max_time_sec=60,
+                    timeout_sec=150,
                     max_bend_angle=max_bend_angle,
                     fanout_enabled=fanout_enabled,
                     optimizer_mode="parallel",

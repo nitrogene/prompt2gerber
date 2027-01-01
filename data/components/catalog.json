@@ -3563,7 +3563,7 @@
       "role": "High-Speed CAN Transceiver (up to 5 Mbit/s) with 3.3V VIO",
       "package": "SOIC-8 (150 mil)",
       "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
-      "symbol": "Interface_CAN_LIN:TJA1051T_3",
+      "symbol": "Interface_CAN_LIN:TJA1051T-3",
       "file": "comms-interface/tja1051t-3-1j.json"
     },
     {
@@ -3697,6 +3697,28 @@
       "footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
       "symbol": "Transistor_Array:ULN2003A",
       "file": "drivers-switches/uln2003adr.json"
+    },
+    {
+      "mpn": "BQ7692003PW",
+      "manufacturer": "Texas Instruments",
+      "family": "bms",
+      "status": "ia_extracted",
+      "role": "3-to-5 Series Li-Ion Battery Monitor & Protector AFE (3.3V REGOUT, I2C)",
+      "package": "TSSOP-20 (PW)",
+      "footprint": "Package_SO:Texas_PW0020A_TSSOP-20_4.4x6.5mm_P0.65mm",
+      "symbol": "Battery_Management:BQ76920PW",
+      "file": "power/bq7692003pw.json"
+    },
+    {
+      "mpn": "SN74LVC1T45DBVR",
+      "manufacturer": "Texas Instruments",
+      "family": "mcu-wireless",
+      "status": "verified",
+      "role": "Single-Bit Dual-Supply Bus Transceiver with Configurable Voltage Translation",
+      "package": "SOT-23-6",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "symbol": "Logic_LevelTranslator:SN74LVC1T45DBV",
+      "file": "logic/sn74lvc1t45dbvr.json"
     }
   ]
 }

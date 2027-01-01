@@ -70,6 +70,36 @@ def test_workspace_libs_components_override(tmp_path: Path) -> None:
     assert matches[0]["source"] == "workspace"
 
 
+def test_load_component_db_ignores_stale_user_cache(tmp_path: Path) -> None:
+    """A stale user-cache JSON with 0 pins must not silently downgrade a richer builtin definition."""
+    fake_cache = tmp_path / "cache"
+    fake_cache.mkdir()
+    (fake_cache / "tps54331dr.json").write_text(
+        json.dumps(
+            {
+                "mpn": "TPS54331DR",
+                "manufacturer": "Texas Instruments",
+                "role": "stale cache stub",
+                "package": "SOIC-8",
+                "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+                "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps54331.pdf",
+                "reviewed_by_human": False,
+                "pins": [],
+            }
+        ),
+        encoding="utf-8-sig",
+    )
+
+    with (
+        patch("prompt2gerber.schemas.component_db.get_cached_components_dir", return_value=fake_cache),
+        pytest.warns(UserWarning, match="Ignoring stale cached component"),
+    ):
+        db = load_component_db(workspace_dir=tmp_path)
+
+    assert len(db["TPS54331DR"].pins) == 8
+    assert db["TPS54331DR"].reviewed_by_human is True
+
+
 def test_normalize_package_and_footprint_resolution() -> None:
     """Simple components deduce footprints from package; complex ICs match KiCad or require datasheet."""
     assert normalize_package("0603 (1608 Metric)") == "0603"

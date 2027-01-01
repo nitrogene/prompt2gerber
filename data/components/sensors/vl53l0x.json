@@ -19,18 +19,126 @@
     "temp_max_c": 70
   },
   "pins": [
-    { "number": "1", "name": "AVDDVCSEL", "type": "power_in", "description": "VCSEL supply voltage (connect to AVDD)" },
-    { "number": "2", "name": "AVSSVCSEL", "type": "power_in", "description": "VCSEL ground (connect to GND)" },
-    { "number": "3", "name": "GND", "type": "power_in", "description": "Ground" },
-    { "number": "4", "name": "GND", "type": "passive", "description": "Ground" },
-    { "number": "5", "name": "XSHUT", "type": "input", "description": "Active-low shutdown input (must be pulled up to AVDD or driven by host)" },
-    { "number": "6", "name": "GND", "type": "passive", "description": "Ground" },
-    { "number": "7", "name": "GPIO1", "type": "open_collector", "description": "Programmable interrupt output (open-drain; pull up to I/O rail if used)" },
-    { "number": "8", "name": "DNC", "type": "no_connect", "description": "Do not connect; leave floating" },
-    { "number": "9", "name": "SDA", "type": "bidirectional", "description": "I2C serial data (open-drain, requires external pull-up)" },
-    { "number": "10", "name": "SCL", "type": "input", "description": "I2C serial clock (requires external pull-up)" },
-    { "number": "11", "name": "AVDD", "type": "power_in", "description": "Main analog/digital supply voltage (2.6V to 3.5V, nominal 2.8V)" },
-    { "number": "12", "name": "GND", "type": "passive", "description": "Ground" }
+    {
+      "number": "1",
+      "name": "AVDDVCSEL",
+      "type": "power_in",
+      "description": "VCSEL supply voltage (connect to AVDD)",
+      "cite": {
+        "page": 4,
+        "quote": "1 avddvcsel supply vcsel supply, to be connected to main supply"
+      }
+    },
+    {
+      "number": "2",
+      "name": "AVSSVCSEL",
+      "type": "power_in",
+      "description": "VCSEL ground (connect to GND)",
+      "cite": {
+        "page": 4,
+        "quote": "2 avssvcsel"
+      }
+    },
+    {
+      "number": "3",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground",
+      "cite": {
+        "page": 4,
+        "quote": "3 gnd"
+      }
+    },
+    {
+      "number": "4",
+      "name": "GND",
+      "type": "passive",
+      "description": "Ground",
+      "cite": {
+        "page": 4,
+        "quote": "4 gnd2"
+      }
+    },
+    {
+      "number": "5",
+      "name": "XSHUT",
+      "type": "input",
+      "description": "Active-low shutdown input (must be pulled up to AVDD or driven by host)",
+      "cite": {
+        "page": 4,
+        "quote": "5 xshut digital input xshutdown pin, active low"
+      }
+    },
+    {
+      "number": "6",
+      "name": "GND",
+      "type": "passive",
+      "description": "Ground",
+      "cite": {
+        "page": 4,
+        "quote": "6 gnd3 ground to be connected to the main ground"
+      }
+    },
+    {
+      "number": "7",
+      "name": "GPIO1",
+      "type": "open_collector",
+      "description": "Programmable interrupt output (open-drain; pull up to I/O rail if used)",
+      "cite": {
+        "page": 4,
+        "quote": "7 gpio1 digital output interrupt output. open drain output"
+      }
+    },
+    {
+      "number": "8",
+      "name": "DNC",
+      "type": "no_connect",
+      "description": "Do not connect; leave floating",
+      "cite": {
+        "page": 4,
+        "quote": "8 dnc digital input do not connect, must be left floating"
+      }
+    },
+    {
+      "number": "9",
+      "name": "SDA",
+      "type": "bidirectional",
+      "description": "I2C serial data (open-drain, requires external pull-up)",
+      "cite": {
+        "page": 4,
+        "quote": "9 sda digital input/output i²c serial data"
+      }
+    },
+    {
+      "number": "10",
+      "name": "SCL",
+      "type": "input",
+      "description": "I2C serial clock (requires external pull-up)",
+      "cite": {
+        "page": 4,
+        "quote": "10 scl digital input i²c serial clock input"
+      }
+    },
+    {
+      "number": "11",
+      "name": "AVDD",
+      "type": "power_in",
+      "description": "Main analog/digital supply voltage (2.6V to 3.5V, nominal 2.8V)",
+      "cite": {
+        "page": 4,
+        "quote": "11 avdd supply supply, to be connected to the main supply"
+      }
+    },
+    {
+      "number": "12",
+      "name": "GND",
+      "type": "passive",
+      "description": "Ground",
+      "cite": {
+        "page": 4,
+        "quote": "12 gnd4 ground to be connected to the main ground"
+      }
+    }
   ],
   "schematic_guidelines": [
     "Place 100nF and 4.7uF decoupling capacitors close to AVDD (pin 11) and AVDDVCSEL (pin 1), and connect all GND/AVSSVCSEL pins to the ground plane.",
@@ -39,5 +147,6 @@
   "pcb_guidelines": [
     "Keep the top optical emitter/receiver apertures completely clear of solder mask, silkscreen, and mechanical obstructions within the 25-degree FOV.",
     "Do not perform ultrasonic cleaning or board washing after reflow, as moisture can damage the optical cavity."
-  ]
+  ],
+  "datasheet_sha256": "f0ae51414474d311bc24c60cd77bfff968ea5c2b3765b2fb2a390b3078dd49be"
 }

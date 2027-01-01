@@ -20,19 +20,31 @@
       "number": "1",
       "name": "VI",
       "type": "power_in",
-      "description": "Unregulated input supply voltage (7.5V to 35V)"
+      "description": "Unregulated input supply voltage (7.5V to 35V)",
+      "cite": {
+        "page": 2,
+        "quote": "7.1 Overview ................................................................. 12"
+      }
     },
     {
       "number": "2",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference (connected to TO-220 metal tab)"
+      "description": "Ground reference (connected to TO-220 metal tab)",
+      "cite": {
+        "page": 3,
+        "quote": "GND 2 I/O Ground pin"
+      }
     },
     {
       "number": "3",
       "name": "VO",
       "type": "power_out",
-      "description": "Regulated 5.0V output"
+      "description": "Regulated 5.0V output",
+      "cite": {
+        "page": 3,
+        "quote": "OUTPUT 3 O Output voltage pin"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -42,5 +54,6 @@
   "pcb_guidelines": [
     "Provide adequate copper area or a heatsink attached to the TO-220 metal tab (connected to GND, pin 2) based on power dissipation P = (VIN - 5V) * IOUT.",
     "Keep input and output decoupling capacitors close to the TO-220 pins with short GND return paths."
-  ]
+  ],
+  "datasheet_sha256": "49391342cf3b05f89ae94607257ef03f678ae9f1a3bdd388252adb8b00da043d"
 }

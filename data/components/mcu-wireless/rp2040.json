@@ -17,47 +17,83 @@
     {
       "number": "1",
       "name": "IOVDD",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 14,
+        "quote": "IOVDD Power supply for digital GPIOs, nominal voltage 1.8 V to 3.3 V"
+      }
     },
     {
       "number": "2",
       "name": "GPIO0",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO0 2 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "3",
       "name": "GPIO1",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO1 3 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "4",
       "name": "GPIO2",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO2 4 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "5",
       "name": "GPIO3",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO3 5 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "6",
       "name": "GPIO4",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO4 6 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "7",
       "name": "GPIO5",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO5 7 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "8",
       "name": "GPIO6",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO6 8 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "9",
       "name": "GPIO7",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO7 9 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "10",
@@ -67,42 +103,74 @@
     {
       "number": "11",
       "name": "GPIO8",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO8 11 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "12",
       "name": "GPIO9",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO9 12 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "13",
       "name": "GPIO10",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO10 13 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "14",
       "name": "GPIO11",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO11 14 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "15",
       "name": "GPIO12",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO12 15 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "16",
       "name": "GPIO13",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO13 16 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "17",
       "name": "GPIO14",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO14 17 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "18",
       "name": "GPIO15",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO15 18 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "19",
@@ -147,17 +215,29 @@
     {
       "number": "27",
       "name": "GPIO16",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO16 27 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "28",
       "name": "GPIO17",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO17 28 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "29",
       "name": "GPIO18",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 589,
+        "quote": "GPIO18 29 Digital IO (FT) IOVDD Pull-Down User IO"
+      }
     },
     {
       "number": "30",
@@ -306,5 +386,6 @@
   "pcb_guidelines": [
     "Fine-pitch 0.4mm QFN-56: keep default <= 0.15mm and POWER <= 0.25mm (KB: rules-003); stitch EPAD GND vias (KB: power-005)."
   ],
-  "family": "mcu-wireless"
+  "family": "mcu-wireless",
+  "datasheet_sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0"
 }

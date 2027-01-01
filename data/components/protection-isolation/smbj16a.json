@@ -38,5 +38,6 @@
   "pcb_guidelines": [
     "Place the SMBJ16A directly at the power/connector entry point before downstream filtering and regulators.",
     "Use short, wide traces from the protected line to the TVS cathode and multiple vias from the anode pad directly to the GND plane."
-  ]
+  ],
+  "datasheet_sha256": "1b65b57a4311128068c1dec747bbb99f6846ae932d77fcfd39904cb2d7a5cd50"
 }

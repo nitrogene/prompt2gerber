@@ -21,31 +21,51 @@
       "number": "1",
       "name": "VIN",
       "type": "power_in",
-      "description": "Input supply voltage (2.5V to 5.5V)"
+      "description": "Input supply voltage (2.5V to 5.5V)",
+      "cite": {
+        "page": 3,
+        "quote": "VIN 4 1 Supply Input."
+      }
     },
     {
       "number": "2",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground reference"
+      "description": "Ground reference",
+      "cite": {
+        "page": 3,
+        "quote": "GND 2 2 Ground"
+      }
     },
     {
       "number": "3",
       "name": "EN",
       "type": "input",
-      "description": "Active-high enable input with internal pull-down resistor"
+      "description": "Active-high enable input with internal pull-down resistor",
+      "cite": {
+        "page": 3,
+        "quote": "EN 3 3"
+      }
     },
     {
       "number": "4",
       "name": "NC",
       "type": "no_connect",
-      "description": "No internal connection"
+      "description": "No internal connection",
+      "cite": {
+        "page": 3,
+        "quote": "NC - 4 No Connection. Pin is not internally connected."
+      }
     },
     {
       "number": "5",
       "name": "VOUT",
       "type": "power_out",
-      "description": "Regulated 3.3V output with auto-discharge when disabled"
+      "description": "Regulated 3.3V output with auto-discharge when disabled",
+      "cite": {
+        "page": 3,
+        "quote": "VOUT 1 5 Output Voltage. When disabled the MIC5502 and MIC5504 switches in an internal 25Ω load to discharge the"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -55,5 +75,6 @@
   ],
   "pcb_guidelines": [
     "Place input and output 1 uF ceramic capacitors as close as possible to VIN (pin 1), VOUT (pin 5), and GND (pin 2)."
-  ]
+  ],
+  "datasheet_sha256": "ecd89dfc7e29efd0b3ea08d15ec97cf920277edfce9165f838fce911785f0e9a"
 }

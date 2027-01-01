@@ -20,287 +20,515 @@
     {
       "number": "1",
       "name": "LNA_IN",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 16,
+        "quote": "1 LNA_IN Analog"
+      }
     },
     {
       "number": "2",
       "name": "VDD3P3",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 16,
+        "quote": "2 VDD3P3 Power"
+      }
     },
     {
       "number": "3",
       "name": "VDD3P3",
-      "type": "passive"
+      "type": "passive",
+      "cite": {
+        "page": 16,
+        "quote": "3 VDD3P3 Power"
+      }
     },
     {
       "number": "4",
       "name": "CHIP_PU",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 27,
+        "quote": "4 CHIP_PU"
+      }
     },
     {
       "number": "5",
       "name": "GPIO0",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 21,
+        "quote": "5 GPIO0 GPIO0 I/O/T GPIO0 I/O/T"
+      }
     },
     {
       "number": "6",
       "name": "GPIO1",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 24,
+        "quote": "6 RTC_GPIO1 TOUCH1 ADC1_CH0"
+      }
     },
     {
       "number": "7",
       "name": "GPIO2",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 24,
+        "quote": "7 RTC_GPIO2 TOUCH2 ADC1_CH1"
+      }
     },
     {
       "number": "8",
       "name": "GPIO3",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 24,
+        "quote": "8 RTC_GPIO3 TOUCH3 ADC1_CH2"
+      }
     },
     {
       "number": "9",
       "name": "GPIO4",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "9 RTC_GPIO4 RTC_GPIO4"
+      }
     },
     {
       "number": "10",
       "name": "GPIO5",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "10 RTC_GPIO5 RTC_GPIO5"
+      }
     },
     {
       "number": "11",
       "name": "GPIO6",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "11 RTC_GPIO6 RTC_GPIO6"
+      }
     },
     {
       "number": "12",
       "name": "GPIO7",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "12 RTC_GPIO7 RTC_GPIO7"
+      }
     },
     {
       "number": "13",
       "name": "GPIO8",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "13 RTC_GPIO8 RTC_GPIO8"
+      }
     },
     {
       "number": "14",
       "name": "GPIO9",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "14 RTC_GPIO9 RTC_GPIO9"
+      }
     },
     {
       "number": "15",
       "name": "GPIO10",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "15 RTC_GPIO10 RTC_GPIO10"
+      }
     },
     {
       "number": "16",
       "name": "GPIO11",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "16 RTC_GPIO11 RTC_GPIO11"
+      }
     },
     {
       "number": "17",
       "name": "GPIO12",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "17 RTC_GPIO12 RTC_GPIO12"
+      }
     },
     {
       "number": "18",
       "name": "GPIO13",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "18 RTC_GPIO13 RTC_GPIO13"
+      }
     },
     {
       "number": "19",
       "name": "GPIO14",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "19 RTC_GPIO14 RTC_GPIO14"
+      }
     },
     {
       "number": "20",
       "name": "VDD3P3_RTC",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 27,
+        "quote": "20 VDD3P3_RTC"
+      }
     },
     {
       "number": "21",
       "name": "XTAL_32K_P",
-      "type": "passive"
+      "type": "passive",
+      "cite": {
+        "page": 24,
+        "quote": "21 RTC_GPIO15 XTAL_32K_P ADC2_CH4"
+      }
     },
     {
       "number": "22",
       "name": "XTAL_32K_N",
-      "type": "passive"
+      "type": "passive",
+      "cite": {
+        "page": 24,
+        "quote": "22 RTC_GPIO16 XTAL_32K_N ADC2_CH5"
+      }
     },
     {
       "number": "23",
       "name": "GPIO17",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 24,
+        "quote": "23 RTC_GPIO17 ADC2_CH6"
+      }
     },
     {
       "number": "24",
       "name": "GPIO18",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 24,
+        "quote": "24 RTC_GPIO18 ADC2_CH7"
+      }
     },
     {
       "number": "25",
       "name": "GPIO19/USB_D-",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "25 RTC_GPIO19 RTC_GPIO19"
+      }
     },
     {
       "number": "26",
       "name": "GPIO20/USB_D+",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "26 RTC_GPIO20 RTC_GPIO20"
+      }
     },
     {
       "number": "27",
       "name": "GPIO21",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 23,
+        "quote": "27 RTC_GPIO21 RTC_GPIO21"
+      }
     },
     {
       "number": "28",
       "name": "SPICS1",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 31,
+        "quote": "28 SPICS1 2 CE# CE# CE# CE#"
+      }
     },
     {
       "number": "29",
       "name": "VDD_SPI",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 27,
+        "quote": "29 VDD_SPI"
+      }
     },
     {
       "number": "30",
       "name": "SPIHD",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 21,
+        "quote": "30 GPIO27 SPIHD I1/O/T GPIO27 I/O/T"
+      }
     },
     {
       "number": "31",
       "name": "SPIWP",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 21,
+        "quote": "31 GPIO28 SPIWP I1/O/T GPIO28 I/O/T"
+      }
     },
     {
       "number": "32",
       "name": "SPICS0",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 31,
+        "quote": "32 SPICS0 1 CS# CS# CS# CS#"
+      }
     },
     {
       "number": "33",
       "name": "SPICLK",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 21,
+        "quote": "33 GPIO30 SPICLK O/T GPIO30 I/O/T"
+      }
     },
     {
       "number": "34",
       "name": "SPIQ",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 21,
+        "quote": "34 GPIO31 SPIQ I1/O/T GPIO31 I/O/T"
+      }
     },
     {
       "number": "35",
       "name": "SPID",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 22,
+        "quote": "35 GPIO32 SPID I1/O/T GPIO32 I/O/T"
+      }
     },
     {
       "number": "36",
       "name": "SPICLK_N",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 17,
+        "quote": "36 SPICLK_N IO VDD_SPI/VDD3P3_CPU IE IE IO MUX"
+      }
     },
     {
       "number": "37",
       "name": "SPICLK_P",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 17,
+        "quote": "37 SPICLK_P IO VDD_SPI/VDD3P3_CPU IE IE IO MUX"
+      }
     },
     {
       "number": "38",
       "name": "GPIO33",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 31,
+        "quote": "38 GPIO33 DQ4 DQ4"
+      }
     },
     {
       "number": "39",
       "name": "GPIO34",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 31,
+        "quote": "39 GPIO34 DQ5 DQ5"
+      }
     },
     {
       "number": "40",
       "name": "GPIO35",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 31,
+        "quote": "40 GPIO35 DQ6 DQ6"
+      }
     },
     {
       "number": "41",
       "name": "GPIO36",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 31,
+        "quote": "41 GPIO36 DQ7 DQ7"
+      }
     },
     {
       "number": "42",
       "name": "GPIO37",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 31,
+        "quote": "42 GPIO37 DQS/DM DQS/DM"
+      }
     },
     {
       "number": "43",
       "name": "GPIO38",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 17,
+        "quote": "43 GPIO38 IO VDD3P3_CPU IE IO MUX"
+      }
     },
     {
       "number": "44",
       "name": "MTCK",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 17,
+        "quote": "44 MTCK IO VDD3P3_CPU IE 7 IO MUX"
+      }
     },
     {
       "number": "45",
       "name": "MTDO",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 17,
+        "quote": "45 MTDO IO VDD3P3_CPU IE IO MUX"
+      }
     },
     {
       "number": "46",
       "name": "VDD3P3_CPU",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 27,
+        "quote": "46 VDD3P3_CPU"
+      }
     },
     {
       "number": "47",
       "name": "MTDI",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 17,
+        "quote": "47 MTDI IO VDD3P3_CPU IE IO MUX"
+      }
     },
     {
       "number": "48",
       "name": "MTMS",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 22,
+        "quote": "48 GPIO42 MTMS I1 GPIO42 I/O/T"
+      }
     },
     {
       "number": "49",
       "name": "U0TXD",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 22,
+        "quote": "49 GPIO43 U0TXD O GPIO43 I/O/T CLK_OUT1 O"
+      }
     },
     {
       "number": "50",
       "name": "U0RXD",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 22,
+        "quote": "50 GPIO44 U0RXD I1 GPIO44 I/O/T CLK_OUT2 O"
+      }
     },
     {
       "number": "51",
       "name": "GPIO45",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 22,
+        "quote": "51 GPIO45 GPIO45 I/O/T GPIO45 I/O/T"
+      }
     },
     {
       "number": "52",
       "name": "GPIO46",
-      "type": "bidirectional"
+      "type": "bidirectional",
+      "cite": {
+        "page": 22,
+        "quote": "52 GPIO46 GPIO46 I/O/T GPIO46 I/O/T"
+      }
     },
     {
       "number": "53",
       "name": "XTAL_N",
-      "type": "output"
+      "type": "output",
+      "cite": {
+        "page": 27,
+        "quote": "53 XTAL_N"
+      }
     },
     {
       "number": "54",
       "name": "XTAL_P",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 27,
+        "quote": "54 XTAL_P"
+      }
     },
     {
       "number": "55",
       "name": "VDDA",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 27,
+        "quote": "55 VDDA"
+      }
     },
     {
       "number": "56",
       "name": "VDDA",
-      "type": "passive"
+      "type": "passive",
+      "cite": {
+        "page": 27,
+        "quote": "56 VDDA"
+      }
     },
     {
       "number": "57",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 27,
+        "quote": "57 GND"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -313,5 +541,6 @@
     "Solder the 4.0x4.0 mm center thermal pad (pin 57) solidly to GND with thermal vias.",
     "Match RF trace from LNA_IN (pin 1) to 50 ohm with a pi-matching network and continuous GND plane.",
     "Route USB D-/D+ (GPIO19/GPIO20) as a 90-ohm differential pair."
-  ]
+  ],
+  "datasheet_sha256": "2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f"
 }

@@ -18,37 +18,61 @@
       "number": "1",
       "name": "VCCA",
       "type": "power_in",
-      "description": "A-port supply voltage (1.65 V to 5.5 V); DIR is referenced to VCCA"
+      "description": "A-port supply voltage (1.65 V to 5.5 V); DIR is referenced to VCCA",
+      "cite": {
+        "page": 2,
+        "quote": "VCCA 1 P SYSTEM-1 supply voltage (1.65V to 5.5V)"
+      }
     },
     {
       "number": "2",
       "name": "GND",
       "type": "power_in",
-      "description": "Ground"
+      "description": "Ground",
+      "cite": {
+        "page": 2,
+        "quote": "GND 2 G Device GND"
+      }
     },
     {
       "number": "3",
       "name": "A",
       "type": "bidirectional",
-      "description": "A-port data input/output (referenced to VCCA)"
+      "description": "A-port data input/output (referenced to VCCA)",
+      "cite": {
+        "page": 2,
+        "quote": "A 3 I/O Output level depends on VCC1 voltage."
+      }
     },
     {
       "number": "4",
       "name": "B",
       "type": "bidirectional",
-      "description": "B-port data input/output (referenced to VCCB)"
+      "description": "B-port data input/output (referenced to VCCB)",
+      "cite": {
+        "page": 2,
+        "quote": "B 4 I/O Input threshold value depends on VCC2 voltage."
+      }
     },
     {
       "number": "5",
       "name": "DIR",
       "type": "input",
-      "description": "Direction control (referenced to VCCA): HIGH = A to B, LOW = B to A"
+      "description": "Direction control (referenced to VCCA): HIGH = A to B, LOW = B to A",
+      "cite": {
+        "page": 2,
+        "quote": "DIR 5 I GND (low level) determines B-port to A-port direction."
+      }
     },
     {
       "number": "6",
       "name": "VCCB",
       "type": "power_in",
-      "description": "B-port supply voltage (1.65 V to 5.5 V)"
+      "description": "B-port supply voltage (1.65 V to 5.5 V)",
+      "cite": {
+        "page": 2,
+        "quote": "VCCB 6 P SYSTEM-2 supply voltage (1.65V to 5.5V)"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -57,5 +81,6 @@
   ],
   "pcb_guidelines": [
     "Place VCCA and VCCB 100 nF bypass capacitors immediately adjacent to pins 1 and 6."
-  ]
+  ],
+  "datasheet_sha256": "e6fbd8400161399554fe905326e73236e74bb3af0b546ea1942deed14310536e"
 }

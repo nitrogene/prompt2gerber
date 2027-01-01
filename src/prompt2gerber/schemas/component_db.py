@@ -6,6 +6,7 @@ import importlib.resources
 import json
 import re
 import urllib.request
+import warnings
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
@@ -272,8 +273,14 @@ def load_component_db(
     directories: list[Path] | None = None,
     workspace_dir: Path | None = None,
 ) -> dict[str, ComponentDefinition]:
-    """Load component JSON definitions keyed by MPN (later directories override earlier ones)."""
+    """Load component JSON definitions keyed by MPN (later directories override earlier ones).
+
+    When using the default search order (`builtin` -> `user cache` -> `workspace`),
+    a stale user-cache entry will not silently downgrade a richer builtin definition
+    (e.g. fewer pins or unreviewed replacing a reviewed builtin with equal/more pins).
+    """
     search_dirs: list[Path] = []
+    cached_dir_resolved: Path | None = None
     if directories is not None:
         search_dirs = directories
     else:
@@ -282,6 +289,7 @@ def load_component_db(
             search_dirs.append(builtin_dir)
         cached_dir = get_cached_components_dir()
         if cached_dir.is_dir():
+            cached_dir_resolved = cached_dir.resolve()
             search_dirs.append(cached_dir)
         ws_dir = get_workspace_components_dir(workspace_dir)
         if ws_dir.is_dir() and ws_dir.resolve() not in {d.resolve() for d in search_dirs}:
@@ -291,11 +299,31 @@ def load_component_db(
     for directory in search_dirs:
         if not directory.is_dir():
             continue
+        is_user_cache = (
+            cached_dir_resolved is not None and directory.resolve() == cached_dir_resolved
+        )
         for json_file in sorted(directory.rglob("*.json")):
             if json_file.name == "catalog.json":
                 continue
-            data = json.loads(json_file.read_text(encoding="utf-8"))
+            data = json.loads(json_file.read_text(encoding="utf-8-sig"))
             comp = ComponentDefinition.model_validate(data)
+            if is_user_cache and comp.mpn in catalog:
+                existing = catalog[comp.mpn]
+                stale_pins = len(comp.pins) < len(existing.pins)
+                stale_review = (
+                    existing.reviewed_by_human
+                    and not comp.reviewed_by_human
+                    and len(comp.pins) <= len(existing.pins)
+                )
+                if stale_pins or stale_review:
+                    warnings.warn(
+                        f"Ignoring stale cached component '{json_file.name}' for {comp.mpn} "
+                        f"(cache: {len(comp.pins)} pins, reviewed={comp.reviewed_by_human}; "
+                        f"builtin: {len(existing.pins)} pins, reviewed={existing.reviewed_by_human}).",
+                        UserWarning,
+                        stacklevel=2,
+                    )
+                    continue
             catalog[comp.mpn] = comp
     return catalog
 

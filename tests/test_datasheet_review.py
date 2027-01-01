@@ -26,7 +26,7 @@ runner = CliRunner()
 
 
 def _write_mod(tmp_path: Path, lib: str, name: str, pad_nums: list[str]) -> Path:
-    pretty = tmp_path / f"{lib}.pretty"
+    pretty = tmp_path / "libs" / "footprints" / f"{lib}.pretty"
     pretty.mkdir(parents=True, exist_ok=True)
     pad_lines = "\n".join(
         f'  (pad "{pn}" smd rect (at {i} 0) (size 0.5 0.5) (layers "F.Cu"))'
@@ -127,7 +127,21 @@ def test_build_component_review_html_discrepancies_first_cli_and_mcp(tmp_path: P
     )
 
     html_out = tmp_path / "review.html"
-    with patch("prompt2gerber.datasheet_review.render_datasheet_page_png", return_value=fake_render):
+    fake_pages = [
+        "",
+        "",
+        "1 GND Ground\n2 VOUT Output\n3 VIN Input",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "Figure 12: Typical Application Circuit",
+    ]
+    with (
+        patch("prompt2gerber.datasheet_review.render_datasheet_page_png", return_value=fake_render),
+        patch("prompt2gerber.datasheet_extract.extract_pdf_pages", return_value=fake_pages),
+    ):
         bundle = build_component_review(
             comp,
             workspace_dir=tmp_path,

@@ -17,27 +17,47 @@
     {
       "number": "1",
       "name": "EN",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 3,
+        "quote": "EN 1 1 5 I Device enable logic input. Logic high enables the device, logic low disables the device and turns it into"
+      }
     },
     {
       "number": "2",
       "name": "GND",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 3,
+        "quote": "GND 2 2 2 PWR Ground pin."
+      }
     },
     {
       "number": "3",
       "name": "SW",
-      "type": "power_out"
+      "type": "power_out",
+      "cite": {
+        "page": 3,
+        "quote": "SW 3 3 4 PWR Switch pin connected to the internal FET switches and inductor terminal. Connect the inductor of the"
+      }
     },
     {
       "number": "4",
       "name": "VIN",
-      "type": "power_in"
+      "type": "power_in",
+      "cite": {
+        "page": 3,
+        "quote": "VIN 4 4 3 PWR Power supply voltage input."
+      }
     },
     {
       "number": "5",
       "name": "FB",
-      "type": "input"
+      "type": "input",
+      "cite": {
+        "page": 3,
+        "quote": "FB 5 6 1 I Feedback pin for the internal control loop. Connect this pin to an external feedback divider."
+      }
     }
   ],
   "schematic_guidelines": [
@@ -46,5 +66,6 @@
   "pcb_guidelines": [
     "Minimize SW hot-loop area (KB: power-004); route FB divider away from SW node."
   ],
-  "family": "power"
+  "family": "power",
+  "datasheet_sha256": "09b7433e90311c1814d60cae392ea1f18cd93f4a355d7d6c10ca41187af9f93f"
 }

@@ -19,121 +19,201 @@
       "number": "1",
       "name": "CPVDD",
       "type": "passive",
-      "description": "Charge pump 3.3V supply"
+      "description": "Charge pump 3.3V supply",
+      "cite": {
+        "page": 5,
+        "quote": "CPVDD 1 P Charge pump power supply, 3.3 V"
+      }
     },
     {
       "number": "2",
       "name": "CAPP",
       "type": "passive",
-      "description": "Charge pump flying capacitor positive"
+      "description": "Charge pump flying capacitor positive",
+      "cite": {
+        "page": 5,
+        "quote": "CAPP 2 O Charge pump flying capacitor terminal for positive rail"
+      }
     },
     {
       "number": "3",
       "name": "CPGND",
       "type": "power_in",
-      "description": "Charge pump ground"
+      "description": "Charge pump ground",
+      "cite": {
+        "page": 5,
+        "quote": "CPGND 3 — Charge pump ground"
+      }
     },
     {
       "number": "4",
       "name": "CAPM",
       "type": "passive",
-      "description": "Charge pump flying capacitor negative"
+      "description": "Charge pump flying capacitor negative",
+      "cite": {
+        "page": 5,
+        "quote": "CAPM 4 O Charge pump flying capacitor terminal for negative rail"
+      }
     },
     {
       "number": "5",
       "name": "VNEG",
       "type": "passive",
-      "description": "Negative charge pump rail (-3.3V) decoupling"
+      "description": "Negative charge pump rail (-3.3V) decoupling",
+      "cite": {
+        "page": 5,
+        "quote": "VNEG 5 O Negative charge pump rail terminal for decoupling, –3.3 V"
+      }
     },
     {
       "number": "6",
       "name": "OUTL",
       "type": "output",
-      "description": "Left channel ground-centered analog output"
+      "description": "Left channel ground-centered analog output",
+      "cite": {
+        "page": 5,
+        "quote": "OUTL 6 O Analog output from DAC left channel"
+      }
     },
     {
       "number": "7",
       "name": "OUTR",
       "type": "output",
-      "description": "Right channel ground-centered analog output"
+      "description": "Right channel ground-centered analog output",
+      "cite": {
+        "page": 5,
+        "quote": "OUTR 7 O Analog output from DAC right channel"
+      }
     },
     {
       "number": "8",
       "name": "AVDD",
       "type": "power_in",
-      "description": "Analog 3.3V supply"
+      "description": "Analog 3.3V supply",
+      "cite": {
+        "page": 5,
+        "quote": "AVDD 8 P Analog power supply, 3.3 V"
+      }
     },
     {
       "number": "9",
       "name": "AGND",
       "type": "power_in",
-      "description": "Analog ground"
+      "description": "Analog ground",
+      "cite": {
+        "page": 5,
+        "quote": "AGND 9 — Analog ground"
+      }
     },
     {
       "number": "10",
       "name": "DEMP",
       "type": "input",
-      "description": "De-emphasis control (LOW=Off, HIGH=44.1kHz On)"
+      "description": "De-emphasis control (LOW=Off, HIGH=44.1kHz On)",
+      "cite": {
+        "page": 5,
+        "quote": "DEMP 10 I De-emphasis control for 44.1-kHz sampling rate(1): Off (Low) / On (High)"
+      }
     },
     {
       "number": "11",
       "name": "FLT",
       "type": "input",
-      "description": "Filter select (LOW=Normal latency, HIGH=Low latency)"
+      "description": "Filter select (LOW=Normal latency, HIGH=Low latency)",
+      "cite": {
+        "page": 5,
+        "quote": "FLT 11 I Filter select : Normal latency (Low) / Low latency (High)"
+      }
     },
     {
       "number": "12",
       "name": "SCK",
       "type": "input",
-      "description": "System master clock input (up to 50 MHz; 24.576 MHz for 48/96/192 kHz)"
+      "description": "System master clock input (up to 50 MHz; 24.576 MHz for 48/96/192 kHz)",
+      "cite": {
+        "page": 5,
+        "quote": "SCK 12 I System clock input(1)"
+      }
     },
     {
       "number": "13",
       "name": "BCK",
       "type": "input",
-      "description": "I2S bit clock input"
+      "description": "I2S bit clock input",
+      "cite": {
+        "page": 5,
+        "quote": "BCK 13 I Audio data bit clock input(1)"
+      }
     },
     {
       "number": "14",
       "name": "DIN",
       "type": "input",
-      "description": "I2S serial audio data input"
+      "description": "I2S serial audio data input",
+      "cite": {
+        "page": 5,
+        "quote": "DIN 14 I Audio data input(1)"
+      }
     },
     {
       "number": "15",
       "name": "LRCK",
       "type": "input",
-      "description": "I2S left/right word clock input"
+      "description": "I2S left/right word clock input",
+      "cite": {
+        "page": 5,
+        "quote": "LRCK 15 I Audio data word clock input(1)"
+      }
     },
     {
       "number": "16",
       "name": "FMT",
       "type": "input",
-      "description": "Audio format (LOW=I2S, HIGH=Left-Justified)"
+      "description": "Audio format (LOW=I2S, HIGH=Left-Justified)",
+      "cite": {
+        "page": 5,
+        "quote": "FMT 16 I Audio format selection : I2S (Low) / Left-justified (High)"
+      }
     },
     {
       "number": "17",
       "name": "XSMT",
       "type": "input",
-      "description": "Soft mute control (HIGH=Unmute, LOW=Mute)"
+      "description": "Soft mute control (HIGH=Unmute, LOW=Mute)",
+      "cite": {
+        "page": 5,
+        "quote": "XSMT 17 I Soft mute control(1): Soft mute (Low) / soft un-mute (High)"
+      }
     },
     {
       "number": "18",
       "name": "LDOO",
       "type": "passive",
-      "description": "Internal 1.8V LDO output decoupling"
+      "description": "Internal 1.8V LDO output decoupling",
+      "cite": {
+        "page": 5,
+        "quote": "LDOO 18 P Internal logic supply rail terminal for decoupling, or external 1.8 V supply terminal"
+      }
     },
     {
       "number": "19",
       "name": "DGND",
       "type": "power_in",
-      "description": "Digital ground"
+      "description": "Digital ground",
+      "cite": {
+        "page": 5,
+        "quote": "DGND 19 — Digital ground"
+      }
     },
     {
       "number": "20",
       "name": "DVDD",
       "type": "power_in",
-      "description": "Digital 3.3V supply"
+      "description": "Digital 3.3V supply",
+      "cite": {
+        "page": 5,
+        "quote": "DVDD 20 P Digital power supply, 1.8 V or 3.3 V"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -147,5 +227,6 @@
     "Keep digital I2S/SCK traces away from OUTL/OUTR analog outputs and charge-pump capacitors.",
     "Place charge-pump and supply decoupling capacitors as close as possible to pins."
   ],
-  "family": "audio-display"
+  "family": "audio-display",
+  "datasheet_sha256": "a522083606b8e994875883215046fbdb92fd362996ca97719d259fbe9df07a85"
 }

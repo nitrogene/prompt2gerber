@@ -168,22 +168,28 @@ def extract_pdf_pages(pdf_path: Path) -> list[str]:
     if not pdf_path.is_file():
         raise FileNotFoundError(f"PDF datasheet not found: {pdf_path}")
 
+    pdf_reader_cls: Any = None
     try:
         from pypdf import PdfReader  # type: ignore[import-not-found]
-    except ImportError:
-        PdfReader = None
 
-    if PdfReader is not None:
-        reader = PdfReader(str(pdf_path))
+        pdf_reader_cls = PdfReader
+    except ImportError:
+        pdf_reader_cls = None
+
+    if pdf_reader_cls is not None:
+        reader = pdf_reader_cls(str(pdf_path))
         return [(page.extract_text() or "") for page in reader.pages]
 
+    pdfplumber_mod: Any = None
     try:
         import pdfplumber  # type: ignore[import-not-found]
-    except ImportError:
-        pdfplumber = None
 
-    if pdfplumber is not None:
-        with pdfplumber.open(str(pdf_path)) as pdf:
+        pdfplumber_mod = pdfplumber
+    except ImportError:
+        pdfplumber_mod = None
+
+    if pdfplumber_mod is not None:
+        with pdfplumber_mod.open(str(pdf_path)) as pdf:
             return [(page.extract_text() or "") for page in pdf.pages]
 
     raise RuntimeError(
@@ -318,10 +324,38 @@ def parse_pin_candidates_from_tables(tables: list[ExtractedTable]) -> list[Extra
             elif desc_idx is None and _PIN_DESC_HEADER_RE.match(h):
                 desc_idx = idx
 
+        body_rows = tbl.rows
+        if (num_idx is None or name_idx is None) and tbl.rows:
+            # Handle TI-style 2-row merged headers, e.g.:
+            #   headers=['PIN', '', 'I/O', 'DESCRIPTION'], rows[0]=['NO.', 'NAME', '', '']
+            sub_hdr = tbl.rows[0]
+            sub_num = num_idx
+            sub_name = name_idx
+            sub_type = type_idx
+            sub_desc = desc_idx
+            max_cols = max(len(tbl.headers), len(sub_hdr))
+            for idx in range(max_cols):
+                h_top = tbl.headers[idx].strip() if idx < len(tbl.headers) else ""
+                h_sub = sub_hdr[idx].strip() if idx < len(sub_hdr) else ""
+                for candidate_h in (h_sub, h_top):
+                    if not candidate_h:
+                        continue
+                    if sub_num is None and _PIN_NUM_HEADER_RE.match(candidate_h):
+                        sub_num = idx
+                    elif sub_name is None and _PIN_NAME_HEADER_RE.match(candidate_h):
+                        sub_name = idx
+                    elif sub_type is None and _PIN_TYPE_HEADER_RE.match(candidate_h):
+                        sub_type = idx
+                    elif sub_desc is None and _PIN_DESC_HEADER_RE.match(candidate_h):
+                        sub_desc = idx
+            if sub_num is not None and sub_name is not None:
+                num_idx, name_idx, type_idx, desc_idx = sub_num, sub_name, sub_type, sub_desc
+                body_rows = tbl.rows[1:]
+
         if num_idx is None or name_idx is None:
             continue
 
-        for row in tbl.rows:
+        for row in body_rows:
             if max(num_idx, name_idx) >= len(row):
                 continue
             raw_num = row[num_idx].strip()

@@ -21,19 +21,31 @@
       "number": "1",
       "name": "ADJ",
       "type": "input",
-      "description": "Output voltage adjustment pin (1.25V reference below VO)"
+      "description": "Output voltage adjustment pin (1.25V reference below VO)",
+      "cite": {
+        "page": 5,
+        "quote": "ADJUST 1 1 1 — Output voltage adjustment pin. Connect to a resistor divider to set VOUT."
+      }
     },
     {
       "number": "2",
       "name": "VO",
       "type": "power_out",
-      "description": "Regulated output voltage (connected to TO-220 metal tab)"
+      "description": "Regulated output voltage (connected to TO-220 metal tab)",
+      "cite": {
+        "page": 5,
+        "quote": "OUTPUT 2, TAB 2, TAB 2, TAB O Output voltage pin for the regulator."
+      }
     },
     {
       "number": "3",
       "name": "VI",
       "type": "power_in",
-      "description": "Unregulated input supply voltage"
+      "description": "Unregulated input supply voltage",
+      "cite": {
+        "page": 5,
+        "quote": "Figure 5-3. KTT Package, 3-Pin TO-263 (Top View)"
+      }
     }
   ],
   "schematic_guidelines": [
@@ -44,5 +56,6 @@
   "pcb_guidelines": [
     "Note that the TO-220 metal tab is electrically connected to VO (pin 2), not GND; isolate the heatsink if mounted to a grounded chassis.",
     "Keep R1 and R2 feedback traces short and Kelvin-connected at VO and load ground to minimize output voltage error."
-  ]
+  ],
+  "datasheet_sha256": "1646fb2e4f8cf8c2cbd93aaf22edad368571619ad062476deca8ee29f95c65d3"
 }
