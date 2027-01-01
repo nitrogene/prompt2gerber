@@ -125,3 +125,24 @@ def test_cli_sch_generate(tmp_path: Path) -> None:
         result = runner.invoke(app, ["sch", "generate", "LED blinker", "-w", str(tmp_path)])
     assert result.exit_code == 0
     assert "Converged in 1 iteration(s)" in result.stdout
+
+
+def test_repair_loop_catches_network_oserror(tmp_path: Path) -> None:
+    """`generate_and_repair_netlist` catches OSError/TimeoutError from custom LLM clients."""
+    ws, _ = scaffold_project(tmp_path / "TimeoutBoard", agent="antigravity")
+
+    def _failing_client(_sys: str, _usr: str) -> dict:
+        raise TimeoutError("simulated API timeout")
+
+    res = generate_and_repair_netlist(
+        prompt="LED blinker",
+        workspace_dir=ws,
+        max_retries=2,
+        llm_client=_failing_client,
+    )
+    assert res.success is False
+    assert res.iterations == 2
+    assert len(res.errors_history) == 2
+    assert all("LLM request failed" in msg for msg in res.errors_history)
+    assert "simulated API timeout" in res.failure_summary
+

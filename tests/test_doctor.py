@@ -119,10 +119,20 @@ def test_find_kicad_macos_shared_support_and_python(tmp_path: Path, monkeypatch)
     assert find_kicad_python(kicad_cli) == mac_py
 
 
-def test_inspect_fastroute_runtime(tmp_path: Path, monkeypatch) -> None:
-    """Detect cached FastRoute binary without downloading."""
+def test_inspect_fastroute_runtime(tmp_path: Path, monkeypatch, caplog) -> None:
+    """Prefer pinned cached FastRoute binary over PATH and warn when falling back to PATH."""
     monkeypatch.setattr("prompt2gerber.engines.routing.fastroute_manager.shutil.which", lambda _: None)
     assert inspect_fastroute_runtime(tmp_path) is None
+
+    # Fallback to PATH logs a warning when no pinned cached binary exists
+    monkeypatch.setattr(
+        "prompt2gerber.engines.routing.fastroute_manager.shutil.which",
+        lambda _: "/usr/local/bin/fastroute",
+    )
+    with caplog.at_level("WARNING", logger="prompt2gerber.routing.fastroute_manager"):
+        found_path = inspect_fastroute_runtime(tmp_path)
+    assert found_path == Path("/usr/local/bin/fastroute")
+    assert any("without SHA-256 verification" in rec.message for rec in caplog.records)
 
     from prompt2gerber.engines.routing.fastroute_manager import (
         FASTROUTE_VERSION,
@@ -134,6 +144,7 @@ def test_inspect_fastroute_runtime(tmp_path: Path, monkeypatch) -> None:
     exe_path.parent.mkdir(parents=True)
     exe_path.write_text("", encoding="utf-8")
 
+    # Pinned cached binary takes precedence over PATH
     assert inspect_fastroute_runtime(tmp_path) == exe_path
 
 

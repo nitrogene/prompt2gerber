@@ -228,6 +228,136 @@ def _hole_overlaps_rect(
     return (hx - cx) ** 2 + (hy - cy) ** 2 < hr**2
 
 
+def _rotated_pad_corners(
+    px: float,
+    py: float,
+    raw_w: float,
+    raw_h: float,
+    total_rot_deg: float,
+) -> list[tuple[float, float]]:
+    """Return the 4 world-space corners of a rotated rectangular pad."""
+    hw = raw_w / 2.0
+    hh = raw_h / 2.0
+    rad = math.radians(total_rot_deg)
+    cos_a, sin_a = math.cos(rad), math.sin(rad)
+    local_corners = ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))
+    return [
+        (px + (lx * cos_a + ly * sin_a), py + (-lx * sin_a + ly * cos_a))
+        for lx, ly in local_corners
+    ]
+
+
+def _point_to_segment_distance(
+    px: float,
+    py: float,
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+) -> float:
+    dx, dy = x2 - x1, y2 - y1
+    seg_len_sq = dx * dx + dy * dy
+    if seg_len_sq <= 1e-12:
+        return math.hypot(px - x1, py - y1)
+    t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / seg_len_sq))
+    return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+
+
+def _segments_intersect(
+    a1: tuple[float, float],
+    a2: tuple[float, float],
+    b1: tuple[float, float],
+    b2: tuple[float, float],
+    eps: float = 1e-9,
+) -> bool:
+    def _orient(p: tuple[float, float], q: tuple[float, float], r: tuple[float, float]) -> float:
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
+    def _on_seg(p: tuple[float, float], q: tuple[float, float], r: tuple[float, float]) -> bool:
+        return (
+            min(p[0], q[0]) - eps <= r[0] <= max(p[0], q[0]) + eps
+            and min(p[1], q[1]) - eps <= r[1] <= max(p[1], q[1]) + eps
+        )
+
+    o1 = _orient(a1, a2, b1)
+    o2 = _orient(a1, a2, b2)
+    o3 = _orient(b1, b2, a1)
+    o4 = _orient(b1, b2, a2)
+    if (o1 > eps and o2 < -eps or o1 < -eps and o2 > eps) and (
+        o3 > eps and o4 < -eps or o3 < -eps and o4 > eps
+    ):
+        return True
+    if abs(o1) <= eps and _on_seg(a1, a2, b1):
+        return True
+    if abs(o2) <= eps and _on_seg(a1, a2, b2):
+        return True
+    if abs(o3) <= eps and _on_seg(b1, b2, a1):
+        return True
+    return abs(o4) <= eps and _on_seg(b1, b2, a2)
+
+
+def _pad_distance_to_polygon(
+    px: float,
+    py: float,
+    raw_w: float,
+    raw_h: float,
+    total_rot_deg: float,
+    polygon: list[list[float]],
+) -> float:
+    """Return signed Euclidean clearance from a rotated pad rectangle to `polygon` edges.
+
+    Positive values indicate the entire pad lies strictly inside `polygon` at the
+    returned distance from the nearest outline segment; non-positive values indicate
+    the pad touches, crosses, or overhangs outside the outline.
+    """
+    corners = _rotated_pad_corners(px, py, raw_w, raw_h, total_rot_deg)
+    outside_dists = [
+        min_distance_to_polygon_edges(cx, cy, polygon)
+        for cx, cy in corners
+        if not point_in_polygon(cx, cy, polygon)
+    ]
+    if outside_dists:
+        return -max(outside_dists)
+    if not point_in_polygon(px, py, polygon):
+        return -min_distance_to_polygon_edges(px, py, polygon)
+
+    n = len(polygon)
+    pad_poly = [[cx, cy] for cx, cy in corners]
+    for i in range(n):
+        v1 = (polygon[i][0], polygon[i][1])
+        v2 = (polygon[(i + 1) % n][0], polygon[(i + 1) % n][1])
+        if point_in_polygon(v1[0], v1[1], pad_poly):
+            penetration = min(
+                _point_to_segment_distance(
+                    v1[0],
+                    v1[1],
+                    corners[k][0],
+                    corners[k][1],
+                    corners[(k + 1) % 4][0],
+                    corners[(k + 1) % 4][1],
+                )
+                for k in range(4)
+            )
+            return -max(penetration, 1e-6)
+        for k in range(4):
+            if _segments_intersect(corners[k], corners[(k + 1) % 4], v1, v2):
+                return 0.0
+
+    best = min(min_distance_to_polygon_edges(cx, cy, polygon) for cx, cy in corners)
+    for vx, vy in ((pt[0], pt[1]) for pt in polygon):
+        for k in range(4):
+            d = _point_to_segment_distance(
+                vx,
+                vy,
+                corners[k][0],
+                corners[k][1],
+                corners[(k + 1) % 4][0],
+                corners[(k + 1) % 4][1],
+            )
+            best = min(best, d)
+    return best
+
+
 def _check_cross_refs(
     constraints: BoardConstraints,
     netlist: Netlist,
@@ -415,7 +545,10 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
     w_mm = constraints.board.width_mm
     h_mm = constraints.board.height_mm
     edge_clearance = constraints.board.edge_clearance_mm or 0.5
-    min_pad_edge = min(0.05, edge_clearance)
+    # `dfm-001`: enforce declared `edge_clearance_mm` (floored at 0.05 mm) for normal anchors;
+    # relax to `min(0.05, edge_clearance)` for `edge_flush` connectors whose pads sit near the edge.
+    default_min_pad_edge = max(0.05, edge_clearance)
+    flush_min_pad_edge = min(0.05, edge_clearance)
     outline_poly = constraints.board.outline_polygon_mm
     use_poly = bool(outline_poly and len(outline_poly) >= 3)
 
@@ -485,6 +618,7 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
 
         # Check #1: anchor copper pads vs Edge.Cuts (`dfm-001`)
         is_bottom = anchor.side == "bottom"
+        min_pad_edge = flush_min_pad_edge if anchor.edge_flush else default_min_pad_edge
         for pad_num, pad_type, rel_x, rel_y, raw_w, raw_h, pad_rot in pads:
             if pad_type in ("np_thru_hole", "connect"):
                 continue
@@ -501,10 +635,8 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
                 pad_rot_deg=pad_rot,
             )
             if use_poly and outline_poly is not None:
-                if not point_in_polygon(px, py, outline_poly):
-                    edge_dist = -min_distance_to_polygon_edges(px, py, outline_poly)
-                else:
-                    edge_dist = min_distance_to_polygon_edges(px, py, outline_poly) - max(pw, ph) / 2.0
+                total_rot = (anchor.rot_deg - pad_rot) if is_bottom else (anchor.rot_deg + pad_rot)
+                edge_dist = _pad_distance_to_polygon(px, py, raw_w, raw_h, total_rot, outline_poly)
             else:
                 edge_dist = min(
                     px - pw / 2.0,

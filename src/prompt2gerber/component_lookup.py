@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import ipaddress
 import json
 import re
 import socket
+import ssl
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
@@ -27,6 +31,8 @@ from prompt2gerber.schemas.component_db import (
 
 DEFAULT_LOOKUP_CACHE_TTL_SEC = 24 * 3600
 DEFAULT_DATASHEET_MAX_BYTES = 30 * 1024 * 1024
+DEFAULT_API_MAX_BYTES = 10 * 1024 * 1024
+DEFAULT_MAX_REDIRECTS = 5
 DEFAULT_HTTP_TIMEOUT_SEC = 12
 JLCSEARCH_API_URL = "https://jlcsearch.tscircuit.com/api/search"
 
@@ -612,6 +618,40 @@ def _parse_jlcsearch_item(raw_item: dict[str, Any]) -> ComponentLookupResult | N
     )
 
 
+def _read_bounded(resp: Any, max_bytes: int, label: str) -> bytes:
+    """Read an HTTP response stream in chunks while enforcing `max_bytes`."""
+    content_length_raw: str | None = None
+    headers = getattr(resp, "headers", None)
+    if headers is not None and hasattr(headers, "get"):
+        content_length_raw = headers.get("Content-Length")
+    elif hasattr(resp, "getheader"):
+        content_length_raw = resp.getheader("Content-Length")
+    if content_length_raw is not None:
+        try:
+            if int(content_length_raw) > max_bytes:
+                raise ValueError(
+                    f"{label} exceeds maximum allowed size of {max_bytes} bytes."
+                )
+        except ValueError as exc:
+            if "maximum allowed size" in str(exc):
+                raise
+
+    chunks: list[bytes] = []
+    total_size = 0
+    while True:
+        chunk_size = min(64 * 1024, max_bytes - total_size + 1)
+        chunk = resp.read(chunk_size)
+        if not chunk:
+            break
+        total_size += len(chunk)
+        if total_size > max_bytes:
+            raise ValueError(
+                f"{label} exceeds maximum allowed size of {max_bytes} bytes."
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 class JlcSearchPublicProvider:
     """Keyless public metadata provider backed by `jlcsearch.tscircuit.com` (no EasyEDA assets)."""
 
@@ -621,9 +661,11 @@ class JlcSearchPublicProvider:
         self,
         base_url: str = JLCSEARCH_API_URL,
         timeout_sec: int = DEFAULT_HTTP_TIMEOUT_SEC,
+        max_bytes: int = DEFAULT_API_MAX_BYTES,
     ) -> None:
         self._base_url = base_url
         self._timeout_sec = timeout_sec
+        self._max_bytes = max_bytes
 
     def search(
         self,
@@ -650,7 +692,8 @@ class JlcSearchPublicProvider:
             },
         )
         with urllib.request.urlopen(req, timeout=self._timeout_sec) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
+            raw_body = _read_bounded(resp, self._max_bytes, "jlcsearch API response")
+            payload = json.loads(raw_body.decode("utf-8"))
 
         raw_items = payload.get("components", []) if isinstance(payload, dict) else []
         if not isinstance(raw_items, list):
@@ -872,9 +915,10 @@ def _is_forbidden_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> b
     )
 
 
-def validate_datasheet_url(url: str) -> str:
-    """Validate that `url` is a public `https://` URL (SSRF-safe)."""
-    parsed = urllib.parse.urlparse(url.strip())
+def _resolve_and_validate_datasheet_url(url: str) -> tuple[str, str, int, str]:
+    """Validate that `url` is a public `https://` URL and return `(url, host, port, pinned_ip)`."""
+    clean_url = url.strip()
+    parsed = urllib.parse.urlparse(clean_url)
     if parsed.scheme.lower() != "https":
         raise ValueError(f"Datasheet URL must use https:// (got '{parsed.scheme or 'none'}').")
     host = (parsed.hostname or "").strip().lower()
@@ -882,6 +926,8 @@ def validate_datasheet_url(url: str) -> str:
         raise ValueError("Datasheet URL is missing a hostname.")
     if host in ("localhost", "localhost.localdomain") or host.endswith((".local", ".internal")):
         raise ValueError(f"Refusing local/internal datasheet host '{host}'.")
+
+    port = parsed.port or 443
 
     # Literal IP check
     try:
@@ -891,14 +937,15 @@ def validate_datasheet_url(url: str) -> str:
     if ip_literal is not None:
         if _is_forbidden_ip(ip_literal):
             raise ValueError(f"Refusing private/local IP address '{host}'.")
-        return url.strip()
+        return clean_url, host, port, str(ip_literal)
 
-    # DNS resolution check (reject any resolved private/loopback IP)
+    # DNS resolution check (reject if ANY resolved IP is private/loopback/reserved)
     try:
-        addr_infos = socket.getaddrinfo(host, parsed.port or 443, type=socket.SOCK_STREAM)
+        addr_infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except OSError as exc:
         raise ValueError(f"Could not resolve datasheet host '{host}': {exc}") from exc
 
+    pinned_ip: str | None = None
     for info in addr_infos:
         sockaddr = info[4]
         ip_str = str(sockaddr[0])
@@ -907,9 +954,113 @@ def validate_datasheet_url(url: str) -> str:
         except ValueError:
             continue
         if _is_forbidden_ip(ip_obj):
-            raise ValueError(f"Refusing datasheet host '{host}' resolving to private/local IP '{ip_str}'.")
+            raise ValueError(
+                f"Refusing datasheet host '{host}' resolving to private/local IP '{ip_str}'."
+            )
+        if pinned_ip is None:
+            pinned_ip = str(ip_obj)
 
-    return url.strip()
+    if pinned_ip is None:
+        raise ValueError(f"Could not resolve datasheet host '{host}' to a valid public IP.")
+
+    return clean_url, host, port, pinned_ip
+
+
+def validate_datasheet_url(url: str) -> str:
+    """Validate that `url` is a public `https://` URL (SSRF-safe)."""
+    return _resolve_and_validate_datasheet_url(url)[0]
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPSConnection that connects directly to a pre-validated IP while preserving Host/SNI."""
+
+    def __init__(
+        self,
+        host: str,
+        *,
+        port: int,
+        pinned_ip: str,
+        timeout: int,
+        context: ssl.SSLContext,
+    ) -> None:
+        super().__init__(host=host, port=port, timeout=timeout, context=context)
+        self._pinned_ip = pinned_ip
+
+    def connect(self) -> None:
+        raw_sock = socket.create_connection(
+            (self._pinned_ip, self.port),
+            self.timeout,
+            self.source_address,
+        )
+        try:
+            self.sock = self._context.wrap_socket(raw_sock, server_hostname=self.host)
+        except Exception:
+            raw_sock.close()
+            raise
+
+
+@contextmanager
+def _open_pinned_datasheet_response(
+    url: str,
+    *,
+    timeout_sec: int,
+    max_redirects: int = DEFAULT_MAX_REDIRECTS,
+    initial_target: tuple[str, str, int, str] | None = None,
+) -> Iterator[Any]:
+    """Open an HTTPS response pinned to the validated IP, re-validating every redirect hop."""
+    current_url = url
+    ssl_context = ssl.create_default_context()
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; prompt2gerber/datasheet-fetch)"}
+
+    for hop in range(max_redirects + 1):
+        if hop == 0 and initial_target is not None:
+            safe_url, host, port, pinned_ip = initial_target
+        else:
+            safe_url, host, port, pinned_ip = _resolve_and_validate_datasheet_url(current_url)
+
+        parsed = urllib.parse.urlparse(safe_url)
+        target_path = parsed.path or "/"
+        if parsed.query:
+            target_path = f"{target_path}?{parsed.query}"
+
+        conn = _PinnedHTTPSConnection(
+            host,
+            port=port,
+            pinned_ip=pinned_ip,
+            timeout=timeout_sec,
+            context=ssl_context,
+        )
+        try:
+            conn.request("GET", target_path, headers=headers)
+            resp = conn.getresponse()
+        except Exception:
+            conn.close()
+            raise
+
+        if resp.status in (301, 302, 303, 307, 308):
+            location = resp.getheader("Location")
+            conn.close()
+            if not location:
+                raise urllib.error.HTTPError(
+                    safe_url, resp.status, resp.reason, resp.headers, None
+                )
+            if hop >= max_redirects:
+                raise ValueError(f"Datasheet URL exceeded maximum redirects ({max_redirects}).")
+            current_url = urllib.parse.urljoin(safe_url, location.strip())
+            continue
+
+        if resp.status >= 400:
+            status, reason, resp_headers = resp.status, resp.reason, resp.headers
+            conn.close()
+            raise urllib.error.HTTPError(safe_url, status, reason, resp_headers, None)
+
+        try:
+            yield resp
+        finally:
+            conn.close()
+        return
+
+    raise ValueError(f"Datasheet URL exceeded maximum redirects ({max_redirects}).")
 
 
 def _estimate_pdf_pages(pdf_bytes: bytes) -> int | None:
@@ -944,7 +1095,8 @@ def fetch_datasheet_secure(
     if not resolved_url:
         raise ValueError("Provide either `mpn` (in local DB) or `url` to fetch a datasheet.")
 
-    safe_url = validate_datasheet_url(resolved_url)
+    initial_target = _resolve_and_validate_datasheet_url(resolved_url)
+    safe_url = initial_target[0]
     dest_dir = datasheets_dir or get_cached_datasheets_dir()
     dest_dir.mkdir(parents=True, exist_ok=True)
 
@@ -968,25 +1120,13 @@ def fetch_datasheet_secure(
                 page_count=_estimate_pdf_pages(existing_bytes),
             )
 
-    req = urllib.request.Request(
+    with _open_pinned_datasheet_response(
         safe_url,
-        headers={"User-Agent": "Mozilla/5.0 (compatible; prompt2gerber/datasheet-fetch)"},
-    )
-    chunks: list[bytes] = []
-    total_size = 0
-    with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-        while True:
-            chunk = resp.read(64 * 1024)
-            if not chunk:
-                break
-            total_size += len(chunk)
-            if total_size > max_bytes:
-                raise ValueError(
-                    f"Datasheet exceeds maximum allowed size of {max_bytes // (1024 * 1024)} MiB."
-                )
-            chunks.append(chunk)
+        timeout_sec=timeout_sec,
+        initial_target=initial_target,
+    ) as resp:
+        data = _read_bounded(resp, max_bytes, "Datasheet")
 
-    data = b"".join(chunks)
     if not data.startswith(b"%PDF-"):
         raise ValueError("Downloaded file is not a valid PDF (missing %PDF- header).")
 

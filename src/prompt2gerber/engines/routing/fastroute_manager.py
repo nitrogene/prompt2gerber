@@ -65,18 +65,24 @@ def _platform_asset_name() -> tuple[str, str]:
 
 
 def inspect_fastroute_runtime(runtime_dir: Path | None = None) -> Path | None:
-    """Return cached or PATH-installed `fastroute` binary without downloading."""
+    """Return pinned cached `fastroute` binary, or fall back to PATH with a warning."""
     _, exe_name = _platform_asset_name()
-    in_path = shutil.which(exe_name)
-    if in_path:
-        return Path(in_path)
-
     base = Path(runtime_dir) if runtime_dir else get_default_runtime_dir()
     install_dir = base / f"fastroute-{FASTROUTE_VERSION}"
     if install_dir.is_dir():
         matches = list(install_dir.rglob(exe_name))
         if matches:
             return matches[0]
+
+    in_path = shutil.which(exe_name)
+    if in_path:
+        logger.warning(
+            "Using FastRoute executable from PATH (%s) without SHA-256 verification; "
+            "expected pinned version %s.",
+            in_path,
+            FASTROUTE_VERSION,
+        )
+        return Path(in_path)
     return None
 
 

@@ -139,8 +139,16 @@ def generate_and_repair_netlist(
 
         try:
             raw_payload = client(system_prompt, user_prompt)
+        except (OSError, TimeoutError, RuntimeError, ValueError, TypeError) as exc:
+            err_msg = f"Attempt {attempt} LLM request failed: {exc}"
+            logger.warning("%s", err_msg)
+            errors_history.append(err_msg)
+            last_feedback = err_msg
+            continue
+
+        try:
             netlist = Netlist.model_validate(raw_payload)
-        except (ValidationError, ValueError, TypeError, RuntimeError) as exc:
+        except (ValidationError, ValueError, TypeError) as exc:
             err_msg = f"Attempt {attempt} schema validation failed: {exc}"
             errors_history.append(err_msg)
             last_feedback = err_msg

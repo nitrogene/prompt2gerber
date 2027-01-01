@@ -296,7 +296,7 @@ def test_fetch_datasheet_secure_ssrf_pdf_size_and_cache(tmp_path: Path) -> None:
     with (
         patch("prompt2gerber.component_lookup.socket.getaddrinfo", return_value=public_dns),
         patch(
-            "prompt2gerber.component_lookup.urllib.request.urlopen",
+            "prompt2gerber.component_lookup._open_pinned_datasheet_response",
             return_value=_FakeHttpResp(b"<html>not a pdf</html>"),
         ),
         pytest.raises(ValueError, match="not a valid PDF"),
@@ -311,7 +311,7 @@ def test_fetch_datasheet_secure_ssrf_pdf_size_and_cache(tmp_path: Path) -> None:
     with (
         patch("prompt2gerber.component_lookup.socket.getaddrinfo", return_value=public_dns),
         patch(
-            "prompt2gerber.component_lookup.urllib.request.urlopen",
+            "prompt2gerber.component_lookup._open_pinned_datasheet_response",
             return_value=_FakeHttpResp(b"%PDF-1.7 " + b"0" * 2048),
         ),
         pytest.raises(ValueError, match="maximum allowed size"),
@@ -328,7 +328,7 @@ def test_fetch_datasheet_secure_ssrf_pdf_size_and_cache(tmp_path: Path) -> None:
     with (
         patch("prompt2gerber.component_lookup.socket.getaddrinfo", return_value=public_dns),
         patch(
-            "prompt2gerber.component_lookup.urllib.request.urlopen",
+            "prompt2gerber.component_lookup._open_pinned_datasheet_response",
             return_value=_FakeHttpResp(sample_pdf),
         ) as mock_open,
     ):
@@ -384,7 +384,7 @@ def test_mcp_and_cli_component_lookup_and_fetch(tmp_path: Path) -> None:
             return_value=tmp_path,
         ),
         patch(
-            "prompt2gerber.component_lookup.urllib.request.urlopen",
+            "prompt2gerber.component_lookup._open_pinned_datasheet_response",
             return_value=_FakeHttpResp(b"%PDF-1.4\n/Type /Page\n%%EOF"),
         ),
     ):
@@ -432,3 +432,126 @@ def test_migration_audit_flags_obsolete_component(tmp_path: Path) -> None:
     )
     items = audit_workspace_migration(tmp_path)
     assert any(item.code == "obsolete_or_nrnd_component" and item.severity == "warn" for item in items)
+
+
+def test_fetch_datasheet_pins_resolved_ip_and_blocks_ssrf_redirects(tmp_path: Path) -> None:
+    """M1: datasheet fetch dials the validated IP directly (no DNS rebinding) and validates redirects."""
+    from unittest.mock import MagicMock
+
+    from prompt2gerber.component_lookup import _PinnedHTTPSConnection
+
+    # 1. Verify _PinnedHTTPSConnection dials pinned_ip directly and preserves SNI server_hostname
+    fake_ctx = MagicMock()
+    fake_raw_sock = MagicMock()
+    conn = _PinnedHTTPSConnection(
+        "datasheets.example.com",
+        port=443,
+        pinned_ip="93.184.216.34",
+        timeout=5,
+        context=fake_ctx,
+    )
+    with patch(
+        "prompt2gerber.component_lookup.socket.create_connection",
+        return_value=fake_raw_sock,
+    ) as mock_create_conn:
+        conn.connect()
+    mock_create_conn.assert_called_once_with(("93.184.216.34", 443), 5, None)
+    fake_ctx.wrap_socket.assert_called_once_with(
+        fake_raw_sock, server_hostname="datasheets.example.com"
+    )
+
+    # 2. Verify fetch_datasheet_secure resolves DNS only once and passes pinned_ip to connection
+    public_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+    sample_pdf = b"%PDF-1.7\n/Type /Page\n%%EOF"
+    seen_targets: list[tuple[str, int, str]] = []
+
+    class _FakePinnedConn:
+        def __init__(
+            self,
+            host: str,
+            *,
+            port: int,
+            pinned_ip: str,
+            timeout: int,
+            context: object,
+        ) -> None:
+            _ = (timeout, context)
+            seen_targets.append((host, port, pinned_ip))
+            self._host = host
+
+        def request(self, method: str, target: str, headers: dict[str, str] | None = None) -> None:
+            _ = (method, target, headers)
+
+        def getresponse(self) -> object:
+            resp = _FakeHttpResp(sample_pdf)
+            resp.status = 200  # type: ignore[attr-defined]
+            resp.reason = "OK"  # type: ignore[attr-defined]
+            resp.headers = {}  # type: ignore[attr-defined]
+            resp.getheader = lambda _k, default=None: default  # type: ignore[attr-defined]
+            return resp
+
+        def close(self) -> None:
+            pass
+
+    with (
+        patch("prompt2gerber.component_lookup.socket.getaddrinfo", return_value=public_dns) as mock_dns,
+        patch("prompt2gerber.component_lookup._PinnedHTTPSConnection", _FakePinnedConn),
+    ):
+        res = fetch_datasheet_secure(
+            mpn="PINNED-1",
+            url="https://datasheets.example.com/part.pdf",
+            datasheets_dir=tmp_path,
+        )
+    assert res.valid_pdf is True
+    assert mock_dns.call_count == 1
+    assert seen_targets == [("datasheets.example.com", 443, "93.184.216.34")]
+
+    # 3. Verify redirect to private IP is rejected
+    class _RedirectToPrivateConn(_FakePinnedConn):
+        def getresponse(self) -> object:
+            resp = _FakeHttpResp(b"")
+            resp.status = 302  # type: ignore[attr-defined]
+            resp.reason = "Found"  # type: ignore[attr-defined]
+            resp.headers = {"Location": "https://127.0.0.1/internal.pdf"}  # type: ignore[attr-defined]
+            resp.getheader = lambda k, default=None: resp.headers.get(k, default)  # type: ignore[attr-defined]
+            return resp
+
+    with (
+        patch("prompt2gerber.component_lookup.socket.getaddrinfo", return_value=public_dns),
+        patch("prompt2gerber.component_lookup._PinnedHTTPSConnection", _RedirectToPrivateConn),
+        pytest.raises(ValueError, match="private/local"),
+    ):
+        fetch_datasheet_secure(
+            mpn="REDIR-SSRF",
+            url="https://datasheets.example.com/redirect.pdf",
+            datasheets_dir=tmp_path,
+        )
+
+
+def test_jlcsearch_provider_caps_response_size() -> None:
+    """M2: `JlcSearchPublicProvider.search()` rejects responses exceeding `max_bytes`."""
+    provider = JlcSearchPublicProvider(max_bytes=64)
+    oversized_body = json.dumps({"components": [{"mfr": "X" * 200}]}).encode("utf-8")
+
+    # Streaming body exceeding max_bytes
+    with (
+        patch(
+            "prompt2gerber.component_lookup.urllib.request.urlopen",
+            return_value=_FakeHttpResp(oversized_body),
+        ),
+        pytest.raises(ValueError, match="maximum allowed size"),
+    ):
+        provider.search("TEST")
+
+    # Oversized Content-Length header fails fast
+    resp_with_cl = _FakeHttpResp(b"{}")
+    resp_with_cl.headers = {"Content-Length": "999999"}  # type: ignore[attr-defined]
+    with (
+        patch(
+            "prompt2gerber.component_lookup.urllib.request.urlopen",
+            return_value=resp_with_cl,
+        ),
+        pytest.raises(ValueError, match="maximum allowed size"),
+    ):
+        provider.search("TEST")
+
