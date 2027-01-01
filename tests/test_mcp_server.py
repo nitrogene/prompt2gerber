@@ -50,6 +50,7 @@ def test_mcp_initialize_list_and_stdio_loop() -> None:
         "component_verify",
         "datasheet_extract",
         "datasheet_render_page",
+        "component_review",
         "pins",
         "sch_build",
         "pcb_build",

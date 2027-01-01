@@ -16,6 +16,9 @@ from prompt2gerber.schemas.component_db import (
     ComponentDefinition,
     ComponentPin,
     DatasheetCitation,
+    ReferenceCircuit,
+    ReferenceCircuitNet,
+    ReferenceCircuitPart,
     load_component_db,
 )
 from prompt2gerber.schemas.constraints import (
@@ -70,6 +73,9 @@ __all__ = [
     "PackageDimensions",
     "PcbManifest",
     "PowerRail",
+    "ReferenceCircuit",
+    "ReferenceCircuitNet",
+    "ReferenceCircuitPart",
     "load_block_db",
     "load_component_db",
     "resolve_block",

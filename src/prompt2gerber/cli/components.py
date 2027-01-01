@@ -317,6 +317,8 @@ def components_verify(
                 checks.append("pdf")
             if item.citations_checked:
                 checks.append("cite")
+            if item.reference_circuits_checked:
+                checks.append("rc")
             if item.llm_checked:
                 checks.append("llm")
             checks_str = f" [{','.join(checks)}]" if checks else ""
@@ -425,4 +427,73 @@ def components_render_page(
         return
     dims = f" ({res.width_px}x{res.height_px}px)" if res.width_px and res.height_px else ""
     typer.echo(f"[rendered p.{res.page} @ {res.dpi} DPI{dims}] {res.image_path}")
+
+
+@components_app.command("review")
+def components_review(
+    target: Annotated[
+        str,
+        typer.Argument(help="Path to a component draft JSON file or exact MPN in the local DB."),
+    ],
+    pdf: Annotated[
+        Path | None,
+        typer.Option("--pdf", help="Optional local PDF datasheet path for side-by-side figure rendering."),
+    ] = None,
+    html_out: Annotated[
+        Path | None,
+        typer.Option("--html", help="Write a self-contained side-by-side HTML review page to this path."),
+    ] = None,
+    no_render: Annotated[
+        bool,
+        typer.Option("--no-render", help="Skip local PNG rendering of cited datasheet pages."),
+    ] = False,
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit the discrepancies-first review bundle as JSON."),
+    ] = False,
+) -> None:
+    """Generate a discrepancies-first human review (extracted pinout & reference_circuits vs datasheet figures)."""
+    from prompt2gerber.datasheet_review import build_component_review
+
+    target_path = Path(target)
+    if target_path.is_file():
+        comp = ComponentDefinition.model_validate(json.loads(target_path.read_text(encoding="utf-8")))
+    else:
+        catalog = load_component_db(workspace_dir=Path.cwd())
+        by_upper = {k.upper(): v for k, v in catalog.items()}
+        found = by_upper.get(target.strip().upper())
+        if found is None:
+            typer.echo(f"Error: '{target}' is neither an existing JSON file nor a known MPN.", err=True)
+            raise typer.Exit(code=1)
+        comp = found
+
+    bundle = build_component_review(
+        comp,
+        workspace_dir=Path.cwd(),
+        datasheet_path=pdf,
+        render_figures=not no_render,
+        write_html=html_out is not None,
+        html_out=html_out,
+    )
+    if json_output:
+        typer.echo(json.dumps(bundle.model_dump(mode="json"), indent=2))
+        return
+
+    typer.echo(f"Review: {bundle.mpn} [{bundle.status.upper()}] (reviewed={bundle.reviewed_by_human})")
+    if bundle.discrepancies:
+        typer.echo("Discrepancies (errors/warnings first):")
+        for f in bundle.discrepancies:
+            typer.echo(f"  - ({f.severity.upper()}/{f.check}) {f.message}")
+    else:
+        typer.echo("Discrepancies: none")
+    typer.echo(
+        f"Summary: {len(comp.pins)} pin(s), {len(comp.reference_circuits)} reference circuit(s), "
+        f"cited pages={bundle.cited_pages}"
+    )
+    for warn in bundle.render_warnings:
+        typer.echo(f"  [WARN] {warn}", err=True)
+    for fig in bundle.rendered_figures:
+        typer.echo(f"  [FIG p.{fig.page}] {fig.image_path}")
+    if bundle.html_path:
+        typer.echo(f"  [HTML] {bundle.html_path}")
 

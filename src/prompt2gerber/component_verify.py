@@ -116,6 +116,7 @@ class ComponentVerificationResult(BaseModel):
     symbol_checked: bool = False
     datasheet_checked: bool = False
     citations_checked: bool = False
+    reference_circuits_checked: bool = False
     llm_checked: bool = False
     llm_summary: str | None = None
     findings: list[VerificationFinding] = Field(default_factory=list)
@@ -312,6 +313,198 @@ def _check_citations(
                             ),
                         )
                     )
+
+    return True, findings
+
+
+_TWO_TERMINAL_KINDS = {
+    "capacitor",
+    "cap",
+    "resistor",
+    "res",
+    "inductor",
+    "diode",
+    "schottky",
+    "zener",
+    "tvs",
+    "led",
+    "ferrite",
+    "ferrite_bead",
+    "bead",
+    "fuse",
+}
+_SELF_REFS = {"U1", "IC1", "SELF"}
+
+
+def _check_reference_circuits(
+    comp: ComponentDefinition,
+    pdf_path: Path | None,
+) -> tuple[bool, list[VerificationFinding]]:
+    """Deterministically verify node, part, pin, and citation consistency for `reference_circuits`."""
+    if not comp.reference_circuits:
+        return False, []
+
+    findings: list[VerificationFinding] = []
+    pages_text: list[str] | None = (
+        _extract_pdf_pages_text(pdf_path)
+        if pdf_path is not None and pdf_path.is_file()
+        else None
+    )
+    valid_ic_pins: set[str] = set()
+    for p in comp.pins:
+        valid_ic_pins.add(str(p.number).strip().upper())
+        valid_ic_pins.add(p.name.strip().upper())
+
+    seen_rc_ids: set[str] = set()
+    for rc in comp.reference_circuits:
+        rc_id = rc.id.strip() or "<unnamed>"
+        if rc_id in seen_rc_ids:
+            findings.append(
+                VerificationFinding(
+                    severity="error",
+                    check="reference_circuit",
+                    message=f"Duplicate reference_circuit id '{rc_id}'.",
+                )
+            )
+        seen_rc_ids.add(rc_id)
+
+        if not (rc.source.figure or "").strip() and not (rc.source.quote or "").strip():
+            findings.append(
+                VerificationFinding(
+                    severity="warning",
+                    check="reference_circuit",
+                    message=f"Reference circuit '{rc_id}' (page {rc.source.page}) has neither `figure` nor `quote`.",
+                )
+            )
+        if pages_text is not None and rc.source.page > len(pages_text):
+            findings.append(
+                VerificationFinding(
+                    severity="error",
+                    check="reference_circuit",
+                    message=(
+                        f"Reference circuit '{rc_id}' references page {rc.source.page}, "
+                        f"but PDF only has {len(pages_text)} page(s)."
+                    ),
+                )
+            )
+
+        part_by_ref: dict[str, Any] = {}
+        for part in rc.parts:
+            pref = part.ref.strip()
+            if pref.upper() in _SELF_REFS:
+                findings.append(
+                    VerificationFinding(
+                        severity="error",
+                        check="reference_circuit",
+                        message=f"Reference circuit '{rc_id}' part ref '{pref}' collides with reserved IC designator.",
+                    )
+                )
+            elif pref in part_by_ref:
+                findings.append(
+                    VerificationFinding(
+                        severity="error",
+                        check="reference_circuit",
+                        message=f"Reference circuit '{rc_id}' defines duplicate part ref '{pref}'.",
+                    )
+                )
+            else:
+                part_by_ref[pref] = part
+
+        seen_nets: set[str] = set()
+        part_nets: dict[str, set[str]] = {pref: set() for pref in part_by_ref}
+        part_pin_endpoints: dict[str, list[tuple[str, str]]] = {pref: [] for pref in part_by_ref}
+
+        for net in rc.nets:
+            nname = net.name.strip()
+            if nname in seen_nets:
+                findings.append(
+                    VerificationFinding(
+                        severity="error",
+                        check="reference_circuit",
+                        message=f"Reference circuit '{rc_id}' defines duplicate net '{nname}'.",
+                    )
+                )
+            seen_nets.add(nname)
+
+            if len(net.connections) < 2:
+                findings.append(
+                    VerificationFinding(
+                        severity="warning",
+                        check="reference_circuit",
+                        message=f"Reference circuit '{rc_id}' net '{nname}' has fewer than 2 endpoints.",
+                    )
+                )
+
+            for ep in net.connections:
+                ep_s = ep.strip()
+                if "." not in ep_s:
+                    findings.append(
+                        VerificationFinding(
+                            severity="error",
+                            check="reference_circuit",
+                            message=f"Reference circuit '{rc_id}' net '{nname}' has invalid endpoint '{ep_s}' (expected '<ref>.<pin>').",
+                        )
+                    )
+                    continue
+                ref, pin = ep_s.split(".", 1)
+                ref = ref.strip()
+                pin = pin.strip()
+                if not ref or not pin:
+                    findings.append(
+                        VerificationFinding(
+                            severity="error",
+                            check="reference_circuit",
+                            message=f"Reference circuit '{rc_id}' net '{nname}' has empty ref or pin in '{ep_s}'.",
+                        )
+                    )
+                    continue
+
+                if ref.upper() in _SELF_REFS:
+                    if valid_ic_pins and pin.upper() not in valid_ic_pins:
+                        findings.append(
+                            VerificationFinding(
+                                severity="error",
+                                check="reference_circuit",
+                                message=(
+                                    f"Reference circuit '{rc_id}' net '{nname}' connects unknown IC pin '{ep_s}'."
+                                ),
+                            )
+                        )
+                elif ref not in part_by_ref:
+                    findings.append(
+                        VerificationFinding(
+                            severity="error",
+                            check="reference_circuit",
+                            message=(
+                                f"Reference circuit '{rc_id}' net '{nname}' references undeclared part '{ref}'."
+                            ),
+                        )
+                    )
+                else:
+                    part_nets[ref].add(nname)
+                    part_pin_endpoints[ref].append((nname, pin))
+
+        for pref, part in part_by_ref.items():
+            nets_connected = part_nets[pref]
+            if not nets_connected:
+                findings.append(
+                    VerificationFinding(
+                        severity="error",
+                        check="reference_circuit",
+                        message=f"Reference circuit '{rc_id}' part '{pref}' ({part.value}) is not connected to any net.",
+                    )
+                )
+            elif part.kind.strip().lower() in _TWO_TERMINAL_KINDS and len(nets_connected) < 2:
+                findings.append(
+                    VerificationFinding(
+                        severity="warning",
+                        check="reference_circuit",
+                        message=(
+                            f"Reference circuit '{rc_id}' 2-terminal part '{pref}' ({part.kind} {part.value}) "
+                            f"only touches {len(nets_connected)} net ({', '.join(sorted(nets_connected))})."
+                        ),
+                    )
+                )
 
     return True, findings
 
@@ -632,7 +825,11 @@ def verify_component(
     citations_checked, cite_findings = _check_citations(comp, resolved_pdf)
     findings.extend(cite_findings)
 
-    # 7. Human review status
+    # 7. Structured reference_circuits consistency check
+    reference_circuits_checked, rc_findings = _check_reference_circuits(comp, resolved_pdf)
+    findings.extend(rc_findings)
+
+    # 8. Human review status
     if not comp.reviewed_by_human:
         findings.append(
             VerificationFinding(
@@ -655,6 +852,7 @@ def verify_component(
         symbol_checked=symbol_checked,
         datasheet_checked=datasheet_checked,
         citations_checked=citations_checked,
+        reference_circuits_checked=reference_circuits_checked,
         findings=findings,
     )
 

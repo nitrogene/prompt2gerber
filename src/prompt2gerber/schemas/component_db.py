@@ -36,6 +36,35 @@ class ComponentPin(BaseModel):
     cite: DatasheetCitation | None = None
 
 
+class ReferenceCircuitPart(BaseModel):
+    """External component required by a datasheet typical application / reference circuit."""
+
+    ref: str
+    kind: str
+    value: str
+    required: bool = True
+    notes: str | None = None
+
+
+class ReferenceCircuitNet(BaseModel):
+    """Net connecting pins (`<ref>.<pin>`, with `U1.<pin>` for the IC itself) in a reference circuit."""
+
+    name: str
+    connections: list[str] = Field(default_factory=list)
+
+
+class ReferenceCircuit(BaseModel):
+    """Structured typical application / reference circuit extracted from a datasheet figure."""
+
+    id: str
+    title: str | None = None
+    source: DatasheetCitation
+    conditions: dict[str, Any] = Field(default_factory=dict)
+    parts: list[ReferenceCircuitPart] = Field(default_factory=list)
+    nets: list[ReferenceCircuitNet] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+
+
 class ComponentDefinition(BaseModel):
     """Complex component definition stored as JSON under `data/components/`."""
 
@@ -56,6 +85,7 @@ class ComponentDefinition(BaseModel):
     reviewed_by_human: bool = False
     ratings: dict[str, Any] = Field(default_factory=dict)
     pins: list[ComponentPin] = Field(default_factory=list)
+    reference_circuits: list[ReferenceCircuit] = Field(default_factory=list)
     schematic_guidelines: list[str] = Field(default_factory=list)
     pcb_guidelines: list[str] = Field(default_factory=list)
 

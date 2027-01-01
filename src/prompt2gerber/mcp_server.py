@@ -170,6 +170,40 @@ def _tool_datasheet_render_page(args: dict[str, Any]) -> dict[str, Any]:
     return res.model_dump(mode="json")
 
 
+def _tool_component_review(args: dict[str, Any]) -> dict[str, Any]:
+    from prompt2gerber.datasheet_review import build_component_review
+    from prompt2gerber.schemas import ComponentDefinition, load_component_db
+
+    workspace = _resolve_mcp_workspace(args["workspace"]) if args.get("workspace") else None
+    pdf_arg = _resolve_mcp_workspace(str(args["pdf_path"])) if args.get("pdf_path") else None
+    html_arg = _resolve_mcp_workspace(str(args["html_out"])) if args.get("html_out") else None
+
+    if args.get("file_path"):
+        draft_path = _resolve_mcp_workspace(str(args["file_path"]))
+        if not draft_path.is_file():
+            raise FileNotFoundError(f"Component JSON file not found: {draft_path}")
+        comp = ComponentDefinition.model_validate(json.loads(draft_path.read_text(encoding="utf-8")))
+    elif args.get("mpn"):
+        catalog = load_component_db(workspace_dir=workspace)
+        by_upper = {k.upper(): v for k, v in catalog.items()}
+        found = by_upper.get(str(args["mpn"]).strip().upper())
+        if found is None:
+            raise ValueError(f"Unknown component MPN: '{args['mpn']}'")
+        comp = found
+    else:
+        raise ValueError("Provide either `file_path` or `mpn` for component_review.")
+
+    bundle = build_component_review(
+        comp,
+        workspace_dir=workspace,
+        datasheet_path=pdf_arg,
+        render_figures=bool(args.get("render_figures", True)),
+        write_html=bool(args.get("write_html", False)) or html_arg is not None,
+        html_out=html_arg,
+    )
+    return bundle.model_dump(mode="json")
+
+
 def _tool_pins(args: dict[str, Any]) -> dict[str, Any]:
     symbol = str(args["symbol"])
     rebuild = bool(args.get("rebuild", False))
@@ -544,6 +578,25 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "component_review",
+        "description": (
+            "Generate a discrepancies-first human review bundle (and optional side-by-side HTML page) "
+            "comparing extracted pinout and `reference_circuits` against locally rendered datasheet figures."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "file_path": {"type": "string"},
+                "mpn": {"type": "string"},
+                "pdf_path": {"type": "string"},
+                "render_figures": {"type": "boolean"},
+                "write_html": {"type": "boolean"},
+                "html_out": {"type": "string"},
+                "workspace": {"type": "string"},
+            },
+        },
+    },
+    {
         "name": "pins",
         "description": "List exact pin numbers, names, and electrical types for a KiCad symbol.",
         "inputSchema": {
@@ -675,6 +728,7 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "component_verify": _tool_component_verify,
     "datasheet_extract": _tool_datasheet_extract,
     "datasheet_render_page": _tool_datasheet_render_page,
+    "component_review": _tool_component_review,
     "pins": _tool_pins,
     "sch_build": _tool_sch_build,
     "pcb_build": _tool_pcb_build,

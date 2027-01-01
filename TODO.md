@@ -19,7 +19,7 @@ See [README.md](README.md) for current capabilities and [CHANGELOG.md](CHANGELOG
   - Add optional `[extract]` dependency group (`pypdf` / `pdfplumber`, optional `pypdfium2` for local page-to-PNG rendering).
   - Implement deterministic page locator (pinout, package, abs-max/operating limits, typical application), table extraction without AI (`pdfplumber`), OCR warning on scanned PDFs, and local `datasheet_render_page(mpn, page)` PNG export so the calling multimodal agent inspects figures natively (zero external vision API, no copyrighted figure images committed to git).
   - Optional cross-check against external `easyeda2kicad` (AGPL-3.0, invoked externally as cross-check only, never as proof).
-- [ ] **Lot 3 — Structured `reference_circuits` & visual human review:**
+- [x] **Lot 3 — Structured `reference_circuits` & visual human review:**
   - Support structured `reference_circuits` (`source: {page, figure}`, `conditions`, `parts`, `nets`) in `ComponentDefinition` with deterministic node/pin consistency checks and side-by-side human review (extracted circuit vs rendered datasheet figure, discrepancies shown first).
 - [ ] **Lot 4 — `netlist.json` compliance against validated `reference_circuits` & evaluation benchmark:**
   - Verify in `group_rules.py` / `pcb check` that `netlist.json` satisfies the component's validated reference circuit (required passives/decoupling present, mandatory pins connected).
