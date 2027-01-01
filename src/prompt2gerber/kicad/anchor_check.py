@@ -819,6 +819,14 @@ def check_constraints_preflight(workspace: Path, netlist: Netlist) -> list[Group
                 )
             )
 
+    # Check #8: Validated component `reference_circuits` compliance (`rules-001` / `power-001`)
+    from prompt2gerber.engines.group_rules import check_reference_circuit_compliance
+    from prompt2gerber.schemas.component_db import load_component_db
+
+    issues.extend(
+        check_reference_circuit_compliance(netlist, component_db=load_component_db(workspace_dir=workspace))
+    )
+
     return issues
 
 

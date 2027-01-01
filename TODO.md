@@ -21,7 +21,7 @@ See [README.md](README.md) for current capabilities and [CHANGELOG.md](CHANGELOG
   - Optional cross-check against external `easyeda2kicad` (AGPL-3.0, invoked externally as cross-check only, never as proof).
 - [x] **Lot 3 — Structured `reference_circuits` & visual human review:**
   - Support structured `reference_circuits` (`source: {page, figure}`, `conditions`, `parts`, `nets`) in `ComponentDefinition` with deterministic node/pin consistency checks and side-by-side human review (extracted circuit vs rendered datasheet figure, discrepancies shown first).
-- [ ] **Lot 4 — `netlist.json` compliance against validated `reference_circuits` & evaluation benchmark:**
+- [x] **Lot 4 — `netlist.json` compliance against validated `reference_circuits` & evaluation benchmark:**
   - Verify in `group_rules.py` / `pcb check` that `netlist.json` satisfies the component's validated reference circuit (required passives/decoupling present, mandatory pins connected).
   - Build an evaluation set of 10–20 manually verified components (LDO, buck, MCU, transceiver, ESD, including >= 1 scanned PDF and >= 1 multi-package part) to measure pin, value, and connection accuracy across changes.
 
