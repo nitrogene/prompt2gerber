@@ -6,7 +6,7 @@
   "footprint": "Custom_MixedSignal:csfBGA285_10x10mm_P0.5mm",
   "symbol": "Custom_MixedSignal:LFE5U-12F-6MG285C",
   "datasheet_url": "https://www.latticesemi.com/view_document?literature_id=def014-05441584",
-  "reviewed_by_human": true,
+  "verification_tier": "human_verified",
   "ratings": {
     "vcc_core_v": 1.1,
     "vccaux_v": 2.5,

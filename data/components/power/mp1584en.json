@@ -7,7 +7,7 @@
   "footprint": "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm",
   "symbol": null,
   "datasheet_url": "https://www.monolithicpower.com/en/mp1584.html",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vin_min_v": 4.5,
     "vin_max_v": 28.0,

@@ -6,7 +6,7 @@
   "footprint": "RF_Module:HOPERF_RFM9XW_SMD",
   "symbol": "RF_Module:RFM95W-868S2",
   "datasheet_url": "https://www.hoperf.com/data/upload/portal/20190801/RFM95W-V2.0.pdf",
-  "reviewed_by_human": true,
+  "verification_tier": "human_verified",
   "ratings": {
     "vdd_min_v": 1.8,
     "vdd_typ_v": 3.3,

@@ -7,7 +7,6 @@
   "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
   "symbol": "Diode:1N4148",
   "datasheet_url": "https://www.vishay.com/docs/81857/1n4148.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vrrm_max_v": 100.0,
     "vr_max_v": 75.0,
@@ -40,5 +39,6 @@
     "Use 7.62mm (0.3 inch) lead pitch for standard horizontal DO-35 mounting.",
     "Mark cathode band orientation clearly on the silkscreen."
   ],
-  "datasheet_sha256": "aefe85400a427ed886a4e1c88205ceabb9f9b38044b29c6acee4bb00146a44b7"
+  "datasheet_sha256": "aefe85400a427ed886a4e1c88205ceabb9f9b38044b29c6acee4bb00146a44b7",
+  "verification_tier": "ai_extracted"
 }

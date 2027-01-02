@@ -7,7 +7,7 @@
   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
   "symbol": "Timer_RTC:PCF8563T",
   "datasheet_url": "https://www.nxp.com/products/interfaces/i2c-controllers-and-bridges/real-time-clocks/real-time-clocks-rtcs/real-time-clock-calendar:PCF8563",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vdd_min_v": 1.8,
     "vdd_max_v": 5.5,

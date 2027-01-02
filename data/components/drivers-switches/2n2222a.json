@@ -8,7 +8,7 @@
   "symbol": "Transistor_BJT:PN2222A",
   "datasheet_url": "https://www.onsemi.com/pub/Collateral/P2N2222A-D.PDF",
   "datasheet_sha256": "e67cb25a25529a21b464d2422c676b1c6194efd1069c8162425f4fdeda443618",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vceo_max_v": 40.0,
     "vcbo_max_v": 75.0,

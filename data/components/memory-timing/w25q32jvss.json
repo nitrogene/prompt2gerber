@@ -6,7 +6,6 @@
   "footprint": "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm",
   "symbol": "Memory_Flash:W25Q32JVSS",
   "datasheet_url": "https://www.winbond.com/resource-files/w25q32jv%20revg%2003272018%20plus.pdf",
-  "reviewed_by_human": true,
   "ratings": {
     "vcc_min_v": 2.7,
     "vcc_max_v": 3.6,
@@ -104,5 +103,6 @@
     "Provide a solid GND plane beneath the flash IC."
   ],
   "family": "memory-timing",
-  "datasheet_sha256": "b2585095ac503e7cee7916ab3f025a51699b49e2cad7f6782e92b828c1cc09d8"
+  "datasheet_sha256": "b2585095ac503e7cee7916ab3f025a51699b49e2cad7f6782e92b828c1cc09d8",
+  "verification_tier": "human_verified"
 }

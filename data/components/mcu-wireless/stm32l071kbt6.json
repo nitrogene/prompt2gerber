@@ -6,7 +6,6 @@
   "footprint": "Package_QFP:LQFP-32_7x7mm_P0.8mm",
   "symbol": "MCU_ST_STM32L0:STM32L071KBTx",
   "datasheet_url": "https://www.st.com/resource/en/datasheet/stm32l071kb.pdf",
-  "reviewed_by_human": true,
   "ratings": {
     "vdd_min_v": 1.65,
     "vdd_typ_v": 3.3,
@@ -311,5 +310,6 @@
     "Keep SWDIO/SWCLK traces short and away from the RF antenna feed."
   ],
   "family": "mcu-wireless",
-  "datasheet_sha256": "f413c7ce36b98e6c9b0a354c9bdd0912120017eda187756794874a41d01cce15"
+  "datasheet_sha256": "f413c7ce36b98e6c9b0a354c9bdd0912120017eda187756794874a41d01cce15",
+  "verification_tier": "human_verified"
 }

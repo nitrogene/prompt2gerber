@@ -7,8 +7,8 @@
   "footprint": "Package_LGA:Bosch_LGA-8_2x2.5mm_P0.65mm_ClockwisePinNumbering",
   "symbol": "Sensor_Pressure:BMP280",
   "datasheet_url": "https://ae-bst.resource.bosch.com/media/_tech/media/datasheets/BST-BMP280-DS001-19.pdf",
+  "verification_tier": "ai_extracted",
   "datasheet_revision": "BST-BMP280-DS001-19",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_min_v": 1.71,
     "vdd_max_v": 3.6,

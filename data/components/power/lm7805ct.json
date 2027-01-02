@@ -7,7 +7,6 @@
   "footprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
   "symbol": "Regulator_Linear:LM7805_TO220",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/lm340.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vin_min_v": 7.5,
     "vin_max_v": 35.0,
@@ -55,5 +54,6 @@
     "Provide adequate copper area or a heatsink attached to the TO-220 metal tab (connected to GND, pin 2) based on power dissipation P = (VIN - 5V) * IOUT.",
     "Keep input and output decoupling capacitors close to the TO-220 pins with short GND return paths."
   ],
-  "datasheet_sha256": "49391342cf3b05f89ae94607257ef03f678ae9f1a3bdd388252adb8b00da043d"
+  "datasheet_sha256": "49391342cf3b05f89ae94607257ef03f678ae9f1a3bdd388252adb8b00da043d",
+  "verification_tier": "ai_extracted"
 }

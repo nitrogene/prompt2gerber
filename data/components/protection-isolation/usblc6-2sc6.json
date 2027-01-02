@@ -6,7 +6,6 @@
   "footprint": "Package_TO_SOT_SMD:SOT-23-6",
   "symbol": "Power_Protection:USBLC6-2SC6",
   "datasheet_url": "https://www.st.com/resource/en/datasheet/usblc6-2.pdf",
-  "reviewed_by_human": true,
   "ratings": {
     "vrm_v": 5.25,
     "line_cap_pf": 3.0,
@@ -58,5 +57,6 @@
     "Place immediately adjacent to USB-C receptacle (KB: if-002) with minimal GND via inductance."
   ],
   "family": "protection-isolation",
-  "datasheet_sha256": "bc30154f310cd631043214ed52571daefe04270587ec55072d49a23bd18b9068"
+  "datasheet_sha256": "bc30154f310cd631043214ed52571daefe04270587ec55072d49a23bd18b9068",
+  "verification_tier": "human_verified"
 }

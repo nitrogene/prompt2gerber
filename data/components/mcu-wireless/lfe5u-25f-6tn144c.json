@@ -5,7 +5,6 @@
   "package": "TQFP-144",
   "footprint": "Package_QFP:TQFP-144_20x20mm_P0.5mm",
   "datasheet_url": "https://www.latticesemi.com/view_document?document_id=50463",
-  "reviewed_by_human": true,
   "ratings": {
     "vcc_core_v": 1.1,
     "vccaux_v": 2.5,
@@ -895,5 +894,6 @@
     "0.5mm TQFP-144 on 4+ layers (KB: stackup-001, rules-003); allow ['F.Cu','B.Cu'] on TMDS pairs (KB: if-004)."
   ],
   "family": "mcu-wireless",
-  "datasheet_sha256": "a56709eb645ce3b6f1b6cd82c868188b243e46fea47715b045cbc30f200a276d"
+  "datasheet_sha256": "a56709eb645ce3b6f1b6cd82c868188b243e46fea47715b045cbc30f200a276d",
+  "verification_tier": "human_verified"
 }

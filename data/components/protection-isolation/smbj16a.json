@@ -7,7 +7,6 @@
   "footprint": "Diode_SMD:D_SMB",
   "symbol": "Device:D_TVS",
   "datasheet_url": "https://www.vishay.com/docs/88392/smbj.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "v_rwm_v": 16.0,
     "v_br_min_v": 17.8,
@@ -39,5 +38,6 @@
     "Place the SMBJ16A directly at the power/connector entry point before downstream filtering and regulators.",
     "Use short, wide traces from the protected line to the TVS cathode and multiple vias from the anode pad directly to the GND plane."
   ],
-  "datasheet_sha256": "1b65b57a4311128068c1dec747bbb99f6846ae932d77fcfd39904cb2d7a5cd50"
+  "datasheet_sha256": "1b65b57a4311128068c1dec747bbb99f6846ae932d77fcfd39904cb2d7a5cd50",
+  "verification_tier": "ai_extracted"
 }

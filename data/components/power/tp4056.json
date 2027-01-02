@@ -7,7 +7,7 @@
   "footprint": "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm",
   "symbol": "Battery_Management:TP4056-42-ESOP8",
   "datasheet_url": "https://www.rlocman.ru/datasheet/img.php?di=169473",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vin_min_v": 4.0,
     "vin_max_v": 8.0,

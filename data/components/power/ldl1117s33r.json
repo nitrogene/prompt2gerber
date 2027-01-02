@@ -6,7 +6,6 @@
   "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
   "symbol": "Regulator_Linear:LDL1117S33R",
   "datasheet_url": "https://www.st.com/resource/en/datasheet/ldl1117.pdf",
-  "reviewed_by_human": true,
   "ratings": {
     "vout_nom_v": 3.3,
     "iout_max_a": 1.2
@@ -19,6 +18,7 @@
   ],
   "family": "power",
   "datasheet_sha256": "ffbb9e03f7f6d0c4e9d33df10fadef5204022bf6208d93f95e516e69badb62b1",
+  "verification_tier": "human_verified",
   "pins": [
     {
       "number": "1",

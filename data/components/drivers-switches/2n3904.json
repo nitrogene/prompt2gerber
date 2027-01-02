@@ -8,7 +8,7 @@
   "symbol": "Transistor_BJT:2N3904",
   "datasheet_url": "https://www.onsemi.com/pub/Collateral/2N3903-D.PDF",
   "datasheet_sha256": "ea75073db6c657b43b2888573414b94bd5b7a2cf6271ac62e7ce55123db4db5b",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vceo_max_v": 40.0,
     "vcbo_max_v": 60.0,

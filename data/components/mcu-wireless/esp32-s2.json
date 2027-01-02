@@ -8,7 +8,6 @@
   "symbol": "MCU_Espressif:ESP32-S2",
   "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-s2_datasheet_en.pdf",
   "datasheet_revision": "v1.9",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_range_v": "3.0 to 3.6",
     "cpu_freq_max_mhz": 240,
@@ -534,5 +533,6 @@
     "Keep the 40 MHz crystal and RF matching network (LNA_IN) compact, with a continuous ground reference plane underneath.",
     "Route USB D-/D+ (GPIO19/GPIO20) as a 90-ohm differential pair."
   ],
-  "datasheet_sha256": "7c0c54f11e79cc77b09ae070221f056e2c21a3746a8f3a23a0371c4efcf8e02d"
+  "datasheet_sha256": "7c0c54f11e79cc77b09ae070221f056e2c21a3746a8f3a23a0371c4efcf8e02d",
+  "verification_tier": "ai_extracted"
 }

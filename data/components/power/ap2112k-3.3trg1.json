@@ -6,7 +6,6 @@
   "footprint": "Package_TO_SOT_SMD:SOT-23-5",
   "symbol": "Regulator_Linear:AP2112K-3.3",
   "datasheet_url": "https://www.diodes.com/assets/Datasheets/AP2112.pdf",
-  "reviewed_by_human": true,
   "ratings": {
     "vin_min_v": 2.5,
     "vin_max_v": 6.0,
@@ -74,5 +73,6 @@
     "Keep the LDO away from the SHT40 humidity/temperature sensor to minimize thermal coupling."
   ],
   "family": "power",
-  "datasheet_sha256": "ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f"
+  "datasheet_sha256": "ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f",
+  "verification_tier": "human_verified"
 }

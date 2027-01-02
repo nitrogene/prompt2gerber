@@ -7,7 +7,6 @@
   "footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm",
   "symbol": "Amplifier_Operational:LM324",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/lm324.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vcc_single_min_v": 3.0,
     "vcc_single_max_v": 30.0,
@@ -169,5 +168,6 @@
     "Place the bypass capacitor directly across Pins 4 and 11 on the same layer to minimize loop area.",
     "Route sensitive analog feedback nodes compactly and guard high-impedance inputs from digital switching traces."
   ],
-  "datasheet_sha256": "8d05ec37b90899f16c1c21e92dfeac6302c9a0f24de09858303474a98baa8610"
+  "datasheet_sha256": "8d05ec37b90899f16c1c21e92dfeac6302c9a0f24de09858303474a98baa8610",
+  "verification_tier": "ai_extracted"
 }

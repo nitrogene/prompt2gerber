@@ -7,7 +7,6 @@
   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
   "symbol": "Memory_EEPROM:CAT24C256",
   "datasheet_url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/AT24C256C-I%C2%B2C-Compatible-%28Two-Wire%29-Serial-EEPROM-256-Kbit-%2832%2C768x8%29-Data-Sheet-DS20006042.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vcc_min_v": 1.7,
     "vcc_max_v": 5.5,
@@ -109,5 +108,6 @@
     "Place the 0.1 uF decoupling capacitor adjacent to VCC (pin 8) and GND (pin 4).",
     "Route SDA and SCL together with a solid ground reference plane underneath."
   ],
-  "datasheet_sha256": "f940d520212127dc568bdfce24afdb1154bfa12a17170354b32828f6c0f6faa1"
+  "datasheet_sha256": "f940d520212127dc568bdfce24afdb1154bfa12a17170354b32828f6c0f6faa1",
+  "verification_tier": "ai_extracted"
 }

@@ -8,7 +8,6 @@
   "symbol": "Sensor_Motion:MPU-6050",
   "datasheet_url": "https://cdn.sparkfun.com/datasheets/Sensors/Accelerometers/RM-MPU-6000A.pdf",
   "datasheet_revision": "PS-MPU-6000A-00",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_min_v": 2.375,
     "vdd_max_v": 3.46,
@@ -173,5 +172,6 @@
     "Place the CPOUT (2.2nF) and REGOUT (100nF) capacitors as close as possible to pins 20 and 10 with short ground returns.",
     "Avoid placing mechanical stress points, board edges, or flexing connectors near the MEMS QFN-24 package to prevent zero-rate offset shift."
   ],
-  "datasheet_sha256": "ccaa6312b9d86a9da79e26e511101e1150dc85a48255600010a854369cf7c05d"
+  "datasheet_sha256": "ccaa6312b9d86a9da79e26e511101e1150dc85a48255600010a854369cf7c05d",
+  "verification_tier": "ai_extracted"
 }

@@ -9,13 +9,28 @@ import urllib.request
 import warnings
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from platformdirs import user_cache_dir
 from pydantic import BaseModel, ConfigDict, Field
 
 DEFAULT_GITHUB_REPO = "nitrogene/prompt2gerber"
 DEFAULT_GITHUB_BRANCH = "master"
+
+VerificationTier = Literal[
+    "ai_extracted",
+    "cross_verified",
+    "human_verified",
+    "hardware_verified",
+]
+VERIFIED_TIERS: frozenset[str] = frozenset(
+    {"cross_verified", "human_verified", "hardware_verified"}
+)
+
+
+def is_verified_tier(tier: str | None) -> bool:
+    """Return True for `cross_verified`, `human_verified`, or `hardware_verified`."""
+    return tier in VERIFIED_TIERS
 
 
 class DatasheetCitation(BaseModel):
@@ -83,7 +98,7 @@ class ComponentDefinition(BaseModel):
     datasheet_url: str
     datasheet_revision: str | None = None
     datasheet_sha256: str | None = None
-    reviewed_by_human: bool = False
+    verification_tier: VerificationTier = "ai_extracted"
     ratings: dict[str, Any] = Field(default_factory=dict)
     pins: list[ComponentPin] = Field(default_factory=list)
     reference_circuits: list[ReferenceCircuit] = Field(default_factory=list)
@@ -178,9 +193,10 @@ def approve_component_file(
     draft_path: Path,
     dest_dir: Path | None = None,
 ) -> tuple[ComponentDefinition, Path]:
-    """Validate a human-reviewed draft, mark `reviewed_by_human=True`, and install it."""
-    raw = json.loads(draft_path.read_text(encoding="utf-8"))
-    raw["reviewed_by_human"] = True
+    """Validate a human-reviewed draft, mark `verification_tier='human_verified'`, and install it."""
+    raw = json.loads(draft_path.read_text(encoding="utf-8-sig"))
+    raw["verification_tier"] = "human_verified"
+    raw.pop("reviewed_by_human", None)
     comp = ComponentDefinition.model_validate(raw)
 
     target_dir = dest_dir or get_builtin_components_dir()
@@ -311,15 +327,15 @@ def load_component_db(
                 existing = catalog[comp.mpn]
                 stale_pins = len(comp.pins) < len(existing.pins)
                 stale_review = (
-                    existing.reviewed_by_human
-                    and not comp.reviewed_by_human
+                    is_verified_tier(existing.verification_tier)
+                    and not is_verified_tier(comp.verification_tier)
                     and len(comp.pins) <= len(existing.pins)
                 )
                 if stale_pins or stale_review:
                     warnings.warn(
                         f"Ignoring stale cached component '{json_file.name}' for {comp.mpn} "
-                        f"(cache: {len(comp.pins)} pins, reviewed={comp.reviewed_by_human}; "
-                        f"builtin: {len(existing.pins)} pins, reviewed={existing.reviewed_by_human}).",
+                        f"(cache: {len(comp.pins)} pins, tier={comp.verification_tier}; "
+                        f"builtin: {len(existing.pins)} pins, tier={existing.verification_tier}).",
                         UserWarning,
                         stacklevel=2,
                     )
@@ -359,7 +375,7 @@ def search_component_catalog(
                 "package": comp.package,
                 "footprint": comp.footprint,
                 "symbol": comp.symbol,
-                "status": "verified" if comp.reviewed_by_human else "ia_extracted",
+                "status": "verified" if is_verified_tier(comp.verification_tier) else "ia_extracted",
                 "source": source_tag,
             }
 

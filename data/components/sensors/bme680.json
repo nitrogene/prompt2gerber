@@ -8,7 +8,6 @@
   "symbol": "Sensor:BME680",
   "datasheet_url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme680-ds001.pdf",
   "datasheet_revision": "BST-BME680-DS001",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_min_v": 1.71,
     "vdd_max_v": 3.6,
@@ -111,5 +110,6 @@
     "Provide thermal isolation (e.g., PCB cutouts/slots) around the BME680 to prevent external heat from biasing temperature and humidity readings.",
     "Do not cover or apply conformal coating or solder paste over the metal lid vent hole."
   ],
-  "datasheet_sha256": "8e42b591a9cabd84ae3377f2ea11e794120e4140dc4f0e4f29a30be3d1f6c9f6"
+  "datasheet_sha256": "8e42b591a9cabd84ae3377f2ea11e794120e4140dc4f0e4f29a30be3d1f6c9f6",
+  "verification_tier": "ai_extracted"
 }

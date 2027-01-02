@@ -8,7 +8,6 @@
   "symbol": "Sensor_Energy:INA219AxDCN",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/ina219.pdf",
   "datasheet_revision": "SBOS448",
-  "reviewed_by_human": false,
   "ratings": {
     "vs_min_v": 3.0,
     "vs_max_v": 5.5,
@@ -104,5 +103,6 @@
     "Route IN+ (pin 1) and IN- (pin 2) as a symmetric Kelvin differential pair directly from the sense pads of the shunt resistor.",
     "Keep high-current load traces away from the Kelvin sense traces and the INA219 ground return."
   ],
-  "datasheet_sha256": "58004eda854d07478e6fc6f4398c114f60a3bcf18d4877471c7c1a306d1fa1cb"
+  "datasheet_sha256": "58004eda854d07478e6fc6f4398c114f60a3bcf18d4877471c7c1a306d1fa1cb",
+  "verification_tier": "ai_extracted"
 }

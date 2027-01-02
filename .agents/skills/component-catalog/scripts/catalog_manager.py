@@ -65,7 +65,13 @@ def _resolve_status(
     comp = db.get(mpn) or db_lower.get(low) or db_lower.get(MPN_ALIASES.get(low, ""))
     if comp is None:
         return "To Do", None
-    return ("Verified" if comp.reviewed_by_human else "IA Extracted"), comp
+    label_map = {
+        "hardware_verified": "Hardware Verified",
+        "human_verified": "Verified",
+        "cross_verified": "Cross-Verified",
+        "ai_extracted": "IA Extracted",
+    }
+    return label_map.get(comp.verification_tier, "IA Extracted"), comp
 
 
 def sync_readme() -> Path:
@@ -102,7 +108,7 @@ def sync_readme() -> Path:
         status, comp = _resolve_status(mpn, db, db_lower)
         counts[status] += 1
         if comp is not None:
-            entry["status"] = "verified" if comp.reviewed_by_human else "ia_extracted"
+            entry["status"] = "verified" if comp.verification_tier != "ai_extracted" else "ia_extracted"
             entry["role"] = comp.role
             entry["package"] = comp.package
             entry["footprint"] = comp.footprint

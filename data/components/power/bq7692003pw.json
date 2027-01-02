@@ -8,7 +8,6 @@
   "symbol": "Battery_Management:BQ76920PW",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/bq76920.pdf",
   "datasheet_revision": "SLUSBK2I",
-  "reviewed_by_human": false,
   "ratings": {
     "vbat_min_v": 6.0,
     "vbat_max_v": 25.0,
@@ -226,5 +225,6 @@
     "Connect a momentary push button (SW_BOOT) from 3V3 to TS1 (pin 6) to wake the device from SHIP mode.",
     "Note: OV/UV/OCD/SCD thresholds are programmed over I2C and then enforced in hardware by the AFE state machine."
   ],
-  "datasheet_sha256": "0bcf18b1f0baa6fd22e200365795006a28a656c29d37ca054cd8ef2f4586a12b"
+  "datasheet_sha256": "0bcf18b1f0baa6fd22e200365795006a28a656c29d37ca054cd8ef2f4586a12b",
+  "verification_tier": "ai_extracted"
 }

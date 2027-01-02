@@ -7,7 +7,7 @@
   "footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
   "symbol": "Interface_UART:MAX3232",
   "datasheet_url": "https://www.analog.com/en/products/max3232.html",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vcc_min_v": 3.0,
     "vcc_nom_v": 3.3,
@@ -19,22 +19,102 @@
     "temp_max_c": 85
   },
   "pins": [
-    {"number": "1", "name": "C1+", "type": "passive", "description": "Positive terminal of voltage-doubler charge-pump capacitor C1"},
-    {"number": "2", "name": "VS+", "type": "power_out", "description": "Positive charge-pump output (+5.5V), decouple to GND with 0.1 uF"},
-    {"number": "3", "name": "C1-", "type": "passive", "description": "Negative terminal of voltage-doubler charge-pump capacitor C1"},
-    {"number": "4", "name": "C2+", "type": "passive", "description": "Positive terminal of inverting charge-pump capacitor C2"},
-    {"number": "5", "name": "C2-", "type": "passive", "description": "Negative terminal of inverting charge-pump capacitor C2"},
-    {"number": "6", "name": "VS-", "type": "power_out", "description": "Negative charge-pump output (-5.5V), decouple to GND with 0.1 uF"},
-    {"number": "7", "name": "T2OUT", "type": "output", "description": "RS-232 driver 2 output"},
-    {"number": "8", "name": "R2IN", "type": "input", "description": "RS-232 receiver 2 input (+/-25V tolerant)"},
-    {"number": "9", "name": "R2OUT", "type": "output", "description": "TTL/CMOS receiver 2 output"},
-    {"number": "10", "name": "T2IN", "type": "input", "description": "TTL/CMOS driver 2 input"},
-    {"number": "11", "name": "T1IN", "type": "input", "description": "TTL/CMOS driver 1 input"},
-    {"number": "12", "name": "R1OUT", "type": "output", "description": "TTL/CMOS receiver 1 output"},
-    {"number": "13", "name": "R1IN", "type": "input", "description": "RS-232 receiver 1 input (+/-25V tolerant)"},
-    {"number": "14", "name": "T1OUT", "type": "output", "description": "RS-232 driver 1 output"},
-    {"number": "15", "name": "GND", "type": "power_in", "description": "Ground"},
-    {"number": "16", "name": "VCC", "type": "power_in", "description": "3.0V to 5.5V power supply input"}
+    {
+      "number": "1",
+      "name": "C1+",
+      "type": "passive",
+      "description": "Positive terminal of voltage-doubler charge-pump capacitor C1"
+    },
+    {
+      "number": "2",
+      "name": "VS+",
+      "type": "power_out",
+      "description": "Positive charge-pump output (+5.5V), decouple to GND with 0.1 uF"
+    },
+    {
+      "number": "3",
+      "name": "C1-",
+      "type": "passive",
+      "description": "Negative terminal of voltage-doubler charge-pump capacitor C1"
+    },
+    {
+      "number": "4",
+      "name": "C2+",
+      "type": "passive",
+      "description": "Positive terminal of inverting charge-pump capacitor C2"
+    },
+    {
+      "number": "5",
+      "name": "C2-",
+      "type": "passive",
+      "description": "Negative terminal of inverting charge-pump capacitor C2"
+    },
+    {
+      "number": "6",
+      "name": "VS-",
+      "type": "power_out",
+      "description": "Negative charge-pump output (-5.5V), decouple to GND with 0.1 uF"
+    },
+    {
+      "number": "7",
+      "name": "T2OUT",
+      "type": "output",
+      "description": "RS-232 driver 2 output"
+    },
+    {
+      "number": "8",
+      "name": "R2IN",
+      "type": "input",
+      "description": "RS-232 receiver 2 input (+/-25V tolerant)"
+    },
+    {
+      "number": "9",
+      "name": "R2OUT",
+      "type": "output",
+      "description": "TTL/CMOS receiver 2 output"
+    },
+    {
+      "number": "10",
+      "name": "T2IN",
+      "type": "input",
+      "description": "TTL/CMOS driver 2 input"
+    },
+    {
+      "number": "11",
+      "name": "T1IN",
+      "type": "input",
+      "description": "TTL/CMOS driver 1 input"
+    },
+    {
+      "number": "12",
+      "name": "R1OUT",
+      "type": "output",
+      "description": "TTL/CMOS receiver 1 output"
+    },
+    {
+      "number": "13",
+      "name": "R1IN",
+      "type": "input",
+      "description": "RS-232 receiver 1 input (+/-25V tolerant)"
+    },
+    {
+      "number": "14",
+      "name": "T1OUT",
+      "type": "output",
+      "description": "RS-232 driver 1 output"
+    },
+    {
+      "number": "15",
+      "name": "GND",
+      "type": "power_in",
+      "description": "Ground"
+    },
+    {
+      "number": "16",
+      "name": "VCC",
+      "type": "power_in",
+      "description": "3.0V to 5.5V power supply input"
+    }
   ],
   "schematic_guidelines": [
     "Connect four 0.1 uF (>=16V) ceramic charge-pump capacitors: C1 across C1+/C1- (pins 1, 3), C2 across C2+/C2- (pins 4, 5), C3 from VS+ (pin 2) to GND, and C4 from VS- (pin 6) to GND.",

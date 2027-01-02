@@ -35,7 +35,7 @@ def _ldo_db_def(*, reviewed: bool = True) -> ComponentDefinition:
         package="SOT-223-3",
         footprint="Package_TO_SOT_SMD:SOT-223-3_TabPin2",
         datasheet_url="https://example.com/test-ldo.pdf",
-        reviewed_by_human=reviewed,
+        verification_tier="human_verified" if reviewed else "ai_extracted",
         pins=[
             ComponentPin(number="1", name="GND", type="power_in"),
             ComponentPin(number="2", name="VOUT", type="power_out"),
@@ -105,7 +105,7 @@ def test_netlist_compliance_against_validated_reference_circuits() -> None:
     assert "reference_circuit_missing_part" in rules
     assert "reference_circuit_unconnected_pin" in rules
 
-    # 3. Unreviewed DB component (`reviewed_by_human=False`) is NOT enforced
+    # 3. Unreviewed DB component (`verification_tier='ai_extracted'`) is NOT enforced
     unrev_db = {"TEST-LDO-3V3": _ldo_db_def(reviewed=False)}
     assert check_reference_circuit_compliance(non_compliant, unrev_db) == []
 

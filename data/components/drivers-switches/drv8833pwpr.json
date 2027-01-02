@@ -8,7 +8,7 @@
   "symbol": "Driver_Motor:DRV8833PWP",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
   "datasheet_sha256": "3e400e333f08f1b93ec99a2d52a6af2a864e88462cc892282208548d9e9f0de4",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vm_min_v": 2.7,
     "vm_max_v": 10.8,

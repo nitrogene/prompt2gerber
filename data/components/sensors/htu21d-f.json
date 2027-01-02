@@ -7,8 +7,8 @@
   "footprint": "Package_DFN_QFN:DFN-6-1EP_3x3mm_P1mm_EP1.5x2.4mm",
   "symbol": null,
   "datasheet_url": "https://www.te.com/en/product-HPP845E131R4.html",
+  "verification_tier": "ai_extracted",
   "datasheet_revision": "ENG_DS_HPC199_6_A6",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_min_v": 1.5,
     "vdd_max_v": 3.6,

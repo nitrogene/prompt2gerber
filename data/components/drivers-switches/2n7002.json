@@ -7,7 +7,7 @@
   "footprint": "Package_TO_SOT_SMD:SOT-23",
   "symbol": "Transistor_FET:2N7002",
   "datasheet_url": "https://assets.nexperia.com/documents/data-sheet/2N7002.pdf",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vds_max_v": 60.0,
     "vgs_max_v": 30.0,

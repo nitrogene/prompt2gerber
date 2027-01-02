@@ -8,7 +8,6 @@
   "symbol": "MCU_Microchip_ATtiny:ATtiny85-20P",
   "datasheet_url": "https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/DataSheets/Atmel-2586-AVR-8-bit-Microcontroller-ATtiny25-ATtiny45-ATtiny85_Datasheet.pdf",
   "datasheet_revision": "2586Q",
-  "reviewed_by_human": false,
   "ratings": {
     "vcc_range_v": "2.7 to 5.5",
     "cpu_freq_max_mhz": 20,
@@ -84,5 +83,6 @@
     "Keep the 100 nF bypass capacitor trace as short as possible between pins 8 and 4.",
     "Provide standard 2.54 mm hole clearance and silkscreen pin-1/notch orientation for the PDIP-8 package."
   ],
-  "datasheet_sha256": "0e3fa6a7d608de9b4403cf9fc12867a529cc891ab6a83f9be9ed0db595480837"
+  "datasheet_sha256": "0e3fa6a7d608de9b4403cf9fc12867a529cc891ab6a83f9be9ed0db595480837",
+  "verification_tier": "ai_extracted"
 }

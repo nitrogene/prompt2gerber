@@ -42,7 +42,7 @@ class ComponentReviewBundle(BaseModel):
 
     mpn: str
     status: Literal["green", "amber", "red"]
-    reviewed_by_human: bool
+    verification_tier: str
     discrepancies: list[VerificationFinding] = Field(default_factory=list)
     cited_pages: list[int] = Field(default_factory=list)
     rendered_figures: list[RenderedPageResult] = Field(default_factory=list)
@@ -302,7 +302,7 @@ def build_component_review(
     return ComponentReviewBundle(
         mpn=comp.mpn,
         status=verify_res.status,
-        reviewed_by_human=comp.reviewed_by_human,
+        verification_tier=verify_res.verification_tier,
         discrepancies=discrepancies,
         cited_pages=cited_pages,
         rendered_figures=rendered_figures,

@@ -1,12 +1,12 @@
 {
   "mpn": "SHT40-AD1B-R2",
   "manufacturer": "Sensirion",
-  "role": "Digital I2C Temperature and Humidity Sensor (\u00b11.8% RH, \u00b10.2 \u00b0C, addr 0x44)",
+  "role": "Digital I2C Temperature and Humidity Sensor (±1.8% RH, ±0.2 °C, addr 0x44)",
   "package": "DFN-4",
   "footprint": "Sensor_Humidity:Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad",
   "symbol": "Sensor_Humidity:SHT4x",
   "datasheet_url": "https://sensirion.com/media/documents/33FD6951/662A593A/HT_DS_Datasheet_SHT4x.pdf",
-  "reviewed_by_human": true,
+  "verification_tier": "human_verified",
   "ratings": {
     "vdd_min_v": 1.08,
     "vdd_max_v": 3.6,

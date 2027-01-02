@@ -29,7 +29,7 @@ def collect_unreviewed_items(
     netlist: Netlist,
     workspace_dir: Path | None = None,
 ) -> tuple[list[str], list[str]]:
-    """Return `(unreviewed_components, unreviewed_blocks)` for `reviewed_by_human=False` assets."""
+    """Return `(unreviewed_components, unreviewed_blocks)` for `ai_extracted` components and unreviewed blocks."""
     comp_db = load_component_db(workspace_dir=workspace_dir)
     by_mpn_up = {c.mpn.upper(): c for c in comp_db.values()}
     by_sym: dict[str, list[ComponentDefinition]] = {}
@@ -46,7 +46,7 @@ def collect_unreviewed_items(
             cdef = by_mpn_up[comp.value.strip().upper()]
         elif comp.symbol and comp.symbol in by_sym and len(by_sym[comp.symbol]) == 1:
             cdef = by_sym[comp.symbol][0]
-        if cdef is not None and not cdef.reviewed_by_human:
+        if cdef is not None and cdef.verification_tier == "ai_extracted":
             unreviewed_components.append(f"{ref} ({cdef.mpn})")
 
     unreviewed_blocks: list[str] = []

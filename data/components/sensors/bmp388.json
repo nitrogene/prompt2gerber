@@ -8,7 +8,6 @@
   "symbol": null,
   "datasheet_url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp388-ds001.pdf",
   "datasheet_revision": "BST-BMP388-DS001",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_min_v": 1.65,
     "vdd_max_v": 3.6,
@@ -131,5 +130,6 @@
     "Keep the sensor thermally isolated from heat-generating regulators and power inductors to minimize pressure drift.",
     "Do not cover or apply conformal coating or solder paste over the metal lid vent hole."
   ],
-  "datasheet_sha256": "1ab21c90aaf15542751be6b970d53dc57893a4ea948f45f9fe96e844789fdec2"
+  "datasheet_sha256": "1ab21c90aaf15542751be6b970d53dc57893a4ea948f45f9fe96e844789fdec2",
+  "verification_tier": "ai_extracted"
 }

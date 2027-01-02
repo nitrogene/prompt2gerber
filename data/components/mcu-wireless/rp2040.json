@@ -6,7 +6,6 @@
   "footprint": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm",
   "symbol": "MCU_RaspberryPi:RP2040",
   "datasheet_url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
-  "reviewed_by_human": true,
   "ratings": {
     "vdd_min_v": 1.8,
     "vdd_max_v": 3.63,
@@ -387,5 +386,6 @@
     "Fine-pitch 0.4mm QFN-56: keep default <= 0.15mm and POWER <= 0.25mm (KB: rules-003); stitch EPAD GND vias (KB: power-005)."
   ],
   "family": "mcu-wireless",
-  "datasheet_sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0"
+  "datasheet_sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+  "verification_tier": "human_verified"
 }

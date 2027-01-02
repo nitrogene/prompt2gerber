@@ -7,7 +7,6 @@
   "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
   "symbol": "Regulator_Linear:LD1117S33TR_SOT223",
   "datasheet_url": "https://www.st.com/resource/en/datasheet/ld1117.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vin_max_v": 15.0,
     "vout_nom_v": 3.3,
@@ -50,5 +49,6 @@
     "Use a copper pour connected to the SOT-223 tab (pin 2, VO) for thermal dissipation.",
     "Place input and output decoupling capacitors directly adjacent to VI, VO, and GND pins."
   ],
-  "datasheet_sha256": "4fd8415a20d932fdc1de5be99e1aa5d2af1546f05c0a785a047ff93420364348"
+  "datasheet_sha256": "4fd8415a20d932fdc1de5be99e1aa5d2af1546f05c0a785a047ff93420364348",
+  "verification_tier": "ai_extracted"
 }

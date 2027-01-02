@@ -28,7 +28,7 @@ def sch_build(
         bool,
         typer.Option(
             "--strict-reviewed",
-            help="Fail if any component or reference block in netlist.json has reviewed_by_human=false.",
+            help="Fail if any component (`verification_tier=ai_extracted`) or unreviewed reference block is in netlist.json.",
         ),
     ] = False,
 ) -> None:

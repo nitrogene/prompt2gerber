@@ -141,7 +141,7 @@ def write_build_reports(
         unrev_lines = ["\n## Verification Status (Unreviewed Assets)\n"]
         if unreviewed_components:
             unrev_lines.append(
-                "- **Unreviewed Components (`reviewed_by_human=false`):** "
+                "- **Unreviewed Components (`verification_tier=ai_extracted`):** "
                 + ", ".join(f"`{c}`" for c in unreviewed_components)
             )
         if unreviewed_blocks:

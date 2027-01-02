@@ -7,7 +7,7 @@
   "footprint": "Package_TO_SOT_THT:TO-92_Inline",
   "symbol": null,
   "datasheet_url": "https://www.microchip.com/en-us/product/MCP1702",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vin_min_v": 2.7,
     "vin_max_v": 13.2,

@@ -8,8 +8,8 @@ Cross-checks `data/components/**/*.json` and workspace `libs/components/*.json` 
 5. Datasheet URL hygiene and optional SSRF-safe live PDF verification (`--check-urls`).
 
 Classifies each component as:
-- `green`: all deterministic checks passed and `reviewed_by_human=true`.
-- `amber`: no blocking errors, but warnings or `reviewed_by_human=false` require quick human sign-off.
+- `green`: all deterministic checks passed and `verification_tier` is `cross_verified`, `human_verified`, or `hardware_verified`.
+- `amber`: no blocking errors, but warnings or `verification_tier=ai_extracted` require cross-verification or human sign-off.
 - `red`: blocking schema, pinout, footprint, rating, or datasheet error.
 """
 
@@ -35,7 +35,11 @@ from prompt2gerber.kicad.discovery import find_kicad_cli, find_kicad_libraries
 from prompt2gerber.kicad.indexer import get_symbol_pins
 from prompt2gerber.llm.client import LLMCallable, OpenAICompatibleClient
 from prompt2gerber.schemas import ComponentDefinition, load_component_db
-from prompt2gerber.schemas.component_db import _safe_filename, get_cached_datasheets_dir
+from prompt2gerber.schemas.component_db import (
+    VerificationTier,
+    _safe_filename,
+    get_cached_datasheets_dir,
+)
 
 _MECHANICAL_PAD_NAMES = {"MP", "MH", "SH", "SHIELD", ""}
 _THERMAL_PAD_LABELS = {"EP", "EPAD", "PAD", "TAB", "THERMAL", "EXP", "DAP", "GND_EP", "0"}
@@ -111,7 +115,7 @@ class ComponentVerificationResult(BaseModel):
 
     mpn: str
     status: Literal["green", "amber", "red"]
-    reviewed_by_human: bool
+    verification_tier: VerificationTier = "ai_extracted"
     footprint_checked: bool = False
     symbol_checked: bool = False
     datasheet_checked: bool = False
@@ -852,17 +856,38 @@ def verify_component(
     reference_circuits_checked, rc_findings = _check_reference_circuits(comp, resolved_pdf)
     findings.extend(rc_findings)
 
-    # 8. Human review status
-    if not comp.reviewed_by_human:
+    # 8. Tiered verification status (`ai_extracted` / `cross_verified` / `human_verified` / `hardware_verified`)
+    technical_checks = {"pins", "symbol", "footprint", "datasheet", "citation", "reference_circuit"}
+    has_error = any(f.severity == "error" for f in findings)
+    has_tech_warning = any(f.severity == "warning" and f.check in technical_checks for f in findings)
+    has_datasheet_evidence = datasheet_checked or bool(comp.datasheet_sha256)
+    effective_tier: VerificationTier = comp.verification_tier
+    if effective_tier in ("ai_extracted", "cross_verified"):
+        if (
+            not has_error
+            and not has_tech_warning
+            and footprint_checked
+            and symbol_checked
+            and bool(comp.pins)
+            and has_datasheet_evidence
+            and citations_checked
+        ):
+            effective_tier = "cross_verified"
+        else:
+            effective_tier = "ai_extracted"
+
+    if effective_tier == "ai_extracted":
         findings.append(
             VerificationFinding(
                 severity="warning",
                 check="review_status",
-                message="reviewed_by_human=false; pending human datasheet sign-off.",
+                message=(
+                    "verification_tier=ai_extracted; pending cross-verification "
+                    "(KiCad symbol/footprint + datasheet SHA-256 + citations) or human review."
+                ),
             )
         )
 
-    has_error = any(f.severity == "error" for f in findings)
     has_warning = any(f.severity == "warning" for f in findings)
     status: Literal["green", "amber", "red"] = (
         "red" if has_error else ("amber" if has_warning else "green")
@@ -870,7 +895,7 @@ def verify_component(
     return ComponentVerificationResult(
         mpn=comp.mpn,
         status=status,
-        reviewed_by_human=comp.reviewed_by_human,
+        verification_tier=effective_tier,
         footprint_checked=footprint_checked,
         symbol_checked=symbol_checked,
         datasheet_checked=datasheet_checked,

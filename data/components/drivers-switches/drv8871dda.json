@@ -7,7 +7,7 @@
   "symbol": "Driver_Motor:DRV8871DDA",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/drv8871.pdf",
   "datasheet_sha256": "09de551aa0c6d090fd14b000634cfd894d782a050eed13110fe2eb10f1b548bf",
-  "reviewed_by_human": true,
+  "verification_tier": "human_verified",
   "ratings": {
     "vm_min_v": 6.5,
     "vm_max_v": 45.0,

@@ -8,7 +8,6 @@
   "symbol": "RF_Module:ESP32-WROOM-32E",
   "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-wroom-32e_esp32-wroom-32ue_datasheet_en.pdf",
   "datasheet_revision": "v2.1",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_range_v": "3.0 to 3.6",
     "peak_tx_current_ma": 500,
@@ -378,5 +377,6 @@
     "Extend the PCB antenna overhang past the carrier board edge or keep a complete copper/plane keepout under the antenna zone.",
     "Connect the center thermal pad (pin 39) and all GND pins (1, 15, 38) to the main ground plane with thermal vias."
   ],
-  "datasheet_sha256": "4c7a345d1c1bfec34c38665639e39a7f43b79a35a12f6adcc2c7c0f83850f8b8"
+  "datasheet_sha256": "4c7a345d1c1bfec34c38665639e39a7f43b79a35a12f6adcc2c7c0f83850f8b8",
+  "verification_tier": "ai_extracted"
 }

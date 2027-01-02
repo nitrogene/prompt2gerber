@@ -197,7 +197,7 @@ def components_approve(
         typer.Option("--yes", "-y", help="Skip interactive confirmation prompt (still blocked on Red verification errors)."),
     ] = False,
 ) -> None:
-    """Deterministically verify, mark `reviewed_by_human=true`, and install a component into the DB."""
+    """Deterministically verify, mark `verification_tier=human_verified`, and install a component into the DB."""
     if not draft_path.is_file():
         typer.echo(f"Error: draft file not found: {draft_path}", err=True)
         raise typer.Exit(code=1)
@@ -237,8 +237,8 @@ def components_list() -> None:
     catalog = load_component_db()
     typer.echo(f"Loaded {len(catalog)} complex components:")
     for comp in sorted(catalog.values(), key=lambda c: c.mpn):
-        reviewed = "reviewed" if comp.reviewed_by_human else "unreviewed"
-        typer.echo(f"  - {comp.mpn} [{comp.manufacturer}] ({reviewed}) -> {comp.footprint}")
+        tier = comp.verification_tier
+        typer.echo(f"  - {comp.mpn} [{comp.manufacturer}] ({tier}) -> {comp.footprint}")
 
 
 @components_app.command("validate")
@@ -479,7 +479,7 @@ def components_review(
         typer.echo(json.dumps(bundle.model_dump(mode="json"), indent=2))
         return
 
-    typer.echo(f"Review: {bundle.mpn} [{bundle.status.upper()}] (reviewed={bundle.reviewed_by_human})")
+    typer.echo(f"Review: {bundle.mpn} [{bundle.status.upper()}] (tier={bundle.verification_tier})")
     if bundle.discrepancies:
         typer.echo("Discrepancies (errors/warnings first):")
         for f in bundle.discrepancies:

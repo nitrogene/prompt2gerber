@@ -7,7 +7,6 @@
   "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
   "symbol": "Regulator_Linear:LM1117MP-3.3",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/lm1117.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vin_max_v": 15.0,
     "vout_nom_v": 3.3,
@@ -54,5 +53,6 @@
     "Connect the SOT-223 tab (pin 2, VO) to a generous copper pour on the top layer (noting the tab is at VOUT, not GND) to dissipate heat.",
     "Keep the output capacitor close to VO and GND to minimize trace inductance and ESR variation."
   ],
-  "datasheet_sha256": "c117f5dd97fd15e62c0dee3adbf1af60480a128a10a0f9a9c28aafb8220ec3aa"
+  "datasheet_sha256": "c117f5dd97fd15e62c0dee3adbf1af60480a128a10a0f9a9c28aafb8220ec3aa",
+  "verification_tier": "ai_extracted"
 }

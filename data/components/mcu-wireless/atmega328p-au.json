@@ -8,7 +8,6 @@
   "symbol": "MCU_Microchip_ATmega:ATmega328P-A",
   "datasheet_url": "https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061A.pdf",
   "datasheet_revision": "DS40002061A",
-  "reviewed_by_human": false,
   "ratings": {
     "vcc_range_v": "1.8 to 5.5",
     "cpu_freq_max_mhz": 20,
@@ -212,5 +211,6 @@
     "Keep crystal and load capacitor traces short and away from high-speed digital lines.",
     "Connect all GND pins (3, 5, 21) to a continuous ground plane."
   ],
-  "datasheet_sha256": "bf1c2e470f8ec7d4db340984f57556342557fed3eb9c457dd174b08db5993af6"
+  "datasheet_sha256": "bf1c2e470f8ec7d4db340984f57556342557fed3eb9c457dd174b08db5993af6",
+  "verification_tier": "ai_extracted"
 }

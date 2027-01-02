@@ -53,7 +53,7 @@ def test_workspace_libs_components_override(tmp_path: Path) -> None:
                 "footprint": "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm",
                 "symbol": "Custom:ACME9000",
                 "datasheet_url": "https://example.com/acme9000.pdf",
-                "reviewed_by_human": True,
+                "verification_tier": "human_verified",
             }
         ),
         encoding="utf-8",
@@ -61,7 +61,7 @@ def test_workspace_libs_components_override(tmp_path: Path) -> None:
 
     db = load_component_db(workspace_dir=tmp_path)
     assert "ACME-9000QFN" in db
-    assert db["ACME-9000QFN"].reviewed_by_human is True
+    assert db["ACME-9000QFN"].verification_tier == "human_verified"
 
     matches = search_component_catalog("ACME-9000", workspace_dir=tmp_path)
     assert len(matches) == 1
@@ -83,7 +83,7 @@ def test_load_component_db_ignores_stale_user_cache(tmp_path: Path) -> None:
                 "package": "SOIC-8",
                 "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
                 "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps54331.pdf",
-                "reviewed_by_human": False,
+                "verification_tier": "ai_extracted",
                 "pins": [],
             }
         ),
@@ -97,7 +97,7 @@ def test_load_component_db_ignores_stale_user_cache(tmp_path: Path) -> None:
         db = load_component_db(workspace_dir=tmp_path)
 
     assert len(db["TPS54331DR"].pins) == 8
-    assert db["TPS54331DR"].reviewed_by_human is True
+    assert db["TPS54331DR"].verification_tier == "human_verified"
 
 
 def test_normalize_package_and_footprint_resolution() -> None:

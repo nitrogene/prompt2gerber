@@ -224,7 +224,7 @@ def check_reference_circuit_compliance(
     netlist: Netlist,
     component_db: dict[str, ComponentDefinition] | None = None,
 ) -> list[GroupIssue]:
-    """Verify `netlist.json` satisfies validated (`reviewed_by_human=True`) `reference_circuits`."""
+    """Verify `netlist.json` satisfies validated (`cross_verified` / `human_verified` / `hardware_verified`) `reference_circuits`."""
     db = component_db if component_db is not None else load_component_db()
     if not db:
         return []
@@ -244,7 +244,7 @@ def check_reference_circuit_compliance(
         if not comp.mpn:
             continue
         db_comp = db_by_upper.get(comp.mpn.strip().upper())
-        if db_comp is None or not db_comp.reviewed_by_human or not db_comp.reference_circuits:
+        if db_comp is None or db_comp.verification_tier == "ai_extracted" or not db_comp.reference_circuits:
             continue
 
         # Build pin-number <-> pin-name alias map for this IC

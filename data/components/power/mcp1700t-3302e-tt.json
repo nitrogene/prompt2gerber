@@ -6,7 +6,6 @@
   "footprint": "Package_TO_SOT_SMD:SOT-23",
   "symbol": "Regulator_Linear:MCP1700x-330xxTT",
   "datasheet_url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
-  "reviewed_by_human": true,
   "ratings": {
     "vout_v": 3.3,
     "vin_min_v": 2.3,
@@ -52,5 +51,6 @@
     "Keep input and output 1 uF ceramic capacitors directly adjacent to the SOT-23 pads with short return paths to GND."
   ],
   "family": "power",
-  "datasheet_sha256": "44919ee695b5d6ef69aeb81f6b1b50a2d3d7197accd5db08a8a0d83f15d10918"
+  "datasheet_sha256": "44919ee695b5d6ef69aeb81f6b1b50a2d3d7197accd5db08a8a0d83f15d10918",
+  "verification_tier": "human_verified"
 }

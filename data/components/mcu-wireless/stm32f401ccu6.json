@@ -8,7 +8,6 @@
   "symbol": "MCU_ST_STM32F4:STM32F401CCUx",
   "datasheet_url": "https://www.st.com/resource/en/datasheet/stm32f401cc.pdf",
   "datasheet_revision": "DS9716 Rev 11",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_range_v": "1.7 to 3.6",
     "cpu_freq_max_mhz": 84,
@@ -460,5 +459,6 @@
     "Solder the 5.6x5.6 mm exposed thermal pad (pin 49) to GND with thermal vias; ensure no exposed signal vias sit underneath.",
     "Route USB_OTG_FS PA11/PA12 (pins 32/33) as a 90-ohm differential pair and keep the HSE crystal traces short."
   ],
-  "datasheet_sha256": "c38f92aa9d66e8cb670669a61424b4c07c1779978662e2578590ab86c9fc8022"
+  "datasheet_sha256": "c38f92aa9d66e8cb670669a61424b4c07c1779978662e2578590ab86c9fc8022",
+  "verification_tier": "ai_extracted"
 }

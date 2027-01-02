@@ -8,7 +8,7 @@
   "symbol": "Transistor_FET:AO3401A",
   "datasheet_url": "https://www.aosmd.com/res/datasheets/AO3401A.pdf",
   "datasheet_sha256": "0d8e3261ae280e007b5837fff60c55142f2d92af71edc4d02aee6f7a760a785c",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vds_max_v": -30.0,
     "vgs_max_v": 12.0,

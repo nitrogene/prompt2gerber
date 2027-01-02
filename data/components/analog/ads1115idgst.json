@@ -7,7 +7,6 @@
   "footprint": "Package_SO:MSOP-10_3x3mm_P0.5mm",
   "symbol": "Analog_ADC:ADS1115IDGS",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/ads1115.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_min_v": 2.0,
     "vdd_max_v": 5.5,
@@ -130,5 +129,6 @@
     "Route analog input traces (AIN0-AIN3) away from high-speed digital lines (SCL/SDA) and over a clean ground plane.",
     "If using differential inputs, route the differential pair (e.g., AIN0/AIN1) symmetrically and tightly coupled."
   ],
-  "datasheet_sha256": "733a32a2833bc8336a917a86a7e839a7ce3f50477f098425fd5fc2f5e24be22e"
+  "datasheet_sha256": "733a32a2833bc8336a917a86a7e839a7ce3f50477f098425fd5fc2f5e24be22e",
+  "verification_tier": "ai_extracted"
 }

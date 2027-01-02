@@ -8,7 +8,6 @@
   "symbol": "MCU_Espressif:ESP32-S3",
   "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
   "datasheet_revision": "v2.2",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_range_v": "3.0 to 3.6",
     "cpu_freq_max_mhz": 240,
@@ -542,5 +541,6 @@
     "Match RF trace from LNA_IN (pin 1) to 50 ohm with a pi-matching network and continuous GND plane.",
     "Route USB D-/D+ (GPIO19/GPIO20) as a 90-ohm differential pair."
   ],
-  "datasheet_sha256": "2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f"
+  "datasheet_sha256": "2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f",
+  "verification_tier": "ai_extracted"
 }

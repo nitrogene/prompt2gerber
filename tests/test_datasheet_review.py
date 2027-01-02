@@ -45,7 +45,7 @@ def _make_ldo_with_reference_circuit() -> ComponentDefinition:
         package="SOT-223-3",
         footprint="Local:SOT-223-3",
         datasheet_url="https://example.com/demo-ldo.pdf",
-        reviewed_by_human=True,
+        verification_tier="human_verified",
         pins=[
             ComponentPin(number="1", name="GND", type="power_in", cite=DatasheetCitation(page=3, quote="1 GND Ground")),
             ComponentPin(number="2", name="VOUT", type="power_out", cite=DatasheetCitation(page=3, quote="2 VOUT Output")),
@@ -111,7 +111,7 @@ def test_verify_reference_circuits_valid_and_inconsistent(tmp_path: Path) -> Non
 def test_build_component_review_html_discrepancies_first_cli_and_mcp(tmp_path: Path) -> None:
     """Side-by-side HTML review shows discrepancies first, embeds rendered PNGs, and works via CLI & MCP."""
     _write_mod(tmp_path, "Local", "SOT-223-3", ["1", "2", "3"])
-    comp = _make_ldo_with_reference_circuit().model_copy(update={"reviewed_by_human": False})
+    comp = _make_ldo_with_reference_circuit().model_copy(update={"verification_tier": "ai_extracted"})
 
     fake_pdf = tmp_path / "demo-ldo.pdf"
     fake_pdf.write_bytes(b"%PDF-1.7\n%%EOF")

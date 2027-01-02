@@ -8,7 +8,7 @@
   "symbol": "Interface_UART:MAX232",
   "datasheet_url": "https://www.ti.com/lit/pdf/SLLS047",
   "datasheet_sha256": "47d45fefa0db5981246ce9e8cc336cbb19ba1b369b09e4335bc75ded732d0345",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vcc_min_v": 4.5,
     "vcc_nom_v": 5.0,

@@ -8,7 +8,6 @@
   "symbol": null,
   "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf",
   "datasheet_revision": "v2.3",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_range_v": "3.0 to 3.6",
     "peak_tx_current_ma": 500,
@@ -477,5 +476,6 @@
     "Keep all copper layers clear beneath the top PCB antenna zone (4.1 mm overhang) or place the antenna off the carrier board edge.",
     "Connect the 3x3 thermal pad (pin 49), corner anchor pads (50-53), and antenna shield GND pads (36-48) to GND."
   ],
-  "datasheet_sha256": "bf5e94014aaf13d09be3e03dac458c1406a8d79810730bf90c70755960f958c6"
+  "datasheet_sha256": "bf5e94014aaf13d09be3e03dac458c1406a8d79810730bf90c70755960f958c6",
+  "verification_tier": "ai_extracted"
 }

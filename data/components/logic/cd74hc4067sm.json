@@ -7,7 +7,6 @@
   "footprint": "Package_SO:SSOP-24_5.3x8.2mm_P0.65mm",
   "symbol": "74xx:CD74HC4067SM",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/cd74hc4067.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vcc_min_v": 2.0,
     "vcc_max_v": 6.0,
@@ -267,5 +266,6 @@
     "Place the 100 nF bypass capacitor adjacent to Pin 24 with a short return path to Pin 12 / ground plane.",
     "Separate digital control lines (S0-S3, E) from sensitive analog channel traces (COM, I0-I15) to minimize switching charge-injection coupling."
   ],
-  "datasheet_sha256": "be0091cbec79831f5ced7d5d42016eadb88b8fad431a1d460a94b9f4f98a421d"
+  "datasheet_sha256": "be0091cbec79831f5ced7d5d42016eadb88b8fad431a1d460a94b9f4f98a421d",
+  "verification_tier": "ai_extracted"
 }

@@ -7,7 +7,6 @@
   "footprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
   "symbol": "Regulator_Linear:LM317_TO-220",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/lm317.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vref_v": 1.25,
     "vout_min_v": 1.25,
@@ -57,5 +56,6 @@
     "Note that the TO-220 metal tab is electrically connected to VO (pin 2), not GND; isolate the heatsink if mounted to a grounded chassis.",
     "Keep R1 and R2 feedback traces short and Kelvin-connected at VO and load ground to minimize output voltage error."
   ],
-  "datasheet_sha256": "1646fb2e4f8cf8c2cbd93aaf22edad368571619ad062476deca8ee29f95c65d3"
+  "datasheet_sha256": "1646fb2e4f8cf8c2cbd93aaf22edad368571619ad062476deca8ee29f95c65d3",
+  "verification_tier": "ai_extracted"
 }

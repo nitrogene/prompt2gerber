@@ -6,7 +6,7 @@
   "footprint": "Package_SO:SSOP-28_5.3x10.2mm_P0.65mm",
   "symbol": "Custom_MixedSignal:AD9226ARSZ",
   "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/AD9226.pdf",
-  "reviewed_by_human": true,
+  "verification_tier": "human_verified",
   "ratings": {
     "avdd_typ_v": 5.0,
     "drvdd_min_v": 2.7,

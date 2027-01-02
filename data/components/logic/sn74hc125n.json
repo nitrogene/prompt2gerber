@@ -7,7 +7,6 @@
   "footprint": "Package_DIP:DIP-14_W7.62mm",
   "symbol": "74xx:74LS125",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/sn74hc125.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vcc_min_v": 2.0,
     "vcc_max_v": 6.0,
@@ -167,5 +166,6 @@
     "Place the 100 nF bypass capacitor adjacent to Pin 14 with a short return path to Pin 7 / ground plane.",
     "Keep shared bus traces short and properly terminated if driving long cables or multiple loads."
   ],
-  "datasheet_sha256": "72a4d7d27b5ac32f5565fa0cf81cc387a4fe47d66a969b02cb62cd73af77fee4"
+  "datasheet_sha256": "72a4d7d27b5ac32f5565fa0cf81cc387a4fe47d66a969b02cb62cd73af77fee4",
+  "verification_tier": "ai_extracted"
 }

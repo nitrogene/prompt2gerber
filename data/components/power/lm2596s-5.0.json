@@ -7,7 +7,6 @@
   "footprint": "Package_TO_SOT_SMD:TO-263-5_TabPin3",
   "symbol": "Regulator_Switching:LM2596S-5",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/lm2596.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vin_min_v": 7.0,
     "vin_max_v": 40.0,
@@ -73,5 +72,6 @@
     "Connect the TO-263 exposed tab (pin 3, GND) to a large copper ground plane with thermal vias for heat dissipation.",
     "Route FB (pin 4) away from the noisy OUT switching node and inductor."
   ],
-  "datasheet_sha256": "2eec90879908cf711b84d4f0c5d534c3cd12c576d25254b7019247435af4ab0f"
+  "datasheet_sha256": "2eec90879908cf711b84d4f0c5d534c3cd12c576d25254b7019247435af4ab0f",
+  "verification_tier": "ai_extracted"
 }

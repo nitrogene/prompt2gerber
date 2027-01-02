@@ -7,7 +7,6 @@
   "footprint": "Package_DIP:DIP-8_W7.62mm",
   "symbol": "Amplifier_Operational:TL072",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/tl072.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vcc_single_min_v": 7.0,
     "vcc_single_max_v": 36.0,
@@ -110,5 +109,6 @@
     "Keep high-impedance JFET input traces short and away from digital clocks or switching power supplies to prevent parasitic coupling.",
     "Place power supply decoupling capacitors close to Pins 4 and 8 with low-impedance ground return paths."
   ],
-  "datasheet_sha256": "e884f5ddb351d5652c811182d05e696dc57f101c3c7a40b63f23d072e3b9136a"
+  "datasheet_sha256": "e884f5ddb351d5652c811182d05e696dc57f101c3c7a40b63f23d072e3b9136a",
+  "verification_tier": "ai_extracted"
 }

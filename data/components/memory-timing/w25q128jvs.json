@@ -6,7 +6,7 @@
   "footprint": "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm",
   "symbol": "Memory_Flash:W25Q128JVS",
   "datasheet_url": "https://www.winbond.com/resource-files/w25q128jv%20spi%20revg%2008032018.pdf",
-  "reviewed_by_human": true,
+  "verification_tier": "human_verified",
   "ratings": {
     "vdd_min_v": 2.7,
     "vdd_max_v": 3.6,

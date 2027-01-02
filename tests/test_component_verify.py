@@ -42,7 +42,7 @@ def test_verify_component_green_amber_and_red(tmp_path: Path) -> None:
         footprint="Local:SOIC-4",
         symbol="Regulator_Linear:GOOD1",
         datasheet_url="https://example.com/good1.pdf",
-        reviewed_by_human=True,
+        verification_tier="human_verified",
         ratings={"vin_min_v": 3.0, "vin_max_v": 28.0, "iout_max_a": 2.0},
         pins=[
             ComponentPin(number="1", name="VIN", type="power_in"),
@@ -58,7 +58,7 @@ def test_verify_component_green_amber_and_red(tmp_path: Path) -> None:
 
     # 2. Amber: unreviewed + undeclared thermal pad "5" in footprint
     amber_comp = green_comp.model_copy(
-        update={"mpn": "AMBER-IC-1", "footprint": "Local:QFN-4-EP", "reviewed_by_human": False}
+        update={"mpn": "AMBER-IC-1", "footprint": "Local:QFN-4-EP", "verification_tier": "ai_extracted"}
     )
     res_amber = verify_component(amber_comp, fp_dirs=[tmp_path], has_kicad_libs=False)
     assert res_amber.status == "amber"
@@ -75,7 +75,7 @@ def test_verify_component_green_amber_and_red(tmp_path: Path) -> None:
         footprint="Local:SOIC-4",
         symbol="NoColonSymbol",
         datasheet_url="https://127.0.0.1/bad.pdf",
-        reviewed_by_human=True,
+        verification_tier="human_verified",
         ratings={"vin_min_v": 20.0, "vin_max_v": 5.0, "iout_max_a": -1.0},
         pins=[
             ComponentPin(number="1", name="VIN", type="power_in"),
@@ -100,7 +100,7 @@ def test_verify_component_symbol_and_live_url_checks(tmp_path: Path) -> None:
         footprint="Local:SOIC-2",
         symbol="Custom:SYM1",
         datasheet_url="https://example.com/sym1.pdf",
-        reviewed_by_human=True,
+        verification_tier="human_verified",
         pins=[
             ComponentPin(number="1", name="IN", type="input"),
             ComponentPin(number="2", name="OUT", type="output"),
@@ -187,7 +187,7 @@ def test_cli_components_verify_json_and_strict_exit_codes(tmp_path: Path) -> Non
                 "package": "SOIC-8",
                 "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
                 "datasheet_url": "https://example.com/u1.pdf",
-                "reviewed_by_human": False,
+                "verification_tier": "ai_extracted",
                 "pins": [{"number": "1", "name": "VCC", "type": "power_in"}],
             }
         ),
@@ -226,7 +226,7 @@ def test_verify_component_llm_crosscheck_amber_and_mismatch(tmp_path: Path) -> N
         package="SOIC-4",
         footprint="Local:SOIC-4",
         datasheet_url="https://example.com/llm1.pdf",
-        reviewed_by_human=False,
+        verification_tier="ai_extracted",
         pins=[ComponentPin(number="1", name="VIN", type="power_in")],
     )
     fake_pdf = tmp_path / "LLM-CHECK-1.pdf"
@@ -273,7 +273,7 @@ def test_verify_component_sha256_drift_and_invalid_hash(tmp_path: Path) -> None:
         footprint="Local:SOIC-2",
         datasheet_url="https://example.com/hash.pdf",
         datasheet_sha256=good_hash,
-        reviewed_by_human=True,
+        verification_tier="human_verified",
         pins=[
             ComponentPin(number="1", name="VIN", type="power_in"),
             ComponentPin(number="2", name="GND", type="power_in"),
@@ -307,7 +307,7 @@ def test_verify_component_symbol_pin_name_aliases_and_package_count(tmp_path: Pa
         footprint="Local:SOT-223-3",
         symbol="Regulator_Linear:LDO1",
         datasheet_url="https://example.com/ldo1.pdf",
-        reviewed_by_human=True,
+        verification_tier="human_verified",
         pins=[
             ComponentPin(number="1", name="GND", type="power_in"),
             ComponentPin(number="2", name="VOUT", type="power_out"),
@@ -361,7 +361,7 @@ def test_verify_component_citations_structure_and_pdf_pages(tmp_path: Path) -> N
         package="SOIC-2",
         footprint="Local:SOIC-2",
         datasheet_url="https://example.com/cite.pdf",
-        reviewed_by_human=True,
+        verification_tier="human_verified",
         pins=[
             ComponentPin(
                 number="1",
@@ -427,7 +427,7 @@ def test_cli_components_approve_blocks_red_and_mcp_component_verify(tmp_path: Pa
                 "package": "SOIC-4",
                 "footprint": "InvalidNoColon",
                 "datasheet_url": "https://example.com/red.pdf",
-                "reviewed_by_human": False,
+                "verification_tier": "ai_extracted",
                 "pins": [{"number": "1", "name": "VIN", "type": "power_in"}],
             }
         ),
@@ -469,7 +469,7 @@ def test_cli_components_approve_blocks_red_and_mcp_component_verify(tmp_path: Pa
                 "package": "SOIC-8",
                 "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
                 "datasheet_url": "https://example.com/good.pdf",
-                "reviewed_by_human": False,
+                "verification_tier": "ai_extracted",
                 "pins": [{"number": str(i), "name": f"P{i}", "type": "passive"} for i in range(1, 9)],
             }
         ),

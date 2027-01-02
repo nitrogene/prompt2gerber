@@ -7,7 +7,6 @@
   "footprint": "Package_DIP:DIP-16_W7.62mm",
   "symbol": "74xx:74HC595",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/sn74hc595.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vcc_min_v": 2.0,
     "vcc_max_v": 6.0,
@@ -187,5 +186,6 @@
     "Place the 100 nF bypass capacitor directly adjacent to Pin 16 and Pin 8.",
     "Keep SRCLK (Pin 11) and RCLK (Pin 12) clock lines clean and away from noisy parallel output traces to avoid false clocking."
   ],
-  "datasheet_sha256": "a0eaf2e1e5ee5930c00dbd12ddd39072af529b4a62c539c470520ff3c9b4a71c"
+  "datasheet_sha256": "a0eaf2e1e5ee5930c00dbd12ddd39072af529b4a62c539c470520ff3c9b4a71c",
+  "verification_tier": "ai_extracted"
 }

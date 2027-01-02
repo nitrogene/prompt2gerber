@@ -7,7 +7,6 @@
   "footprint": "Package_TO_SOT_SMD:SOT-23-5",
   "symbol": "Regulator_Linear:TPS7A20xxxDBV",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps7a20.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vin_min_v": 1.6,
     "vin_max_v": 6.0,
@@ -77,5 +76,6 @@
     "Place input and output capacitors immediately adjacent to IN, OUT, and GND pins to preserve high-frequency PSRR and low-noise performance.",
     "Use a solid ground plane beneath the SOT-23-5 package for thermal dissipation and low-impedance return."
   ],
-  "datasheet_sha256": "d742b23b3fbec4ada78e9c4fe80e94077c92ec8ef615b021e0507d266008486a"
+  "datasheet_sha256": "d742b23b3fbec4ada78e9c4fe80e94077c92ec8ef615b021e0507d266008486a",
+  "verification_tier": "ai_extracted"
 }

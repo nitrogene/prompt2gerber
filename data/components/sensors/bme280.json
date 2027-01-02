@@ -8,7 +8,6 @@
   "symbol": "Sensor:BME280",
   "datasheet_url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf",
   "datasheet_revision": "BST-BME280-DS002-15",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_min_v": 1.71,
     "vdd_max_v": 3.6,
@@ -110,5 +109,6 @@
     "Keep the sensor thermally isolated from heat-generating regulators, MCUs, and power inductors.",
     "Do not cover or apply conformal coating/solder paste over the metal lid vent hole."
   ],
-  "datasheet_sha256": "a2ccdb449fec94380742fe8eec851a11d9bd4142252d332b34682b4deecd7d89"
+  "datasheet_sha256": "a2ccdb449fec94380742fe8eec851a11d9bd4142252d332b34682b4deecd7d89",
+  "verification_tier": "ai_extracted"
 }

@@ -6,7 +6,6 @@
   "footprint": "Package_TO_SOT_SMD:SOT-23-5",
   "symbol": "Regulator_Switching:TLV62569DBV",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/tlv62569.pdf",
-  "reviewed_by_human": true,
   "ratings": {
     "vref_v": 0.6,
     "vin_max_v": 5.5,
@@ -67,5 +66,6 @@
     "Minimize SW hot-loop area (KB: power-004); route FB divider away from SW node."
   ],
   "family": "power",
-  "datasheet_sha256": "09b7433e90311c1814d60cae392ea1f18cd93f4a355d7d6c10ca41187af9f93f"
+  "datasheet_sha256": "09b7433e90311c1814d60cae392ea1f18cd93f4a355d7d6c10ca41187af9f93f",
+  "verification_tier": "human_verified"
 }

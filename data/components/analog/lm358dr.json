@@ -7,7 +7,6 @@
   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
   "symbol": "Amplifier_Operational:LM358",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/lm358.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vcc_single_min_v": 3.0,
     "vcc_single_max_v": 30.0,
@@ -110,5 +109,6 @@
     "Place the 100 nF bypass capacitor immediately adjacent to Pins 8 and 4 with short, low-inductance traces.",
     "Keep feedback network resistors and inverting input traces short and away from noisy digital or switching signals to minimize stray capacitance."
   ],
-  "datasheet_sha256": "a01aef67807ccdde0f6789f9578bf7282d4be11ac871ed5340ddddb14aaec912"
+  "datasheet_sha256": "a01aef67807ccdde0f6789f9578bf7282d4be11ac871ed5340ddddb14aaec912",
+  "verification_tier": "ai_extracted"
 }

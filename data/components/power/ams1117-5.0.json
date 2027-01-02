@@ -6,7 +6,7 @@
   "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
   "symbol": "Regulator_Linear:AMS1117-5.0",
   "datasheet_url": "https://www.advanced-monolithic.com/pdf/ds1117.pdf",
-  "reviewed_by_human": true,
+  "verification_tier": "human_verified",
   "ratings": {
     "vout_v": 5.0,
     "vin_max_v": 15.0,

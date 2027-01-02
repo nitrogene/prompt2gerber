@@ -7,7 +7,6 @@
   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
   "symbol": "Memory_EEPROM:24LC256",
   "datasheet_url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/24AA256-24LC256-24FC256-256K-I2C-Serial-EEPROM-DS20001203.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vcc_min_v": 2.5,
     "vcc_max_v": 5.5,
@@ -109,5 +108,6 @@
     "Place the 0.1 uF decoupling capacitor within 2 mm of VCC (pin 8) and GND (pin 4).",
     "Keep SDA and SCL traces short and away from high-speed switching or noisy power traces."
   ],
-  "datasheet_sha256": "37280f68ad38b83241cacfc3f470dcb9b2e787586beca22520f37d1c03a006db"
+  "datasheet_sha256": "37280f68ad38b83241cacfc3f470dcb9b2e787586beca22520f37d1c03a006db",
+  "verification_tier": "ai_extracted"
 }

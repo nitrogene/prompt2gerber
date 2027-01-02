@@ -8,7 +8,7 @@
   "symbol": "Transistor_BJT:2N3906",
   "datasheet_url": "https://www.onsemi.com/pub/Collateral/2N3906-D.PDF",
   "datasheet_sha256": "b2c28458ac75fd90559aaa1ee0a78abe09fddf3b3f21c586257d8d171200cfa5",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vceo_max_v": -40.0,
     "vcbo_max_v": -40.0,

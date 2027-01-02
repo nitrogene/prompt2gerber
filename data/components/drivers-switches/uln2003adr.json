@@ -8,7 +8,7 @@
   "symbol": "Transistor_Array:ULN2003A",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf",
   "datasheet_sha256": "fea9230aff7048dcfaf07a27de3be5c5b8abec3cbb23f31b8700a98077a11969",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vce_max_v": 50.0,
     "vin_max_v": 30.0,

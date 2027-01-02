@@ -5,7 +5,6 @@
   "package": "LQFP-44",
   "footprint": "Package_QFP:LQFP-44_10x10mm_P0.8mm",
   "datasheet_url": "https://www.westerndesigncenter.com/wdc/documentation/w65c02s.pdf",
-  "reviewed_by_human": true,
   "ratings": {
     "vdd_min_v": 1.71,
     "vdd_max_v": 5.5,
@@ -260,5 +259,6 @@
     "Place 100nF decoupling caps near VDD pins 3 and 34."
   ],
   "family": "mcu-wireless",
-  "datasheet_sha256": "a6af3ca9da45c8a03504c94c7399cb6b08f15ce14185dd3e1e880433cdaa8cf5"
+  "datasheet_sha256": "a6af3ca9da45c8a03504c94c7399cb6b08f15ce14185dd3e1e880433cdaa8cf5",
+  "verification_tier": "human_verified"
 }

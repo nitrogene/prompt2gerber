@@ -471,7 +471,7 @@ class LocalCatalogProvider:
             raw_status = str(entry.get("status", "todo"))
             db_status: Literal["verified", "ia_extracted", "todo", "none"]
             if comp is not None:
-                db_status = "verified" if comp.reviewed_by_human else "ia_extracted"
+                db_status = "verified" if comp.verification_tier != "ai_extracted" else "ia_extracted"
             elif raw_status in ("verified", "ia_extracted", "todo"):
                 db_status = raw_status  # type: ignore[assignment]
             else:
@@ -886,7 +886,7 @@ def lookup_components(
             comp = db_by_upper[mpn_key]
             item = item.model_copy(
                 update={
-                    "local_db_status": "verified" if comp.reviewed_by_human else "ia_extracted",
+                    "local_db_status": "verified" if comp.verification_tier != "ai_extracted" else "ia_extracted",
                     "local_symbol": comp.symbol,
                     "local_footprint": comp.footprint,
                     "datasheet_url": item.datasheet_url or comp.datasheet_url,

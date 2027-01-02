@@ -6,7 +6,7 @@
   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
   "datasheet_url": "https://www.st.com/resource/en/datasheet/l9637.pdf",
   "datasheet_sha256": "1e7c1cba4706eb36270949d9819c469c3d68ca23712e55c0a2203b3653f0416d",
-  "reviewed_by_human": true,
+  "verification_tier": "human_verified",
   "ratings": {
     "vs_min_v": 4.5,
     "vs_nom_v": 12.0,

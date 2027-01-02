@@ -69,8 +69,11 @@ def test_load_repo_component_db() -> None:
     assert "TJA1051T/3/1J" in catalog
     assert "E-L9637D013TR" in catalog
     assert all(comp.datasheet_url.startswith("https://") for comp in catalog.values())
-    assert all(isinstance(comp.reviewed_by_human, bool) for comp in catalog.values())
-    assert any(comp.reviewed_by_human for comp in catalog.values())
+    assert all(
+        comp.verification_tier in ("ai_extracted", "cross_verified", "human_verified", "hardware_verified")
+        for comp in catalog.values()
+    )
+    assert any(comp.verification_tier == "human_verified" for comp in catalog.values())
 
 
 def test_sync_components_from_github_mocked(tmp_path: Path) -> None:
@@ -86,7 +89,7 @@ def test_sync_components_from_github_mocked(tmp_path: Path) -> None:
             "package": "SOIC-8",
             "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
             "datasheet_url": "https://example.com/demo.pdf",
-            "reviewed_by_human": True,
+            "verification_tier": "human_verified",
         }
     ).encode("utf-8")
 

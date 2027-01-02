@@ -8,7 +8,7 @@
   "symbol": "Driver_Motor:L298N",
   "datasheet_url": "https://www.st.com/resource/en/datasheet/l298.pdf",
   "datasheet_sha256": "d0fab11686343b5db91f84bd4b1dcb7b0c99d940672bc8ddd6fff4e340843551",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vs_min_v": 4.8,
     "vs_max_v": 46.0,

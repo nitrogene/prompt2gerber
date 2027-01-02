@@ -7,7 +7,7 @@
   "footprint": "Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm",
   "symbol": "Timer_RTC:DS3231M",
   "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/DS3231.pdf",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vcc_min_v": 2.3,
     "vcc_max_v": 5.5,

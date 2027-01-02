@@ -7,8 +7,8 @@
   "footprint": "Sensor_Humidity:Sensirion_DFN-8-1EP_2.5x2.5mm_P0.5mm_EP1.1x1.7mm",
   "symbol": "Sensor_Humidity:SHT31-DIS",
   "datasheet_url": "https://www.sensirion.com/media/documents/C365C8EA/65C59F7C/Datasheet_SHT3x_DIS.pdf",
+  "verification_tier": "ai_extracted",
   "datasheet_revision": "Datasheet_SHT3x_DIS",
-  "reviewed_by_human": false,
   "ratings": {
     "vdd_min_v": 2.4,
     "vdd_max_v": 5.5,

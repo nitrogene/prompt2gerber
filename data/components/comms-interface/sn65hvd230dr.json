@@ -8,7 +8,7 @@
   "symbol": "Interface_CAN_LIN:SN65HVD230",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/sn65hvd230.pdf",
   "datasheet_sha256": "ff70d3f018b8d939fb3dfd8ffb4de17dd59ed405e5e8bf1af8dd5b6e0d34e862",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vcc_min_v": 3.0,
     "vcc_nom_v": 3.3,

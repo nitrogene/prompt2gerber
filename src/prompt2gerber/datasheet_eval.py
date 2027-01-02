@@ -148,7 +148,7 @@ def _make_case(
         package=package,
         footprint=footprint,
         datasheet_url=f"https://example.com/datasheets/{mpn.lower().replace('/', '_')}.pdf",
-        reviewed_by_human=True,
+        verification_tier="human_verified",
         ratings=ratings,
         pins=gt_pins,
         reference_circuits=[gt_rc],

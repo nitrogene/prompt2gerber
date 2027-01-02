@@ -7,7 +7,7 @@
   "footprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
   "symbol": "Transistor_FET:IRLZ44N",
   "datasheet_url": "https://www.infineon.com/dgdl/Infineon-IRLZ44N-DataSheet-v01_01-EN.pdf?fileId=5546d462533600a40153567217c32725",
-  "reviewed_by_human": false,
+  "verification_tier": "ai_extracted",
   "ratings": {
     "vds_max_v": 55.0,
     "vgs_max_v": 16.0,

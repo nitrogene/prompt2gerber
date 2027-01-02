@@ -7,7 +7,6 @@
   "footprint": "Package_DIP:DIP-14_W7.62mm",
   "symbol": "74xx:74HC14",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/sn74hc14.pdf",
-  "reviewed_by_human": false,
   "ratings": {
     "vcc_min_v": 2.0,
     "vcc_max_v": 6.0,
@@ -168,5 +167,6 @@
     "Place the 100 nF bypass capacitor adjacent to Pin 14 with a short return path to Pin 7 / ground plane.",
     "Keep noisy input signals separated from clean output traces to preserve hysteresis margin."
   ],
-  "datasheet_sha256": "0b71140cd1b7b794aaaf637f21dea12c6953ee2bab856999d98c60d977952ebf"
+  "datasheet_sha256": "0b71140cd1b7b794aaaf637f21dea12c6953ee2bab856999d98c60d977952ebf",
+  "verification_tier": "ai_extracted"
 }

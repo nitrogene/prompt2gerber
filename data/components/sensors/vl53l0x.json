@@ -8,7 +8,6 @@
   "symbol": "Sensor_Distance:VL53L0CXV0DH1",
   "datasheet_url": "https://www.st.com/resource/en/datasheet/vl53l0x.pdf",
   "datasheet_revision": "DS11555",
-  "reviewed_by_human": false,
   "ratings": {
     "avdd_min_v": 2.6,
     "avdd_max_v": 3.5,
@@ -148,5 +147,6 @@
     "Keep the top optical emitter/receiver apertures completely clear of solder mask, silkscreen, and mechanical obstructions within the 25-degree FOV.",
     "Do not perform ultrasonic cleaning or board washing after reflow, as moisture can damage the optical cavity."
   ],
-  "datasheet_sha256": "f0ae51414474d311bc24c60cd77bfff968ea5c2b3765b2fb2a390b3078dd49be"
+  "datasheet_sha256": "f0ae51414474d311bc24c60cd77bfff968ea5c2b3765b2fb2a390b3078dd49be",
+  "verification_tier": "ai_extracted"
 }

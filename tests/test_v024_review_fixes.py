@@ -375,7 +375,7 @@ def test_strict_reviewed_and_build_report_unreviewed_listing(tmp_path: Path) -> 
                 "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
                 "symbol": "Custom:DRAFT99",
                 "datasheet_url": "https://example.com/draft99.pdf",
-                "reviewed_by_human": False,
+                "verification_tier": "ai_extracted",
             }
         ),
         encoding="utf-8",

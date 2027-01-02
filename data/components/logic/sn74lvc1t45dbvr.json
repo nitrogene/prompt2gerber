@@ -6,7 +6,6 @@
   "footprint": "Package_TO_SOT_SMD:SOT-23-6",
   "symbol": "Logic_LevelTranslator:SN74LVC1T45DBV",
   "datasheet_url": "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf",
-  "reviewed_by_human": true,
   "ratings": {
     "vcca_min_v": 1.65,
     "vcca_max_v": 5.5,
@@ -82,5 +81,6 @@
   "pcb_guidelines": [
     "Place VCCA and VCCB 100 nF bypass capacitors immediately adjacent to pins 1 and 6."
   ],
-  "datasheet_sha256": "e6fbd8400161399554fe905326e73236e74bb3af0b546ea1942deed14310536e"
+  "datasheet_sha256": "e6fbd8400161399554fe905326e73236e74bb3af0b546ea1942deed14310536e",
+  "verification_tier": "human_verified"
 }
